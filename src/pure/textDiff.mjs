@@ -169,12 +169,37 @@ export function diffWords(lineA, lineB, opts = {}) {
  * line granularity instead of row granularity.
  */
 function diffLinesRaw(linesA, linesB, opts) {
-  const n = linesA.length;
-  const m = linesB.length;
-  if (n * m > MAX_LINE_DIFF_CELLS) return { overLimit: true, ops: [] };
+  const allA = linesA.map((l) => lineKey(l, opts));
+  const allB = linesB.map((l) => lineKey(l, opts));
 
-  const tokensA = linesA.map((l) => lineKey(l, opts));
-  const tokensB = linesB.map((l) => lineKey(l, opts));
+  // Two versions of a file usually agree at the top and at the bottom. Only
+  // the stretch between needs the grid, so a one-line edit in a file of
+  // 50,000 lines costs almost nothing.
+  let top = 0;
+  while (top < allA.length && top < allB.length && allA[top] === allB[top]) top += 1;
+  let endA = allA.length;
+  let endB = allB.length;
+  while (endA > top && endB > top && allA[endA - 1] === allB[endB - 1]) { endA -= 1; endB -= 1; }
+
+  const middle = diffMiddle(allA.slice(top, endA), allB.slice(top, endB));
+  if (middle.overLimit) return middle;
+
+  const ops = [];
+  for (let k = 0; k < top; k += 1) ops.push({ type: 'equal', ai: k, bj: k });
+  for (const op of middle.ops) {
+    const moved = { type: op.type };
+    if (op.ai !== undefined) moved.ai = op.ai + top;
+    if (op.bj !== undefined) moved.bj = op.bj + top;
+    ops.push(moved);
+  }
+  for (let k = 0; endA + k < allA.length; k += 1) ops.push({ type: 'equal', ai: endA + k, bj: endB + k });
+  return { overLimit: false, ops };
+}
+
+function diffMiddle(tokensA, tokensB) {
+  const n = tokensA.length;
+  const m = tokensB.length;
+  if (n * m > MAX_LINE_DIFF_CELLS) return { overLimit: true, ops: [] };
 
   const width = m + 1;
   const dp = new Int32Array((n + 1) * width);

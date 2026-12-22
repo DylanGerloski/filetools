@@ -4,12 +4,6 @@
  * directly unit-testable in Node (test/csvDiff.test.mjs) and loaded
  * client-side the same way every other src/pure/*.mjs module is.
  *
- * WHY A FULL RFC 4180 PARSER: reuses the same character-by-character state
- * machine as ../pure/csvMerge.mjs (duplicated here rather than imported --
- * no pure module in this directory imports another, existing convention),
- * so a quoted field with an embedded comma or newline is read as one field,
- * not split apart.
- *
  * THE CORE PROBLEM THIS FILE SOLVES, STATED EXPLICITLY: comparing two CSVs
  * row-by-row-by-INDEX (row 0 vs row 0, row 1 vs row 1, ...) breaks
  * completely the moment a single row is inserted or deleted anywhere but
@@ -49,83 +43,9 @@
  * such limit.
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. See ../pure/csvMerge.mjs's parseCsv for
- *   full behavior notes (identical implementation).
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * @param {string[]} row

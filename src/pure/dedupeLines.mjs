@@ -23,23 +23,10 @@
  * "ignore surrounding whitespace" toggle.
  */
 
-/**
- * @param {string} text raw input text, any line-ending convention.
- * @returns {string[]} lines with line terminators stripped. A single
- *   trailing newline (the common "every line including the last ends with
- *   \n" convention) does not produce a spurious empty final line; any
- *   OTHER blank line -- including more than one trailing newline -- is
- *   preserved as an explicit empty-string line, since it's real content
- *   the visitor typed or the source file contained.
- */
-export function splitLines(text) {
-  const raw = String(text == null ? '' : text);
-  if (raw === '') return [];
-  const normalized = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  const lines = normalized.split('\n');
-  if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
-  return lines;
-}
+import { splitRecords } from './readCsv.mjs';
+
+export { splitRecords as splitLines };
+
 
 /**
  * @param {string} line

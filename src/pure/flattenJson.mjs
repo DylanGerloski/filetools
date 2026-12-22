@@ -17,6 +17,8 @@
  *    of a one-entry table keyed by an empty string.
  */
 
+import { showExact } from './exactJson.mjs';
+
 /** @param {*} v @returns {boolean} true for a non-null, non-array object. */
 export function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -53,6 +55,14 @@ export function flattenValue(value, options = {}) {
   const { delimiter = '.', flattenArrays = true } = options;
   const out = {};
 
+  // {"a.b": 1, "a": {"b": 2}} has two values that both want to be called
+  // "a.b". Keep both rather than let the second replace the first.
+  function put(path, value) {
+    let name = path;
+    for (let n = 2; Object.hasOwn(out, name); n += 1) name = `${path} (${n})`;
+    Object.defineProperty(out, name, { value, enumerable: true, writable: true, configurable: true });
+  }
+
   function joinPath(path, key) {
     return path === '' ? String(key) : `${path}${delimiter}${key}`;
   }
@@ -60,7 +70,7 @@ export function flattenValue(value, options = {}) {
   function walk(node, path) {
     if (Array.isArray(node)) {
       if (!flattenArrays || node.length === 0) {
-        out[path] = node;
+        put(path, node);
         return;
       }
       node.forEach((item, i) => walk(item, joinPath(path, i)));
@@ -69,13 +79,13 @@ export function flattenValue(value, options = {}) {
     if (isPlainObject(node)) {
       const keys = Object.keys(node);
       if (keys.length === 0) {
-        out[path] = node;
+        put(path, node);
         return;
       }
       keys.forEach((k) => walk(node[k], joinPath(path, k)));
       return;
     }
-    out[path] = node;
+    put(path, node);
   }
 
   walk(value, '');
@@ -124,8 +134,7 @@ export function collectColumns(flatRecords) {
  */
 export function cellText(leafValue) {
   if (leafValue === undefined || leafValue === null) return '';
-  if (typeof leafValue === 'object') return JSON.stringify(leafValue);
-  return String(leafValue);
+  return showExact(typeof leafValue === 'object' ? JSON.stringify(leafValue) : String(leafValue));
 }
 
 /**

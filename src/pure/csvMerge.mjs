@@ -4,19 +4,6 @@
  * no DOM -- directly unit-testable in Node (test/csvMerge.test.mjs) and
  * loaded client-side the same way every other src/pure/*.mjs module is.
  *
- * WHY A NEW, FULL CSV PARSER RATHER THAN REUSING sortLines.mjs's
- * parseCsvLine(): that parser (and dedupeLines.mjs's line-splitter) treat
- * one text LINE as one CSV row, which is correct for a line-oriented tool
- * but silently mis-splits a quoted field that legitimately contains an
- * embedded newline (e.g. a multi-line "Notes" column) -- exactly the case a
- * whole-FILE merge tool is likely to hit across several real-world exports.
- * parseCsv() below is a proper character-by-character RFC 4180 state
- * machine that treats a quoted newline as part of the field, not a row
- * boundary. No pure module here imports another (existing convention in
- * this directory), so this file is self-contained; CSV *output*
- * serialization still reuses ../pure/csv.mjs's rowsToCsv client-side (see
- * ../browser/csvMerge.client.js) rather than duplicating that logic.
- *
  * HEADER RECONCILIATION, THE CORE DESIGN DECISION: when every file's first
  * row is treated as a header (hasHeader, the default), the merged output's
  * columns are the UNION of every file's header names, in first-seen order
@@ -35,89 +22,9 @@
  * both take).
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. A row is only produced for content that
- *   actually terminates (a line ending, or the end of the text with pending
- *   content) -- a text ending in a line ending does not produce a spurious
- *   trailing empty row, matching splitLines()'s convention elsewhere in
- *   this codebase. An entirely empty `text` returns [].
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  // Trailing content with no final line ending -- flush it. If the text
-  // ended exactly on a line ending, pushRow() above already handled it and
-  // field/row are both back to empty, so this correctly adds nothing.
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * @param {string[]} row

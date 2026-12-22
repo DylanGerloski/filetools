@@ -9,12 +9,12 @@
  * "batch conversion" shape this tool's task brief calls out, so each line
  * keeps its own boundary in the output rather than being smashed together
  * into one run-on camelCase blob. Blank lines pass through as blank lines.
- * UPPERCASE/lowercase are pure per-character transforms and so preserve
- * every other character (numbers, punctuation, existing whitespace)
- * untouched; the other four re-tokenize each line into words first, so
- * punctuation and multiple spaces between words are normalized away in
- * their output the same way any real case converter's word-boundary
- * output would be.
+ * UPPERCASE and lowercase change letters only. Title Case does the same to
+ * a line that is already words with spaces, so a headline keeps its commas.
+ * camelCase, snake_case, kebab-case, and Title Case on a single identifier,
+ * rebuild the line from its words, so punctuation between them goes.
+ *
+ * Letters are letters in any alphabet: "Café crème" is two words, not three.
  */
 
 /**
@@ -29,9 +29,11 @@
  */
 export function splitWords(line) {
   return String(line == null ? '' : line)
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
-    .replace(/[^A-Za-z0-9]+/g, ' ')
+    .normalize('NFC')
+    .replace(/(\p{L})['’](?=\p{L})/gu, '$1') // don't is one word: dont
+    .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
+    .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim()
     .split(/\s+/)
     .filter(Boolean);
@@ -52,7 +54,8 @@ function perLine(text, joinLine) {
 }
 
 function capitalize(word) {
-  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  const [first = '', ...rest] = word; // by character, so nothing outside the basic plane is cut in half
+  return first.toUpperCase() + rest.join('').toLowerCase();
 }
 
 /** @param {string} text @returns {string} every letter uppercased; every
@@ -67,10 +70,13 @@ export function toLowerCase(text) {
   return String(text == null ? '' : text).toLowerCase();
 }
 
-/** @param {string} text @returns {string} each line's words capitalized
- *  and space-separated, e.g. "hello world" -> "Hello World". */
+/** @param {string} text @returns {string} every word capitalized. A line of
+ *  words keeps its spacing and punctuation ("it's here, now" -> "It's Here,
+ *  Now"). A single identifier is split up ("helloWorld" -> "Hello World"). */
 export function toTitleCase(text) {
-  return perLine(text, (words) => words.map(capitalize).join(' '));
+  return String(text == null ? '' : text).split('\n').map((line) => (/\S\s+\S/.test(line)
+    ? line.replace(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’]*/gu, capitalize)
+    : splitWords(line).map(capitalize).join(' '))).join('\n');
 }
 
 /** @param {string} text @returns {string} each line's words joined with no

@@ -4,102 +4,11 @@
  * data in, pure data out -- no DOM, no zip encoding -- directly
  * unit-testable in Node (test/splitCsv.test.mjs) and loaded client-side the
  * same way every other src/pure/*.mjs module is.
- *
- * parseCsv() below is a proper character-by-character RFC 4180 state
- * machine rather than a line-splitter: a quoted field legitimately
- * containing an embedded newline (e.g. a multi-line "Notes" column) is one
- * field of one row, not a row boundary -- exactly the case a
- * split-by-row-count tool must not get wrong, since a mis-split there
- * doesn't just look ugly, it changes which file a row lands in and breaks
- * the CSV syntax of both halves. Self-contained by existing convention in
- * this directory (no pure module here imports another); CSV *output*
- * serialization still reuses ../pure/csv.mjs's rowsToCsv client-side (see
- * ../browser/splitCsv.client.js), including its formula-injection
- * neutralization, rather than duplicating that logic.
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. A row is only produced for content that
- *   actually terminates (a line ending, or the end of the text with pending
- *   content) -- a text ending in a line ending does not produce a spurious
- *   trailing empty row. An entirely empty `text` returns [].
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  // Trailing content with no final line ending -- flush it. If the text
-  // ended exactly on a line ending, pushRow() above already handled it and
-  // field/row are both back to empty, so this correctly adds nothing.
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * Longest base name kept from a visitor-supplied file name. Generous enough
@@ -190,7 +99,7 @@ export function splitCsv(text, opts) {
   const fileCount = Math.ceil(body.length / rowsPerFile);
   if (fileCount > maxFiles) {
     throw new RangeError(
-      `That would produce ${fileCount} files - this tool caps a split at ${maxFiles}. Raise “rows per file” and try again.`
+      `That would produce ${fileCount} files. This tool caps a split at ${maxFiles}. Raise “rows per file” and try again.`
     );
   }
 

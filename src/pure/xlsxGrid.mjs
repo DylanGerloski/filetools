@@ -134,7 +134,6 @@ export function isDateNumFmt(numFmtId, formatCode) {
   return BUILTIN_DATE_NUMFMT_IDS.has(Number(numFmtId));
 }
 
-const MS_PER_DAY = 86400000;
 // Excel's date system counts serial days from 1899-12-30. This is the
 // standard algorithm every spreadsheet-reading library uses, verified here
 // against the widely-documented anchor point serial 25569 = 1970-01-01
@@ -152,21 +151,33 @@ const EXCEL_EPOCH_UTC_MS = Date.UTC(1899, 11, 30);
 
 /**
  * @param {number} serial an Excel date serial number (days since the
- *   epoch; the fractional part is time-of-day). Assumes the default 1900
- *   date system (the vast majority of real-world .xlsx files; the rarer
- *   1904 system is a known, documented limitation -- see the tool's FAQ).
+ *   epoch; the fractional part is time-of-day).
+ * @param {boolean} [date1904] the workbook counts from 1904, as old Mac files do.
  * @returns {string} an ISO date ("YYYY-MM-DD") if the value has no
- *   time-of-day component, an ISO date-time ("YYYY-MM-DDTHH:MM:SS")
- *   otherwise, or '' if `serial` isn't a finite number.
+ *   time-of-day component, an ISO date-time ("YYYY-MM-DDTHH:MM:SS") if it
+ *   has one, "HH:MM:SS" for a time with no date, or '' if `serial` isn't a
+ *   finite number.
  */
-export function excelSerialToDate(serial) {
-  const n = Number(serial);
+export function excelSerialToDate(serial, date1904 = false) {
+  const n = Number(serial) + (date1904 ? 1462 : 0);
   if (!Number.isFinite(n)) return '';
-  const ms = EXCEL_EPOCH_UTC_MS + Math.round(n * MS_PER_DAY);
+  const ms = EXCEL_EPOCH_UTC_MS + Math.round(n * 86400) * 1000;
   const d = new Date(ms);
   const pad = (x) => String(x).padStart(2, '0');
+  const timePart = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  if (Number(serial) > 0 && Number(serial) < 1) return timePart;
   const datePart = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   const hasTime = Math.abs(n - Math.trunc(n)) > 1e-9;
   if (!hasTime) return datePart;
-  return `${datePart}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  return `${datePart}T${timePart}`;
+}
+
+/**
+ * @param {string} raw a number as the workbook stores it, which can be
+ *   "2.9500000000000002" for a cell that holds 2.95.
+ * @returns {string} the 15 digits Excel itself shows.
+ */
+export function cellNumber(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) ? String(Number(n.toPrecision(15))) : raw;
 }

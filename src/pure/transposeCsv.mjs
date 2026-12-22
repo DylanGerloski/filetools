@@ -5,15 +5,6 @@
  * Node (test/transposeCsv.test.mjs) and loaded client-side the same way
  * every other src/pure/*.mjs module is.
  *
- * WHY A FULL CSV PARSER DUPLICATED HERE RATHER THAN IMPORTED FROM
- * csvMerge.mjs: no pure module in this directory imports another (existing
- * convention -- see csvMerge.mjs's own header comment for the same
- * reasoning), so every src/pure/*.mjs file stays a single self-contained
- * unit. This is the same character-by-character RFC 4180 state machine as
- * csvMerge.mjs's parseCsv(), so a quoted field containing an embedded
- * newline or comma is handled correctly rather than mis-split on a raw line
- * boundary.
- *
  * BLANK-ROW HANDLING: a fully blank input line (every cell empty) is
  * dropped before transposing by default, same treatment csvMerge.mjs's
  * mergeCsvFiles gives blank rows -- otherwise a single stray blank line at
@@ -26,88 +17,9 @@
  * many cells as there were input rows).
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. A row is only produced for content that
- *   actually terminates (a line ending, or the end of the text with pending
- *   content) -- a text ending in a line ending does not produce a spurious
- *   trailing empty row. An entirely empty `text` returns [].
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  // Trailing content with no final line ending -- flush it. If the text
-  // ended exactly on a line ending, pushRow() above already handled it and
-  // field/row are both back to empty, so this correctly adds nothing.
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * @param {string[]} row

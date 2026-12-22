@@ -207,9 +207,12 @@ test('text-diff: an oversized pair of texts shows a friendly size-limit message 
   const bigText = await page.evaluate(() => Array.from({ length: 3100 }, (_, i) => 'line' + i).join('\n'));
   const otherBigText = await page.evaluate(() => Array.from({ length: 3100 }, (_, i) => 'other' + i).join('\n'));
 
-  const textareas = page.locator('.result textarea');
-  await textareas.nth(0).fill(bigText);
-  await textareas.nth(1).fill(otherBigText);
+  // All at once, the way a paste arrives. fill() types it in line by line, and
+  // the browser itself needs half a minute for that on a slow machine.
+  await page.evaluate((texts) => document.querySelectorAll('.result textarea').forEach((box, i) => {
+    box.value = texts[i];
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }), [bigText, otherBigText]);
   await page.waitForFunction(() => document.querySelectorAll('.result .alert-danger').length > 0, { timeout: 10000 });
 
   const alert = await page.locator('.result .alert-danger').textContent();

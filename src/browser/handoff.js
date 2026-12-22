@@ -27,9 +27,11 @@ function finished(tx) {
 
 /** Park these files and go to the tool at `url`. */
 export async function sendTo(url, files) {
+  // Plain bytes, because Safari will not store a File from a private window.
+  const packed = await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, bytes: await f.arrayBuffer() })));
   const db = await open();
   const tx = db.transaction(STORE, 'readwrite');
-  tx.objectStore(STORE).put({ at: Date.now(), files }, 'parcel');
+  tx.objectStore(STORE).put({ at: Date.now(), files: packed }, 'parcel');
   await finished(tx);
   db.close();
   window.location.href = `${url}${HANDOFF_HASH}`;
@@ -57,5 +59,5 @@ export async function collect() {
   // Drop the hash so a reload or a bookmark does not look for a parcel again.
   history.replaceState(null, '', window.location.pathname + window.location.search);
   if (!parcel || Date.now() - parcel.at > MAX_AGE_MS) return [];
-  return parcel.files;
+  return parcel.files.map((f) => new File([f.bytes], f.name, { type: f.type }));
 }

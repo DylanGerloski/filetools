@@ -171,7 +171,9 @@ function renderToolPage(tool, example = {}) {
   const scripts = tool.customPanelMode ? [`${tool.clientEntry}.client.js`, ...(tool.collectsItself ? [] : ['receive.client.js'])] : ['dropzone.client.js'];
   const folder = FOLDER_BY_KEY[folderOf(tool.slug)];
 
-  const panel = panelHtml || `<section id="tool"${tool.customPanelMode ? ' class="tool-live"' : ''} aria-labelledby="tool-h" data-mode="${escapeHtml(tool.mode)}" data-client="${escapeHtml(tool.clientEntry)}" data-accept="${escapeHtml(tool.accepts)}" data-file-type-label="${escapeHtml(fileTypeLabel)}"${tool.multiple ? ' data-multiple="true"' : ''}${tool.gathers ? ` data-gathers="${tool.gathers}"` : ''}${next.length ? ` data-next="${escapeHtml(JSON.stringify(next))}"` : ''}>
+  // room: how tall a live tool's panel ends up, on a phone and wider, so the
+  // page can keep that space free until the script has drawn it.
+  const panel = panelHtml || `<section id="tool"${tool.customPanelMode ? ' class="tool-live"' : ''}${tool.room ? ` style="--room-phone:${tool.room[0]}px;--room:${tool.room[1]}px"` : ''} aria-labelledby="tool-h" data-mode="${escapeHtml(tool.mode)}" data-client="${escapeHtml(tool.clientEntry)}" data-accept="${escapeHtml(tool.accepts)}" data-file-type-label="${escapeHtml(fileTypeLabel)}"${tool.multiple ? ' data-multiple="true"' : ''}${tool.gathers ? ` data-gathers="${tool.gathers}"` : ''}${next.length ? ` data-next="${escapeHtml(JSON.stringify(next))}"` : ''}>
       <h2 id="tool-h" class="sr-only">${escapeHtml(tool.h1)}</h2>
       ${renderDropzone(tool, fileTypeLabel)}
       ${renderPaste(tool)}

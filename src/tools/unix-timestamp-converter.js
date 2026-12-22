@@ -29,6 +29,7 @@ module.exports = {
   // client-side. maxBytes/accepts/multiple below are unused placeholders
   // for the same reason regex-tester.js's are.
   customPanelMode: true,
+  room: [1038, 756],
   maxBytes: 1024,
   mode: 'unix-timestamp-converter',
   fileTypeLabel: '',

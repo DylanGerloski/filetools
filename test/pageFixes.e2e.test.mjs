@@ -155,3 +155,21 @@ test('a JSON mistake is pointed at, in every tool that reads JSON', { concurrenc
     await page.context().close();
   })));
 });
+
+test('a live tool keeps its space free, so nothing below it jumps', { concurrency: 4 }, async (t) => {
+  await Promise.all(TOOLS.filter((tool) => tool.room).map((tool) => t.test(tool.slug, async () => {
+    const page = await site.open(where(tool.slug));
+    for (const width of [412, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.reload({ waitUntil: 'networkidle' });
+      const [kept, drawn] = await page.evaluate(() => {
+        const panel = document.getElementById('tool');
+        const free = parseFloat(getComputedStyle(panel).minHeight);
+        panel.style.minHeight = '0';
+        return [free, panel.getBoundingClientRect().height];
+      });
+      assert.ok(Math.abs(kept - drawn) < 40, `${width}px wide: ${kept} kept free, ${drawn} drawn`);
+    }
+  })));
+  assert.deepEqual(TOOLS.filter((tool) => tool.customPanelMode && !tool.room).map((tool) => tool.slug), ['file-type-identifier']); // drawn by the build
+});

@@ -27,6 +27,7 @@ module.exports = {
   // client-side. maxBytes/accepts/multiple below are unused placeholders
   // for the same reason uuid-generator.js's are.
   customPanelMode: true,
+  room: [1271, 673],
   maxBytes: 1024,
   mode: 'text-diff',
   fileTypeLabel: '',

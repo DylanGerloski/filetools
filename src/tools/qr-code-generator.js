@@ -35,6 +35,7 @@ module.exports = {
   // maxBytes/accepts/multiple below are unused placeholders for the same
   // reason uuid-generator.js's are.
   customPanelMode: true,
+  room: [694, 670],
   maxBytes: 1024,
   mode: 'qr-code-generator',
   fileTypeLabel: '',

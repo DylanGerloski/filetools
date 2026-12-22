@@ -28,6 +28,7 @@ module.exports = {
   // maxBytes/accepts/multiple below are unused placeholders for the same
   // reason regex-tester.js's are.
   customPanelMode: true,
+  room: [477, 421],
   maxBytes: 1024,
   mode: 'word-character-counter',
   fileTypeLabel: '',

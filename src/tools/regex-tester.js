@@ -32,6 +32,7 @@ module.exports = {
   // maxBytes/accepts/multiple below are unused placeholders for the same
   // reason uuid-generator.js's are.
   customPanelMode: true,
+  room: [741, 765],
   maxBytes: 1024,
   mode: 'regex-tester',
   fileTypeLabel: '',

@@ -14,6 +14,11 @@
 @media (max-width: 768px) { #tool { padding: var(--space-3); } }
 /* A tool that is live from the start has one frame, not a frame in a frame. */
 .tool-live > .dz-status { display: none; }
+/* Its script draws the panel, so the space is kept free until then and the page
+   below never jumps. Heights are per tool; under 769px the frame is 24px less. */
+.tool-live { min-height: var(--room-phone, 0); }
+@media (min-width: 480px) { .tool-live { min-height: calc(var(--room, 24px) - 24px); } }
+@media (min-width: 769px) { .tool-live { min-height: var(--room, 0); } }
 .tool-live > .result { margin: 0; padding: 0; border: 0; }
 .tool-live > .result > .table-block { margin: 0; padding: 0; border: 0; }
 .text-diff-inputs + .table-block-head { margin-top: var(--space-4); justify-content: flex-start; gap: var(--space-3) var(--space-5); }

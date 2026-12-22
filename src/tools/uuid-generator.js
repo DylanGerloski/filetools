@@ -31,6 +31,7 @@ module.exports = {
   // branch never renders the dropzone/file-input markup that would
   // otherwise read accepts/multiple/fileTypeLabel/pasteInput.
   customPanelMode: true,
+  room: [536, 432],
   maxBytes: 1024,
   mode: 'uuid-generator',
   fileTypeLabel: '',

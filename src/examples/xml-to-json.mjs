@@ -36,8 +36,8 @@ export const FIXTURE_XML = `<order id="1">
  * FIXTURE_XML shows above -- see this module's header comment for why
  * this can't be derived from FIXTURE_XML directly in this build step. The
  * whitespace-only text nodes between <item> and <price> mirror exactly
- * what a real DOMParser would hand ../browser/xmlToJson.client.js's
- * domElementToPlainNode() for this indented source text.
+ * what a real DOMParser would hand xmlToValue()
+ * in ../browser/xml.js for this indented source text.
  */
 const FIXTURE_ROOT_NODE = {
   tag: 'order',

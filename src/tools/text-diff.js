@@ -6,11 +6,14 @@ module.exports = {
   // See pdf-merge.js's launchDate comment for what reads this and when to
   // set it.
   launchDate: '2026-08-29',
-  navLabel: 'Text Diff / Compare',
+  navLabel: 'Compare Two Texts',
   h1: 'Compare Two Texts',
-  title: 'Text Diff / Compare Two Texts Online | filetools',
-  metaDescription: 'Paste two texts and see every line and word that changed, highlighted instantly, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste two texts and see exactly what changed, line by line and word by word, the moment you stop typing. No upload step, no sign-up, no ads - paste and see.',
+  title: 'Compare Two Text Files or Strings: Online Text Diff',
+  metaDescription: 'Paste or drop two texts and see what changed, line by line and word by word. Works for strings, code, emails and whole files. Nothing is uploaded.',
+  deck: 'Paste two texts, or open two files, and see what changed, line by line and word by word, as soon as you stop typing.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Every changed word between two texts',
+  rank: 1,
   clientEntry: 'textDiff',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -30,38 +33,38 @@ module.exports = {
   accepts: '',
   multiple: false,
   howSteps: [
-    'Paste the original text into the left box and the changed version into the right box (or start from the pre-filled example).',
-    'The comparison updates as you type - no button to click. Lines that were added, removed, or changed are highlighted, with the exact words that changed underlined within a changed line.',
-    'Toggle “Ignore whitespace” or “Ignore case” if the comparison should treat those differences as unimportant, then copy the result as plain diff text.',
+    'Paste the original text on the left and the new version on the right, or open a file into each box.',
+    'The comparison updates as you type. Changed lines are marked, with the exact words underlined.',
+    'Turn on “Ignore whitespace” or “Ignore case” if those differences don’t matter to you.',
   ],
   faqs: [
     {
-      q: 'Is my text sent anywhere?',
-      answerHtml: 'No. Both texts are compared entirely on your device, and nothing is sent to a server - there’s no upload step at all, unlike a tool that makes you choose a file first. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'How do I compare two text files?',
+      answerHtml: 'Use “Open a file” above each box, or drop both files onto one of the boxes. Any kind of text file works: notes, code, settings, logs. Each can be up to 10 MB.',
     },
     {
-      q: 'Why paste-and-see instead of uploading two files?',
-      answerHtml: 'Comparing text is almost always a copy-paste task (two versions of a paragraph, two config snippets, two emails) rather than a compare-two-files task - a file-upload step would add friction for the common case. This tool skips it entirely: paste into both boxes and the comparison is already there, with no “Compare” button, no ads, and no account.',
+      q: 'Can I compare two Word documents or PDFs?',
+      answerHtml: 'Not as files. Open them, copy the text with Ctrl+A and Ctrl+C (Cmd on a Mac), and paste it into the boxes. You’ll see every changed word, but not changes in the formatting.',
     },
     {
-      q: 'Does word order matter?',
-      answerHtml: 'Yes. The comparison is order-sensitive at both the line and word level, the same way a code diff tool works - “the cat sat” and “sat the cat” are reported as a real change, not treated as a match just because they share the same words. This also means a paragraph that got reordered will show as removed-and-re-added lines rather than “unchanged,” which is the honest read.',
+      q: 'How do I find the difference between two strings that look the same?',
+      answerHtml: 'Paste one in each box. If something is marked that you can’t see, it’s usually a space at the end, a tab, or a curly quote in place of a straight one. If nothing is marked, they are identical.',
     },
     {
-      q: 'Can it diff code?',
-      answerHtml: 'Yes - code is just text with meaningful line breaks and indentation, and this tool compares both. Leave “Ignore whitespace” off to catch indentation-only changes (the kind that break some languages), or turn it on to compare logic while ignoring formatting differences.',
+      q: 'Can I compare code?',
+      answerHtml: 'Yes. Leave “Ignore whitespace” off for languages where indentation matters, such as Python. Turn it on to hide changes that are only formatting.',
+    },
+    {
+      q: 'Why is a moved paragraph shown as removed and added?',
+      answerHtml: 'The comparison goes from top to bottom, so something that moved is gone in one place and new in another. That is how code comparison works too.',
     },
     {
       q: 'Is there a size limit?',
-      answerHtml: 'The line-by-line comparison uses an algorithm whose work grows with both texts’ line counts multiplied together, so an extremely large pair of texts (each in the low thousands of lines or more) may be refused with a message asking for shorter input, rather than freezing the tab. Ordinary pastes - anything from a sentence to a long document - have no practical limit.',
+      answerHtml: 'Lines at the start and end that match are set aside first. What’s left can be about 3,000 changed lines on each side. Two long documents with a few edits are no problem.',
     },
     {
-      q: 'What do “Ignore whitespace” and “Ignore case” actually change?',
-      answerHtml: 'Both only change which lines COUNT as different - the highlighted text always shows exactly what you pasted, unchanged. “Ignore whitespace” treats two lines as equal if they only differ by leading, trailing, or repeated spacing (so re-indented code doesn’t show as changed). “Ignore case” treats “Hello” and “hello” as equal.',
-    },
-    {
-      q: 'How is a changed line different from a removed line plus an added line?',
-      answerHtml: 'A removed-and-inserted line pair is only shown as one “changed” line (with the specific words that differ underlined) when the two lines are similar enough that highlighting a word-level difference is more useful than showing them as unrelated - the same threshold ../pure/csvDiff.mjs’s cell-level diff uses for CSV rows. Two lines that share almost nothing in common are shown as a plain removed line and a plain added line instead.',
+      q: 'Is my text sent anywhere?',
+      answerHtml: 'No. Both texts stay on this page and are gone when you close it.',
     },
   ],
   relatedSlugs: ['compare-csv', 'json-diff', 'remove-duplicate-lines', 'word-frequency-counter'],

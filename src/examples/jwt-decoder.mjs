@@ -19,7 +19,7 @@ export const slug = 'jwt-decoder';
 
 export const ariaLabel = 'Example decoding of a JWT into its header, payload, and an expired "exp" claim';
 
-export const note = 'The real decoded header and payload for this exact token, computed the same way the live tool decodes yours - including the "exp" claim, which this one has already passed.';
+export const note = 'The real decoded header and payload for this exact token, computed the same way the live tool decodes yours, including the "exp" claim, which this one has already passed.';
 
 // header {"alg":"HS256","typ":"JWT"}, payload {"sub":"user-42","name":"Ada
 // Lovelace","exp":1704067200} (2024-01-01T00:00:00Z, long since expired
@@ -44,7 +44,7 @@ export function decodeFixture() {
  */
 export function render(escapeHtml) {
   const result = decodeFixture();
-  const claimLines = result.timeClaims.map((c) => `${c.label} (${c.key}): ${c.iso} - ${c.isPast ? 'expired' : 'not yet expired'}`);
+  const claimLines = result.timeClaims.map((c) => `${c.label} (${c.key}): ${c.iso}, ${c.isPast ? 'expired' : 'not yet expired'}`);
   const outputText = [
     `Header:  ${JSON.stringify(result.header)}`,
     `Payload: ${JSON.stringify(result.payload)}`,

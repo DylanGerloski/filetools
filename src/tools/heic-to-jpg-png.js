@@ -6,9 +6,12 @@ module.exports = {
   launchDate: '2026-08-28',
   navLabel: 'HEIC to JPG/PNG',
   h1: 'Convert HEIC to JPG or PNG',
-  title: 'Convert HEIC to JPG/PNG Free - In Your Browser | filetools',
-  metaDescription: 'Convert iPhone HEIC photos to JPG or PNG, free, with no upload and no sign-up. Batch-convert multiple photos at once. Your photos never leave your device.',
-  deck: 'Drop one or more HEIC photos from your iPhone and convert them to JPG or PNG, right in your browser. Nothing is uploaded, so there’s no daily limit and no account.',
+  title: 'HEIC to JPG or PNG: Convert iPhone Photos Privately',
+  metaDescription: 'Convert iPhone HEIC photos to JPG or PNG, several at a time. The photos never leave your computer, there is no daily limit and no account.',
+  deck: 'Drop one or more HEIC photos from your iPhone and save them as JPG or PNG. Nothing is uploaded, so there is no daily limit and no account.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'iPhone photos that open anywhere',
+  rank: 2,
   clientEntry: 'heicToImages',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -48,35 +51,31 @@ module.exports = {
     files: [{ filename: 'sample-photo.heic', mimeType: 'image/heic' }],
   },
   howSteps: [
-    'Drop or choose one or more .heic/.heif photos.',
-    'Pick JPG or PNG as the output format.',
-    'Select “Convert” and your image (or a zip of all of them) downloads to your device.',
+    'Choose or drop one or more .heic photos.',
+    'Pick JPG or PNG.',
+    'Click “Convert”. One photo downloads by itself, several arrive in a zip.',
   ],
   faqs: [
     {
-      q: 'Do you upload my photos anywhere?',
-      answerHtml: 'No. Every photo is decoded and converted entirely on your device, in your browser. Turn off your Wi-Fi after the page loads and it still works - nothing is sent to a server, so there’s no daily conversion limit and no account to create.',
+      q: 'What is a HEIC file?',
+      answerHtml: 'It’s how iPhones have saved photos since 2017. It takes about half the space of a JPG at the same quality, but a lot of Windows programs and websites can’t open it.',
     },
     {
-      q: 'What is HEIC, and why do my iPhone photos use it?',
-      answerHtml: 'HEIC (High Efficiency Image Container) is the photo format iPhones have saved to by default since iOS 11 - it stores the same image quality as a JPG in roughly half the file size. Most non-Apple software, and many older apps and websites, can’t open it directly, which is the usual reason to convert.',
+      q: 'Should I choose JPG or PNG?',
+      answerHtml: 'JPG for photos. PNG makes a much bigger file and only helps with screenshots or images with sharp text.',
     },
     {
-      q: 'JPG or PNG - which should I choose?',
-      answerHtml: 'JPG is smaller and is the right default for ordinary photos. PNG is lossless (no compression artifacts) but produces a much larger file for a photo - better suited to screenshots or images with sharp text or line art than to camera photos.',
+      q: 'Are my photos uploaded?',
+      answerHtml: 'No, they’re converted on your own device. That is also why there’s no daily limit and no account.',
     },
     {
-      q: 'Does this keep my photo’s metadata (location, date taken)?',
-      answerHtml: 'No. The converted JPG/PNG has none of the original HEIC’s metadata - this tool is built for viewing/sharing compatibility, not for archiving. Keep the original HEIC file if you need to preserve that information.',
+      q: 'Does it keep the date and location?',
+      answerHtml: 'No. The new file has the picture and nothing else. That’s handy when you share it, but keep the original if you need those details.',
     },
     {
-      q: 'Why does converting several photos at once download a zip instead of separate files?',
-      answerHtml: 'A browser can only trigger a handful of automatic downloads at once before it starts blocking them as spam - packaging every converted photo into one zip sidesteps that limit entirely, no matter how many you convert.',
-    },
-    {
-      q: 'What about "Live Photos" or burst shots saved as HEIC?',
-      answerHtml: 'This tool converts the single still image in each file. A HEIC file that bundles multiple frames (a burst or the motion part of a Live Photo) only produces its first frame as JPG/PNG - the rest isn’t currently extracted.',
+      q: 'What about Live Photos and bursts?',
+      answerHtml: 'You get the still image. The moving part of a Live Photo is a separate video, and it isn’t converted.',
     },
   ],
-  relatedSlugs: ['jpg-png-to-pdf', 'pdf-to-jpg-png', 'image-resize-compress'],
+  relatedSlugs: ['jpg-png-to-pdf', 'pdf-to-jpg-png', 'image-resize-compress', 'file-type-identifier'],
 };

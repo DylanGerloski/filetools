@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-24',
   navLabel: 'Regex Tester',
-  h1: 'Test Regular Expressions',
-  title: 'Regex Tester and Debugger - Live Matches | filetools',
-  metaDescription: 'Test JavaScript regular expressions with live match highlighting and a capture-group breakdown, updated as you type, free and in your browser.',
-  deck: 'Type a pattern and a test string, and see every match highlighted live, with each capture group broken out.',
+  h1: 'Regex Tester',
+  title: 'Regex Tester: See Matches and Groups as You Type',
+  metaDescription: 'Test a JavaScript regular expression against your own text. Matches light up as you type, every capture group is listed, and your text stays on the page.',
+  deck: 'Type a pattern and some text, and see every match light up as you type, with each capture group listed.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Matches and capture groups, live',
+  rank: 5,
   clientEntry: 'regexTester',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -35,30 +38,30 @@ module.exports = {
   accepts: '',
   multiple: false,
   howSteps: [
-    'Type or paste a regular expression pattern, and choose which flags apply (g for every match, i for case-insensitive, and so on).',
-    'Paste the text you want to test it against. Every match highlights immediately as you type either field - no button to click.',
-    'If your pattern has capture groups, each match’s groups are broken out into their own table below, by number or name.',
+    'Type a pattern and tick the flags you need.',
+    'Paste some text. The matches light up as you type.',
+    'If your pattern has groups, a table shows what each one caught.',
   ],
   faqs: [
     {
-      q: 'Is my pattern or text sent anywhere?',
-      answerHtml: 'No. Matching runs entirely on your device - in a background thread inside your own browser - and nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Which kind of regex is this?',
+      answerHtml: 'JavaScript’s, run by your own browser. Most patterns work the same in Python, Java and PHP. Lookbehind, named groups and flags are where they differ.',
     },
     {
-      q: 'Why does matching run in a background thread instead of instantly?',
-      answerHtml: 'A regular expression can be written (often by accident) in a way that makes a single match attempt take an extremely long time against certain text - this is called catastrophic backtracking, and a pattern like <code>(a+)+b</code> against a long run of "a"s with no trailing "b" is a classic example. That single match call can’t be interrupted from JavaScript once it starts. Running it in a background thread means this tool can forcibly stop a stuck match after a few seconds and tell you what happened, instead of freezing the whole page.',
+      q: 'What do the flags do?',
+      answerHtml: '<code>g</code> finds every match and not only the first. <code>i</code> ignores capitals. <code>m</code> lets <code>^</code> and <code>$</code> match at each line. <code>s</code> lets the dot match a line break. <code>u</code> handles emoji and other special characters properly.',
     },
     {
-      q: 'What regex flavor does this use?',
-      answerHtml: 'Your browser’s own native JavaScript RegExp engine - the exact same engine that runs a regex literal like <code>/foo/gi</code> in any JavaScript code, so a pattern that works here will behave identically in your own JavaScript.',
+      q: 'Why does it say my pattern takes too long?',
+      answerHtml: 'Some patterns can be tried in millions of ways before they fail. <code>(a+)+b</code> on a long row of a’s is the classic one. In a real program that freezes the server. Here it’s stopped after a few seconds, and you know to rewrite it.',
     },
     {
-      q: 'What do the flag checkboxes do?',
-      answerHtml: '<code>g</code> (global) finds every match instead of stopping at the first. <code>i</code> ignores case. <code>m</code> (multiline) makes <code>^</code> and <code>$</code> match at the start/end of each line, not just the whole string. <code>s</code> (dotAll) makes <code>.</code> match newline characters too, which it otherwise doesn’t. <code>u</code> enables full Unicode handling (correct matching of characters outside the Basic Multilingual Plane, and stricter pattern validation).',
+      q: 'Why doesn’t my dot match a full stop?',
+      answerHtml: 'It does, but it matches everything else as well. To match only a full stop, write <code>\\.</code> with a backslash.',
     },
     {
-      q: 'How are capture groups shown?',
-      answerHtml: 'Every match that has capture groups gets its own rows in the table below the highlighted text - one row per group, showing the group’s number (or name, for a named group like <code>(?&lt;year&gt;\\d{4})</code>) and the exact text it captured. A group inside an alternative that didn’t match (like the "a" branch of <code>(a)|(b)</code> when "b" is what matched) shows as "no match" rather than a blank or misleading value.',
+      q: 'How do I match as little as possible?',
+      answerHtml: 'Put a question mark after the star or plus. <code>".*?"</code> stops at the next quote, while <code>".*"</code> runs on to the last one in the line.',
     },
   ],
   relatedSlugs: ['unix-timestamp-converter', 'text-case-converter', 'word-frequency-counter', 'url-encode-decode'],

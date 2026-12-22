@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-22',
   navLabel: 'Word Frequency Counter',
-  h1: 'Count Word Frequency in Text',
-  title: 'Word Frequency Counter and Analyzer | filetools',
-  metaDescription: 'Paste or drop a text file and get every word ranked by how often it appears, plus quick stats, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste any text, or drop a .txt file, and see every word ranked by how often it appears, plus quick stats on length and repetition.',
+  h1: 'Word Frequency Counter',
+  title: 'Word Frequency Counter: Find the Words You Repeat',
+  metaDescription: 'Paste text or drop a .txt file and see every word ranked by how often it appears. Useful for survey answers and overused words. Nothing is uploaded.',
+  deck: 'Paste any text, or drop a .txt file, and see every word ranked by how often it appears.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Which words turn up the most',
+  rank: 6,
   clientEntry: 'wordFrequency',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,34 +32,30 @@ module.exports = {
     buttonLabel: 'Count words',
   },
   howSteps: [
-    'Drop or choose a .txt file, or paste any text directly into the box.',
-    'Turn on “ignore case”, “exclude common words”, or “exclude numbers” if you need them, or set a minimum word length - the table updates immediately.',
-    'Review the word count stats and the ranked frequency table, then download it as a CSV.',
+    'Paste your text, or drop a .txt file.',
+    'Leave out common words or numbers if they’re in the way, or set a shortest word length.',
+    'Read the table, or download it as a CSV.',
   ],
   faqs: [
     {
-      q: 'Is my text sent anywhere?',
-      answerHtml: 'No. Pasted text and uploaded files are both read entirely on your device - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'What can I use this for?',
+      answerHtml: 'Finding words you lean on too much, seeing what a text is really about, or checking how often a term appears in an article or a set of survey answers.',
     },
     {
-      q: 'What counts as a “word”?',
-      answerHtml: 'A run of letters or digits, allowing one internal apostrophe or hyphen so a contraction like <code>don’t</code> or a compound like <code>well-known</code> counts as a single word. Punctuation, quotation marks, and whitespace are treated as breaks between words, not part of them.',
+      q: 'Can I leave out words like “the” and “and”?',
+      answerHtml: 'Yes, turn on “exclude common words”. It covers the most common English words.',
     },
     {
-      q: 'Is counting case-sensitive?',
-      answerHtml: '“Ignore case” is on by default, so <code>The</code> and <code>the</code> count as the same word. Turn it off if you want <code>USA</code> and <code>usa</code> tracked separately.',
+      q: 'Do “The” and “the” count as one word?',
+      answerHtml: 'Yes, unless you turn off “ignore case”.',
     },
     {
-      q: 'Can I filter out common words like “the” and “and”?',
-      answerHtml: 'Turn on “exclude common words” to drop a short, fixed list of very frequent English function words (articles, pronouns, prepositions, and similar) from the table, so what is left is closer to the text’s actual subject matter. This list is not exhaustive and is English-only.',
+      q: 'How are “don’t” and “well-known” counted?',
+      answerHtml: 'As one word each. Other punctuation ends a word.',
     },
     {
-      q: 'How are ties in the ranking broken?',
-      answerHtml: 'Words with the same count are listed alphabetically, so the table order stays stable and predictable no matter how you re-run the same text.',
-    },
-    {
-      q: 'Does it count numbers as words?',
-      answerHtml: 'Yes, by default a run of digits counts as a word, so <code>2026</code> is counted. Turn on “exclude numbers” to drop number-only entries from the table.',
+      q: 'Can it count phrases?',
+      answerHtml: 'Not yet, only single words.',
     },
   ],
   relatedSlugs: ['word-character-counter', 'sort-lines', 'remove-duplicate-lines', 'text-case-converter'],

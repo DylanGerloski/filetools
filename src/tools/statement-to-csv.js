@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-13',
   navLabel: 'Bank Statement to CSV',
-  h1: 'Convert a Bank or Card Statement PDF to CSV',
-  title: 'Bank Statement PDF to CSV - In Your Browser | filetools',
-  metaDescription: 'Turn a bank or card statement PDF into a CSV of transactions, free and in your browser. No upload, no sign-up - your financial data never leaves your device.',
-  deck: 'Reads the transaction table out of a statement PDF, including ones that span several pages, and combines it into a single CSV.',
+  h1: 'Convert a Bank Statement PDF to CSV',
+  title: 'Bank Statement PDF to CSV Converter, Nothing Uploaded',
+  metaDescription: 'Turn a bank or card statement PDF into a CSV of transactions for Excel or your budget app. It is read on your own computer and never uploaded.',
+  deck: 'Reads the transactions out of a bank or card statement PDF, even across several pages, and puts them in one CSV. It never leaves your computer.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Transactions into a spreadsheet',
+  rank: 6,
   clientEntry: 'statementToCsv',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -28,29 +31,29 @@ module.exports = {
   },
   howSteps: [
     'Choose or drop one statement PDF.',
-    'This tool finds the transaction table on every page and combines them into one table, removing the repeated header row that most statements print on each page.',
-    'Review the combined table, drop any row that doesn’t belong, then download it as one CSV.',
+    'The transactions from every page are joined into one table, without the header row that statements repeat on each page.',
+    'Delete any row that isn’t a transaction, then download the CSV.',
   ],
   faqs: [
     {
-      q: 'Is my statement uploaded anywhere?',
-      answerHtml: 'No. A bank or card statement carries real financial data, so this matters more here than almost anywhere else on this site - every table is found and extracted entirely on your device. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Is it safe to put my bank statement in here?',
+      answerHtml: 'The statement stays on your computer. The page reads it in your browser, and the browser is told to block anything that would send it out. If you want to be certain, turn off your Wi-Fi after the page loads and convert it then. It works the same.',
     },
     {
-      q: 'Does this work with statements from any bank?',
-      answerHtml: 'It works with any statement PDF that has a real text layer laid out as a table - which covers most bank- and card-issuer-generated statements. It reads column positions the same way a person visually lines up a table, so an unusual layout may need a row or two corrected by hand; you will always see exactly what was found before downloading anything.',
+      q: 'Which banks does it work with?',
+      answerHtml: 'Any bank whose PDF has real text laid out in columns, which covers most statements you can download from online banking. An unusual layout may need a row or two fixed by hand.',
     },
     {
-      q: 'Does this work on scanned statements?',
-      answerHtml: 'No. If a page is a scanned image rather than real text, there’s nothing for this tool to read, and it will tell you so rather than guessing. This tool does not do OCR (optical character recognition).',
+      q: 'Does it work on a scanned or photographed statement?',
+      answerHtml: 'No. A scan is a picture, and this tool can’t read words out of a picture. Most banks let you download the original PDF, and that one will work.',
     },
     {
-      q: 'What happens with a multi-page statement?',
-      answerHtml: 'Most statements repeat the transaction table’s header on every page. This tool detects that repeated header, removes the duplicates, and combines every page’s rows into a single continuous table and a single CSV download.',
+      q: 'How do I get it into Excel or Google Sheets?',
+      answerHtml: 'Both open a CSV directly. If you’d rather have an .xlsx file, send the result on to <a href="/data/csv-to-xlsx/">CSV to Excel</a>.',
     },
     {
-      q: 'What if it finds the wrong number of columns, or picks up something that isn’t a transaction?',
-      answerHtml: 'Use the × button next to a row to drop it before downloading. A box that clearly isn’t part of the transaction table (like an account summary) is shown separately rather than merged in, so it won’t corrupt your transaction CSV in the first place.',
+      q: 'Something other than transactions turned up.',
+      answerHtml: 'Click the × beside the row. Boxes that clearly aren’t transactions, such as an account summary, are kept apart from the start.',
     },
   ],
   relatedSlugs: ['pdf-to-csv', 'merge-pdf', 'split-pdf'],

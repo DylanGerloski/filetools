@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-22',
   navLabel: 'HTML Entity Encode/Decode',
   h1: 'HTML Entity Encoder and Decoder',
-  title: 'HTML Entity Encoder and Decoder | filetools',
-  metaDescription: 'Encode text to HTML entities or decode HTML entities back to plain text, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste text or entity-encoded markup and convert it either direction: escape the characters that are meaningful in HTML, or decode named and numeric entities back to plain text.',
+  title: 'HTML Entity Decoder and Encoder Online',
+  metaDescription: 'Turn &amp; and &#39; back into the characters they stand for, or escape text so a web page shows it as written. Named and numeric entities, both ways.',
+  deck: 'Paste text or entity-encoded markup and convert it either direction: escape the characters HTML treats as special, or turn entities back into plain text.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Turn &amp; back into &, or escape it',
+  rank: 9,
   clientEntry: 'htmlEntity',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -31,30 +34,30 @@ module.exports = {
     buttonLabel: 'Convert',
   },
   howSteps: [
-    'Drop or choose a .txt/.html file, or paste text directly into the box.',
-    'Pick Encode or Decode. When encoding, choose a scope and an entity format - the result updates immediately as you change either.',
-    'Copy the result to your clipboard, or download it as a .txt file.',
+    'Paste text, or drop a .txt or .html file.',
+    'Choose Encode or Decode.',
+    'Copy the result or download it.',
   ],
   faqs: [
     {
-      q: 'Is my text sent anywhere?',
-      answerHtml: 'No. Pasted text and uploaded files are both read entirely on your device - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'When do I need this?',
+      answerHtml: 'When you want to show code on a web page. The browser takes <code>&lt;b&gt;</code> as an instruction, so to show it as text you write <code>&amp;lt;b&amp;gt;</code>.',
     },
     {
-      q: 'What exactly gets encoded?',
-      answerHtml: 'By default, only the five characters that are meaningful in HTML markup: <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>"</code>, and <code>\'</code>. Turn on “Also encode accented letters, symbols, and emoji” to convert every character above plain ASCII too - useful when you need output that only ever contains ASCII bytes.',
+      q: 'Which characters are encoded?',
+      answerHtml: 'The five that mean something in HTML: <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code> and both kinds of quote. Turn on “Also encode accented letters, symbols, and emoji” to do the rest too.',
     },
     {
-      q: 'Which entity format does the encoder use?',
-      answerHtml: 'Choose from three: a named entity where one exists for that character (<code>&amp;copy;</code>), a numeric decimal entity (<code>&amp;#169;</code>), or a numeric hex entity (<code>&amp;#xA9;</code>). A character with no matching named entity always falls back to its numeric form, even in named mode.',
+      q: 'Should I pick names or numbers?',
+      answerHtml: 'Names such as <code>&amp;copy;</code> are easier to read. Numbers such as <code>&amp;#169;</code> also work in XML, which knows only five names.',
     },
     {
-      q: 'What happens to an entity the decoder doesn’t recognize?',
-      answerHtml: 'It’s left exactly as it appeared in the input, unchanged - the decoder never guesses at malformed or unknown markup. That covers a misspelled named entity and a numeric entity outside the valid Unicode range alike.',
+      q: 'Why does my page show &amp;amp;?',
+      answerHtml: 'It was encoded twice. Decode it until it looks right, and then encode it once.',
     },
     {
-      q: 'Is decoded output ever rendered as live HTML?',
-      answerHtml: 'No. The decoded result is always shown and downloaded as plain text. If it contains something that looks like a tag - decoding <code>&amp;lt;script&amp;gt;</code> produces the literal text <code>&lt;script&gt;</code> - that text is displayed as text, never executed or inserted as markup.',
+      q: 'Is decoded HTML run on this page?',
+      answerHtml: 'No. It’s always shown as plain text, even if it contains a script.',
     },
   ],
   relatedSlugs: ['remove-duplicate-lines', 'sort-lines', 'html-table-to-csv'],

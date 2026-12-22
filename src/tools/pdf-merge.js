@@ -10,9 +10,12 @@ module.exports = {
   launchDate: '2026-08-13',
   navLabel: 'Merge PDF',
   h1: 'Merge PDF Files',
-  title: 'Merge PDF Files Free - In Your Browser | filetools',
-  metaDescription: 'Combine multiple PDFs into one file, free, with no upload and no sign-up. Reorder pages before merging. Your files never leave your device.',
-  deck: 'Combine two or more PDFs into a single file. Drag to reorder before merging.',
+  title: 'Merge PDF Files Free, Without Uploading Them',
+  metaDescription: 'Combine PDFs into one file, in the order you drag them. The merging happens on your own computer, so contracts and statements stay private.',
+  deck: 'Combine two or more PDFs into a single file, in the order you choose. The pages are copied as they are, so nothing loses quality.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Several PDFs into one, in your order',
+  rank: 1,
   clientEntry: 'pdfPages',
   // Registration fragment (2026-08-22 fragment-pattern refactor): this
   // tool's own row in what used to be four hand-maintained shared maps
@@ -61,6 +64,7 @@ module.exports = {
   mode: 'merge',
   accepts: 'application/pdf',
   multiple: true,
+  gathers: Infinity, // files added later join the ones already there
   sampleInput: {
     label: 'sample PDFs',
     files: [
@@ -69,30 +73,30 @@ module.exports = {
     ],
   },
   howSteps: [
-    'Choose or drop two or more PDF files.',
-    'Drag the files (or use the up/down buttons) to set the order they should appear in the merged file.',
-    'Select “Merge PDFs” and the combined file downloads straight to your device.',
+    'Choose or drop two or more PDF files. You can keep adding more, a few at a time.',
+    'Use the up and down arrows to put them in order.',
+    'Click “Merge PDFs”. The combined file downloads straight away.',
   ],
   faqs: [
     {
-      q: 'Is there a limit on how many PDFs I can merge?',
-      answerHtml: 'No. Since everything runs in your browser rather than on a server, the only real limit is your device’s own memory.',
+      q: 'Is it safe to merge private PDFs here?',
+      answerHtml: 'Yes. The merging happens in your browser, on your computer, and the files are never sent to me or anyone else. You can turn off your Wi-Fi once the page has loaded and it still works.',
     },
     {
-      q: 'Do you upload my files anywhere?',
-      answerHtml: 'No. The merge happens entirely on your device using your browser’s own processing power. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'How many PDFs can I merge at once?',
+      answerHtml: 'There is no set number. Each file can be up to 200 MB, and past that the limit is your computer’s memory.',
     },
     {
-      q: 'Can I change the page order after merging?',
-      answerHtml: 'Reorder the source files before merging using the up/down arrows or by dragging. Once merged, use the split or rotate tools if you need to adjust the result.',
+      q: 'Does merging lower the quality?',
+      answerHtml: 'No. Every page is copied across as it is. Nothing is redrawn or compressed again, so text stays sharp and searchable.',
     },
     {
-      q: 'What happens to password-protected PDFs?',
-      answerHtml: 'A password-protected file can’t be read in the browser without its password, so it’s reported as an error rather than silently skipped. Remove the password first, then merge.',
+      q: 'Can I merge only some pages of a file?',
+      answerHtml: 'Take the pages you want out with <a href="/pdf/split-pdf/">Split PDF</a> first, then merge the result.',
     },
     {
-      q: 'Does merging reduce PDF quality?',
-      answerHtml: 'No. Pages are copied as-is; nothing is re-rendered or re-compressed, so the result is identical in quality to the source files.',
+      q: 'What about a password-protected PDF?',
+      answerHtml: 'A locked PDF can’t be read without its password, so you’ll get a message instead of a broken file. If you know the password, open the PDF in your browser, print it to a new PDF, and merge that one.',
     },
   ],
   relatedSlugs: ['split-pdf', 'rotate-pdf', 'jpg-png-to-pdf'],

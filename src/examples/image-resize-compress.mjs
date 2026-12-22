@@ -35,7 +35,7 @@ export function fixtureTargetHeight() {
   return lockedCounterpart(FIXTURE_SRC_WIDTH, FIXTURE_SRC_HEIGHT, FIXTURE_TARGET_WIDTH, 'width');
 }
 
-export const note = `A ${FIXTURE_SRC_WIDTH.toLocaleString()}×${FIXTURE_SRC_HEIGHT.toLocaleString()} photo resized to ${FIXTURE_TARGET_WIDTH.toLocaleString()}×${fixtureTargetHeight().toLocaleString()} - the same 4:3 proportions, computed live from your own image.`;
+export const note = `A ${FIXTURE_SRC_WIDTH.toLocaleString()}×${FIXTURE_SRC_HEIGHT.toLocaleString()} photo resized to ${FIXTURE_TARGET_WIDTH.toLocaleString()}×${fixtureTargetHeight().toLocaleString()}. The same 4:3 proportions, computed live from your own image.`;
 
 export function render() {
   // Before glyph drawn at the source's own real aspect ratio (68 wide);

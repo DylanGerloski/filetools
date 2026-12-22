@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-29',
   navLabel: 'Word & Character Counter',
-  h1: 'Count Words & Characters',
-  title: 'Word & Character Counter - Free Text Counter | filetools',
-  metaDescription: 'Paste any text and watch word count, character count, sentence count, and reading time update live as you type, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste or type any text and watch the word count, character count, sentence count, and reading time update on every keystroke.',
+  h1: 'Word and Character Counter',
+  title: 'Word Counter: Words, Characters, Sentences, Reading Time',
+  metaDescription: 'Type or paste and watch words, characters, sentences and reading time count up as you go. Your draft stays in your browser and is never uploaded.',
+  deck: 'Paste or type any text and watch the words, characters, sentences and reading time count up on every keystroke.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Words, characters and reading time',
+  rank: 2,
   clientEntry: 'wordCharacterCounter',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -31,34 +34,33 @@ module.exports = {
   accepts: '',
   multiple: false,
   howSteps: [
-    'Paste or type any text into the box - there is no file to drop or button to click.',
-    'Word count, character count (with and without spaces), sentence count, and estimated reading time all update immediately as you type.',
-    'Come back anytime - nothing you type is saved or sent anywhere, so there is nothing to clear or delete.',
+    'Type or paste your text, or open a file.',
+    'Words, characters, sentences and reading time count along.',
   ],
   faqs: [
     {
-      q: 'Is my text sent anywhere?',
-      answerHtml: 'No. Everything you type is counted entirely on your device - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Do spaces count as characters?',
+      answerHtml: 'You see both numbers, with spaces and without. Most limits, like the one on a post or a form, count the spaces.',
     },
     {
-      q: 'Does the character count include spaces?',
-      answerHtml: 'Both counts are shown - one including every space, tab, and line break, and one counting only non-whitespace characters - so you can use whichever number a platform’s own limit (a tweet, a meta description, a form field) actually counts by.',
+      q: 'How is the reading time worked out?',
+      answerHtml: 'At 200 words a minute, rounded up. That’s an ordinary pace for reading silently.',
     },
     {
-      q: 'What counts as a "word"?',
-      answerHtml: 'Any run of non-space characters, split on whitespace. That keeps the count correct for languages that don’t primarily use spaces between letters the way English does, and for text with no ASCII letters at all - a letter-pattern tuned for English would undercount or zero out that kind of text entirely.',
+      q: 'What counts as a word?',
+      answerHtml: 'Anything between two spaces. “Well-known” is one word and “well known” is two, the same as in Word.',
     },
     {
-      q: 'How is the sentence count calculated?',
-      answerHtml: 'By counting runs of <code>.</code>, <code>!</code>, or <code>?</code> that end a chunk of text, so an ellipsis (<code>...</code>) or a double punctuation mark (<code>?!</code>) counts as one sentence boundary, not two or three. This is a mechanical estimate, not real grammar parsing - an abbreviation like "Mr. Smith" still reads as a sentence break, the same limitation every simple sentence counter has.',
+      q: 'How are sentences counted?',
+      answerHtml: 'By full stops, question marks and exclamation marks. “Mr. Smith” is counted as an extra sentence, so take the number as an estimate.',
     },
     {
-      q: 'How is reading time estimated?',
-      answerHtml: 'From the word count, at 200 words per minute - a commonly cited average adult silent-reading speed. It’s an estimate for typical prose, not a measurement of your own reading speed, and rounds up (never down) so "1 min read" always means genuinely under two minutes.',
+      q: 'Does it work for Chinese or Japanese?',
+      answerHtml: 'Go by the character count. Those languages don’t put spaces between words, so the word count means little.',
     },
     {
-      q: 'Does this handle non-English text correctly?',
-      answerHtml: 'Character and sentence counts work for any language. Word counts are most meaningful for languages that separate words with spaces (English, Spanish, Russian, and many others) - for a language that doesn’t use spaces between words at all (Chinese, Japanese), the character count is the more useful number.',
+      q: 'Is my text saved?',
+      answerHtml: 'No. It’s never sent or stored, and it’s gone when you close the page. Keep a copy of anything you write here.',
     },
   ],
   relatedSlugs: ['word-frequency-counter', 'text-case-converter', 'remove-duplicate-lines'],

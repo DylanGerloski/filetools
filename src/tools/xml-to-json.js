@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-22',
   navLabel: 'XML to JSON',
   h1: 'Convert XML to JSON',
-  title: 'Convert XML to JSON - In Your Browser | filetools',
-  metaDescription: 'Paste an XML document or drop a .xml file and get JSON back, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste XML, or drop a .xml file, and download it as pretty-printed JSON.',
+  title: 'XML to JSON Converter: Attributes and Lists Kept',
+  metaDescription: 'Paste XML or drop an .xml file and get readable JSON. Attributes are kept and repeated tags become lists, so nothing goes missing. Nothing is uploaded.',
+  deck: 'Paste XML, or drop an .xml file, and download it as JSON. Attributes are kept and repeated tags become lists.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Attributes kept, repeats become lists',
+  rank: 7,
   clientEntry: 'xmlToJson',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,34 +32,30 @@ module.exports = {
     buttonLabel: 'Convert pasted XML',
   },
   howSteps: [
-    'Drop or choose a .xml file, or paste XML directly into the text box.',
-    'Review the pretty-printed JSON preview.',
-    'Download the result as a .json file.',
+    'Paste your XML, or drop an .xml file.',
+    'Check the JSON.',
+    'Download it as a .json file.',
   ],
   faqs: [
     {
-      q: 'Is my XML sent anywhere?',
-      answerHtml: 'No. Pasted XML and uploaded files are both read and converted entirely on your device, using your browser’s own XML parser - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Where do the attributes go?',
+      answerHtml: 'Each becomes a key with an <code>@</code> in front. <code>&lt;item id="5"&gt;</code> gives you <code>"@id": "5"</code>.',
     },
     {
-      q: 'How are attributes and text represented in the JSON?',
-      answerHtml: 'Each attribute becomes a key prefixed with <code>@</code> - <code>&lt;item id="5"&gt;</code> becomes <code>"@id": "5"</code>. An element’s own text (outside its child elements) becomes a <code>#text</code> key when that element also has attributes or child elements; an element with only text becomes a plain JSON string. The document’s root element becomes the single top-level key of the result.',
+      q: 'What happens to repeated tags?',
+      answerHtml: 'They become a list, in order. One thing to watch: a tag that appears once gives a single value and not a list of one, so your code has to be ready for both.',
     },
     {
-      q: 'What happens to repeated elements?',
-      answerHtml: 'Sibling elements sharing the same tag name become a JSON array, in the order they appear - <code>&lt;items&gt;&lt;item&gt;A&lt;/item&gt;&lt;item&gt;B&lt;/item&gt;&lt;/items&gt;</code> becomes <code>{"item": ["A", "B"]}</code>. A tag that appears only once stays a single value, not a one-item array.',
+      q: 'Why are the numbers in quotes?',
+      answerHtml: 'XML doesn’t say what is a number, so everything stays text. Guessing would turn the postcode <code>00501</code> into 501.',
     },
     {
-      q: 'Are numbers and true/false converted to their own JSON types?',
-      answerHtml: 'No, on purpose. XML has no type system of its own, so every value - element text and attribute values alike - stays a JSON string. Guessing types silently changes data a visitor didn’t ask to change: a ZIP code like <code>00501</code> auto-converted to the number <code>501</code> loses its leading zero. This tool never does that.',
+      q: 'Where does the text go when a tag has attributes too?',
+      answerHtml: 'Under <code>#text</code>. <code>&lt;price currency="EUR"&gt;5&lt;/price&gt;</code> becomes <code>{"price":{"@currency":"EUR","#text":"5"}}</code>.',
     },
     {
-      q: 'What if my XML has a <!DOCTYPE> declaration?',
-      answerHtml: 'It’s refused with a clear message rather than parsed. A <!DOCTYPE> can define custom entities, and resolving those safely and identically across every browser isn’t something this tool can guarantee - refusing the whole document up front closes off that risk rather than relying on it never coming up. Remove the <!DOCTYPE ...> line (most real-world XML - API responses, config files, RSS - doesn’t have one) and try again.',
-    },
-    {
-      q: 'What if my XML has a syntax error?',
-      answerHtml: 'You’ll get a plain-English error naming the problem instead of a converted file, or a silent blank result. Fix the tags at that spot and try again.',
+      q: 'It refuses my file because of a DOCTYPE.',
+      answerHtml: 'A <code>&lt;!DOCTYPE&gt;</code> can define shortcuts that blow a small file up to gigabytes, so files that have one are turned away. Delete that line and try again.',
     },
   ],
   relatedSlugs: ['yaml-to-json', 'json-to-csv', 'xlsx-to-json'],

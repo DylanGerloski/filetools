@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-13',
   navLabel: 'Split PDF',
   h1: 'Split a PDF',
-  title: 'Split a PDF - Extract or Separate Pages | filetools',
-  metaDescription: 'Pull specific pages out of a PDF, or split every page into its own file, free and in your browser. No upload, no sign-up.',
+  title: 'Split a PDF: Extract Pages or Separate Every Page',
+  metaDescription: 'Type the pages you want, like 1-3, 7, and get them as a new PDF, or split every page into its own file. Runs on your own computer, nothing uploaded.',
   deck: 'Pick the pages you want, or split every page into its own file.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Take pages out, or separate them all',
+  rank: 2,
   clientEntry: 'pdfPages',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,30 +32,30 @@ module.exports = {
     files: [{ filename: 'sample.pdf', mimeType: 'application/pdf' }],
   },
   howSteps: [
-    'Choose or drop one PDF file.',
-    'Check the pages you want (or type a range like “1-3, 7, 9-12”), and choose whether you want them as one file or as separate files.',
-    'Select “Split PDF” and your file(s) download to your device.',
+    'Choose or drop one PDF.',
+    'Tick the pages you want, or type them, like “1-3, 7, 9-12”.',
+    'Choose one file or a file for each page, then click “Split PDF”.',
   ],
   faqs: [
     {
-      q: 'How do I extract just a few pages?',
-      answerHtml: 'Check the pages you want in the grid, or type a range such as “1-3, 7” into the range field - both stay in sync with each other.',
+      q: 'How do I extract just a few pages from a PDF?',
+      answerHtml: 'Tick them in the grid, or type a range such as “1-3, 7”. The two stay in step, so you can start with one and finish with the other.',
     },
     {
-      q: 'Can I get every page as its own separate PDF?',
-      answerHtml: 'Yes. Choose “Each page as its own file” before splitting. Each page downloads as its own PDF, one after another.',
+      q: 'Can I turn every page into its own PDF?',
+      answerHtml: 'Yes. Choose “Each page as its own file”. You get one zip with a PDF for every page, numbered so they sort in the right order.',
     },
     {
-      q: 'Is my file uploaded to a server?',
-      answerHtml: 'No. The split happens entirely on your device. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Does it work on scanned PDFs?',
+      answerHtml: 'Yes. Splitting never has to read the text, so a scan works like any other PDF.',
     },
     {
-      q: 'Does this work on scanned PDFs?',
-      answerHtml: 'Yes - splitting doesn’t need to read any text, so it works on scanned/image-only PDFs the same as any other PDF.',
+      q: 'Does splitting lower the quality?',
+      answerHtml: 'No. The pages are copied as they are, not redrawn.',
     },
     {
-      q: 'What if my PDF is password-protected?',
-      answerHtml: 'A password-protected file can’t be read in the browser without its password. Remove the password first, then split.',
+      q: 'What about a password-protected PDF?',
+      answerHtml: 'A locked PDF can’t be read without its password, so you’ll get a message instead of a broken file. If you know the password, open the PDF in your browser, print it to a new PDF, and split that one.',
     },
   ],
   relatedSlugs: ['merge-pdf', 'rotate-pdf', 'extract-images-from-pdf'],

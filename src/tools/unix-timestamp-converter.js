@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-29',
   navLabel: 'Unix Timestamp Converter',
-  h1: 'Convert Unix Timestamps',
-  title: 'Unix Timestamp / Epoch Converter | filetools',
-  metaDescription: 'Convert a Unix timestamp to a human-readable date and back, in seconds or milliseconds, with explicit UTC and local time, free and in your browser.',
-  deck: 'Convert a Unix/epoch timestamp to a readable date, or a date back to a timestamp, in seconds or milliseconds, with both UTC and your local time shown explicitly.',
+  h1: 'Unix Timestamp Converter',
+  title: 'Unix Timestamp Converter: Epoch to Date and Back',
+  metaDescription: 'Paste a Unix timestamp like 1735689600 and see the date in UTC and in your own time zone. Tells seconds from milliseconds, and works both ways.',
+  deck: 'Turn a Unix timestamp into a date you can read, or a date back into a timestamp. You see it in UTC and in your own time zone.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Epoch to a real date, and back',
+  rank: 1,
   clientEntry: 'unixTimestampConverter',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -32,34 +35,34 @@ module.exports = {
   accepts: '',
   multiple: false,
   howSteps: [
-    'Type a timestamp into "Timestamp to date" - the unit (seconds or milliseconds) is auto-detected from its length, or pick one explicitly.',
-    'Read the result in both UTC and your browser’s own local time zone, shown side by side rather than guessed at silently.',
-    'Or pick a date and time in "Date to timestamp", choose whether you typed it in UTC or local time, and get the matching timestamp in both seconds and milliseconds.',
+    'Paste a timestamp. Seconds, milliseconds, microseconds and nanoseconds are told apart by their length.',
+    'Read the date in UTC and in your own time zone.',
+    'Going the other way, pick a date and time, say whether it’s UTC or local, and copy the timestamp.',
   ],
   faqs: [
     {
-      q: 'Is my input sent anywhere?',
-      answerHtml: 'No. Every conversion runs entirely on your device using your browser’s own built-in date handling - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
-    },
-    {
-      q: 'How does the tool know if I typed seconds or milliseconds?',
-      answerHtml: 'By length: a real-world Unix timestamp in seconds is 10 digits today and won’t reach 11 until the year 2286, while a real-world timestamp in milliseconds has been 13 digits since 2001. The tool treats anything under 100 billion as seconds and anything at or above it as milliseconds - correct for any realistic date - but you can override the guess with the unit selector if you’re testing an edge case.',
-    },
-    {
       q: 'What is a Unix timestamp?',
-      answerHtml: 'The number of seconds (or milliseconds, in JavaScript and many web APIs) that have passed since <code>1970-01-01 00:00:00 UTC</code>, the "Unix epoch." It’s how most databases, APIs, and log files store a point in time as a single number instead of a formatted date string.',
+      answerHtml: 'The number of seconds since midnight on January 1, 1970, in UTC. Computers like it because it’s one number, it sorts, and it means the same moment everywhere. It’s also called epoch time.',
     },
     {
-      q: 'Why does the result show both UTC and local time?',
-      answerHtml: 'A timestamp itself has no time zone - it’s a count of seconds, the same number everywhere on Earth - but the date and time it represents look different depending on which time zone you read it in. Showing both explicitly (rather than only your browser’s local time, silently) avoids the classic off-by-several-hours bug that happens when a UTC timestamp gets displayed as if it were already local.',
+      q: 'How do I know if it’s seconds or milliseconds?',
+      answerHtml: 'Count the digits. For any date near today, 10 digits are seconds, 13 are milliseconds, 16 are microseconds and 19 are nanoseconds. The converter does that for you, and you can overrule it.',
     },
     {
-      q: 'When I convert a date back to a timestamp, which time zone does it use?',
-      answerHtml: 'Whichever you pick with the UTC/local toggle next to the date picker. If you choose local, the date and time you entered are treated as your browser’s own time zone; if you choose UTC, they’re treated as already being UTC clock time, regardless of where you are.',
+      q: 'Why is the date in 1970?',
+      answerHtml: 'A timestamp in seconds was read as milliseconds. Multiply it by 1,000. If the date is tens of thousands of years away, it’s the other way around, and you divide by 1,000.',
     },
     {
-      q: 'What is the "Right now" section for?',
-      answerHtml: 'A live reference point - the current Unix timestamp in both seconds and milliseconds, and the current UTC/local date and time, updating every second. Useful for sanity-checking that a timestamp you’re debugging is actually close to "now," or copying the current timestamp directly.',
+      q: 'Why is my time a few hours off?',
+      answerHtml: 'A timestamp has no time zone, but a date you read does. One program is showing UTC and the other your local time. This page shows both, so you can tell which is which.',
+    },
+    {
+      q: 'What happens in 2038?',
+      answerHtml: 'On January 19, 2038, at 03:14:07 UTC, the count passes the largest number that fits in 32 bits. Old systems that store it that way will jump back to 1901. Anything that uses 64 bits, which is nearly everything now, carries on.',
+    },
+    {
+      q: 'Do timestamps count leap seconds?',
+      answerHtml: 'No. Every day is counted as exactly 86,400 seconds, which is why the arithmetic is so easy.',
     },
   ],
   relatedSlugs: ['uuid-generator', 'hash-generator', 'regex-tester'],

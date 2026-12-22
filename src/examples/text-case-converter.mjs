@@ -17,7 +17,7 @@ export const slug = 'text-case-converter';
 
 export const ariaLabel = 'Example of one phrase converted into all six text cases at once';
 
-export const note = 'One phrase, converted into all six cases at once - copy or download whichever one you need.';
+export const note = 'One phrase, converted into all six cases at once. Copy or download whichever one you need.';
 
 export const FIXTURE_TEXT = 'hello world';
 

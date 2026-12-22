@@ -21,7 +21,7 @@ export const slug = 'qr-code-generator';
 
 export const ariaLabel = 'Example QR code encoding the URL https://example.com';
 
-export const note = 'A real QR code for a short URL, at Medium error correction - the same result this tool produces live.';
+export const note = 'A real QR code for a short URL, at Medium error correction. The same result this tool produces live.';
 
 export const FIXTURE_TEXT = 'https://example.com';
 export const FIXTURE_ERROR_CORRECTION_LEVEL = 'M';

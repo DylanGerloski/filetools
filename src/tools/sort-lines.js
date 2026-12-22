@@ -6,11 +6,14 @@ module.exports = {
   // See pdf-merge.js's launchDate comment for what reads this and when to
   // set it.
   launchDate: '2026-08-14',
-  navLabel: 'Sort Text or CSV by Column',
-  h1: 'Sort a List or CSV by Column',
-  title: 'Sort a Text List or CSV File by Column | filetools',
-  metaDescription: 'Paste a list or drop a .txt/.csv file and get it back sorted by any column, ascending or descending, free and in your browser.',
-  deck: 'Paste a list, or drop a .txt or .csv file, and download it back sorted - pick the column, numeric or alphabetic, ascending or descending.',
+  navLabel: 'Sort CSV or Lines',
+  h1: 'Sort a CSV by Column, or a List',
+  title: 'Sort a CSV by Column, or Sort Lines of Text',
+  metaDescription: 'Sort a CSV by any column, as numbers or A to Z, up or down, with the header kept on top. Or paste a plain list and sort its lines. Nothing is uploaded.',
+  deck: 'Drop a .csv or .txt file, or paste a list, and sort it by any column, as numbers or as text, up or down.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'By any column, as numbers or A to Z',
+  rank: 3,
   clientEntry: 'sortLines',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,34 +32,34 @@ module.exports = {
     buttonLabel: 'Sort',
   },
   howSteps: [
-    'Drop or choose a .txt or .csv file, or paste a list directly into the text box.',
-    'For a CSV, pick which column to sort by - the preview and download update immediately. Turn on “first row is a header” to keep the header row pinned at the top.',
-    'Choose ascending or descending, and numbers or text if auto-detection picked the wrong one, then download the sorted result.',
+    'Choose or drop a CSV or text file, or paste a list.',
+    'Pick the column to sort by, and up or down.',
+    'Download the result.',
   ],
   faqs: [
     {
-      q: 'Is my list or file sent anywhere?',
-      answerHtml: 'No. Pasted text and uploaded files are both read entirely on your device - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'How do I sort a CSV by column?',
+      answerHtml: 'Drop it here and choose the column by its name. The header row stays on top.',
     },
     {
-      q: 'How does it decide whether to sort numerically or alphabetically?',
-      answerHtml: 'Auto-detect looks at every value in the column you chose: if all of them are plain numbers, it sorts numerically (so <code>9</code> comes before <code>10</code>); otherwise it sorts alphabetically. If a column mixes numbers with text (or auto-detect gets a column like ZIP codes wrong), switch “Sort as” to Numbers or Text yourself.',
+      q: 'Can it sort by date?',
+      answerHtml: 'Yes. Dates like <code>2026-03-15</code> always sort correctly. For <code>3/15/2026</code> it works out from your data whether the month or the day comes first. If nothing in the column settles that, it reads the month first, and you can change it under “Sort as”.',
     },
     {
-      q: 'Does this work on a plain list, not just a CSV?',
-      answerHtml: 'Yes - a plain text list with no commas is treated as a single-column file, so the same sort (alphabetical or numeric, ascending or descending) applies to the whole line.',
+      q: 'Why do sorted lists so often put 10 before 9?',
+      answerHtml: 'Because they are compared letter by letter, and 1 comes before 9. Here a column of numbers is sorted as numbers, prices like <code>$1,200.50</code> included, and in ordinary text “item 9” comes before “item 10”.',
     },
     {
-      q: 'What happens to a header row?',
-      answerHtml: 'Turn on “first row is a header” and it stays pinned at the top of the result, excluded from both the sort and from numeric auto-detection. This only appears for files with more than one column.',
+      q: 'Can I sort by two columns?',
+      answerHtml: 'Yes, in <a href="/pipes/">Pipes</a>. Sort by the less important column first: <code>sort --by amount | sort --by city</code> gives you cities in order, with amounts in order inside each city.',
     },
     {
-      q: 'How are ties and blank or non-numeric values handled?',
-      answerHtml: 'Rows with equal sort values keep their original relative order (a stable sort). Under a numeric sort, a blank or non-numeric cell is always pushed to the end of the result, in either direction, rather than being treated as the highest or lowest value.',
+      q: 'Where do empty cells go?',
+      answerHtml: 'To the end, whichever way you sort.',
     },
     {
-      q: 'Does this handle commas inside a quoted CSV field?',
-      answerHtml: 'Yes, a field like <code>"Smith, John"</code> is treated as one column, not split on the comma inside the quotes. The one case this doesn’t handle is a quoted field containing a line break - that row is read as more than one line, the same way a plain text editor would show it.',
+      q: 'Does it change my rows?',
+      answerHtml: 'No. Rows are moved, not rewritten. Each comes out with the quotes and separators it went in with.',
     },
   ],
   relatedSlugs: ['remove-duplicate-lines', 'html-table-to-csv', 'word-frequency-counter', 'base64-encode-decode', 'html-entity-encode-decode'],

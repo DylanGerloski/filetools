@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-15',
   navLabel: 'Merge CSV Files',
-  h1: 'Merge Multiple CSV Files',
-  title: 'Merge CSV Files Free - In Your Browser | filetools',
-  metaDescription: 'Combine two or more CSV files into one, free, with no upload and no sign-up. Files with different columns still line up, with blanks filled in.',
-  deck: 'Drop two or more CSV files and download them combined into one - mismatched columns line up by name, with blanks filled in rather than data shifted into the wrong column.',
+  h1: 'Merge CSV Files',
+  title: 'Merge CSV Files Into One: Columns Line Up by Name',
+  metaDescription: 'Combine two or more CSV files into one. Columns are matched by header name, so files with different layouts still line up. No upload, no account.',
+  deck: 'Drop two or more CSV files and download them as one. Columns are matched by name and gaps are left blank, so nothing slides into the wrong column.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Stack files, columns matched by name',
+  rank: 1,
   clientEntry: 'csvMerge',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -22,6 +25,7 @@ module.exports = {
   fileTypeLabel: 'CSV',
   accepts: '.csv,text/csv',
   multiple: true,
+  gathers: Infinity, // files added later join the ones already there
   // sampleInput: see src/tools/pdf-merge.js's comment above its own
   // `family` field. The two files have deliberately mismatched columns
   // (Email vs Phone) so clicking the sample shows this tool's real
@@ -34,39 +38,38 @@ module.exports = {
     ],
   },
   howSteps: [
-    'Choose or drop two or more .csv files.',
-    'Review the preview - each file’s row count and any column differences are listed above the table.',
-    'Turn on “Each file has a header row” (on by default) so columns line up by name even if the files aren’t in the same order, or turn it off to merge purely by position.',
+    'Choose or drop two or more CSV files. They can come from different folders: every file you add joins the ones already there.',
+    'Check the preview. It lists how many rows came from each file and any column that one file has and another doesn’t.',
     'Download the merged CSV.',
   ],
   faqs: [
     {
-      q: 'What happens if my files don’t have exactly the same columns?',
-      answerHtml: 'With “Each file has a header row” on (the default), columns are matched by their header name across every file. The merged file’s columns are the union of every file’s columns - a file missing a column gets a blank cell there instead of its other values shifting into the wrong column. Any file that adds a column not seen before, or is missing one another file has, is called out in the summary above the table.',
+      q: 'What if my files don’t have the same columns?',
+      answerHtml: 'Columns are matched by name, not by position. If a file doesn’t have a column, its rows are left blank there, and the summary above the table tells you which file was missing what.',
     },
     {
-      q: 'Is the column name matching case-sensitive?',
-      answerHtml: 'Yes - <code>Email</code> and <code>email</code> are treated as two different columns, not merged together. This is deliberate: guessing that two similarly-named columns are actually the same one risks silently combining data that only looks related. Rename a header in one file first if you want two differently-cased columns to line up.',
+      q: 'Can I see which file each row came from?',
+      answerHtml: 'Yes. Turn on “Add a ‘Source file’ column” above the table and every row carries the name of its file.',
     },
     {
-      q: 'What does turning off “Each file has a header row” do?',
-      answerHtml: 'It merges every row purely by position instead of by column name - column 1 from every file lines up together, column 2 with column 2, and so on, with blank cells added to pad out any row shorter than the widest one. Use this for files with no header row at all; for files whose headers are in a different order, leave the header option on instead.',
+      q: 'How do I remove duplicates after merging?',
+      answerHtml: 'Click “Remove duplicate rows” under the result and the merged file goes straight there. To merge, remove duplicates by email and sort in one go, use <a href="/pipes/">Pipes</a>.',
     },
     {
-      q: 'Is there a limit on how many files or rows I can merge?',
-      answerHtml: 'No fixed limit - everything runs in your browser rather than on a server, so the only real ceiling is your device’s own memory. Each file is capped at a generous size (shown on the drop zone) so a single huge file can’t freeze the tab.',
+      q: 'My files have no header row.',
+      answerHtml: 'Turn off “Each file has a header row”. The first column then goes under the first column, the second under the second, and so on.',
     },
     {
-      q: 'Do you upload my files anywhere?',
-      answerHtml: 'No. Every file is read and merged entirely on your device. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Do “Email” and “email” count as the same column?',
+      answerHtml: 'No, the names have to match exactly, capitals included. Rename one of them if they mean the same thing.',
     },
     {
-      q: 'What order do the merged rows end up in?',
-      answerHtml: 'Files are merged in the order you chose or dropped them, and each file’s own row order is preserved within that. Turn on “Add a Source file column” to keep track of which row came from which file after merging.',
+      q: 'How many files can I merge?',
+      answerHtml: 'There is no set number. Each file can be up to 20 MB, and the rest depends on your computer’s memory.',
     },
     {
-      q: 'How are quoted fields with commas or line breaks inside them handled?',
-      answerHtml: 'Correctly - this tool reads the whole file with a full CSV parser, so a quoted field like <code>"Smith, John"</code> or a quoted field containing its own line break is read as one field, not split apart. The one thing not handled is a body row with MORE fields than that file’s own header row - the extra fields are dropped, since there’s no column for them to land in.',
+      q: 'My file uses semicolons or tabs. Does that work?',
+      answerHtml: 'Yes. Excel writes semicolons in countries where the comma is the decimal point, and cells copied from a spreadsheet arrive with tabs. The separator is worked out from the file. If it came with semicolons it goes back with semicolons, so your Excel still opens it properly.',
     },
   ],
   relatedSlugs: ['sort-lines', 'remove-duplicate-lines', 'compare-csv'],

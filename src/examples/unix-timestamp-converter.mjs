@@ -18,9 +18,9 @@ import { epochToDate } from '../pure/unixTimestampConverter.mjs';
 
 export const slug = 'unix-timestamp-converter';
 
-export const ariaLabel = 'Example converting a timestamp field from a sample API JSON response into UTC and local date/time';
+export const ariaLabel = 'Example converting a timestamp field from a sample API JSON response into a date in UTC';
 
-export const note = 'The real UTC and local time for this exact timestamp, computed the same way the live tool computes yours.';
+export const note = 'A timestamp out of an API response. The tool above also shows it in your own time zone.';
 
 export const FIXTURE_JSON = '{\n  "id": 48213,\n  "status": "completed",\n  "created_at": 1735689600\n}';
 export const FIXTURE_TIMESTAMP = 1735689600;
@@ -45,7 +45,7 @@ export function render(escapeHtml) {
   const outputText = [
     `created_at: ${FIXTURE_TIMESTAMP} (seconds)`,
     `UTC: ${result.utcLabel}`,
-    `Local (${result.localTimeZone}): ${result.localLabel}`,
+    `ISO 8601: ${result.isoUtc}`,
   ].join('\n');
 
   return `<p class="caption">Input (a sample API response)</p>

@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-29',
   navLabel: 'QR Code Generator',
-  h1: 'Generate a QR Code',
-  title: 'QR Code Generator - Free, No Sign-Up | filetools',
-  metaDescription: 'Turn a URL, text, or Wi-Fi network into a QR code instantly, free and in your browser. Download as PNG or SVG. Nothing is uploaded.',
-  deck: 'Type a URL, plain text, or Wi-Fi network details and get a QR code instantly - no upload, no sign-up, no ads. Download it as a PNG or a scalable SVG.',
+  h1: 'QR Code Generator',
+  title: 'QR Code Generator: Free PNG and SVG That Never Expire',
+  metaDescription: 'Make a QR code for a link, some text or a Wi-Fi login and save it as PNG or SVG. The data is in the code itself, so it never expires. No sign-up.',
+  deck: 'Type a link, some text or your Wi-Fi details and save the QR code as a PNG or SVG. The data sits in the code itself, so it never expires.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Links, text or Wi-Fi. Never expires',
+  rank: 7,
   clientEntry: 'qrCodeGenerator',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -38,34 +41,34 @@ module.exports = {
   accepts: '',
   multiple: false,
   howSteps: [
-    'Choose “Text or URL” and type or paste what you want to encode, or choose “Wi-Fi network” and fill in the network name, security type, and password.',
-    'The QR code updates live as you type - no button to click. Pick an error-correction level if you need the code to keep working with a logo overlay or minor damage.',
-    'Download the result as a PNG (fixed size, works everywhere) or an SVG (scales to any size with no quality loss - better for print).',
+    'Choose “Text or URL” and paste your link, or choose “Wi-Fi network” and fill in the name and password.',
+    'The code changes as you type.',
+    'Download a PNG for screens or an SVG for print.',
   ],
   faqs: [
     {
-      q: 'Is what I type sent anywhere?',
-      answerHtml: 'No. The QR code is generated entirely on your device, and nothing is sent to a server - this matters most for the Wi-Fi option, since your network password never leaves your browser. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Do these QR codes expire?',
+      answerHtml: 'No. Your link is written into the pattern itself. Nothing sits in between that could be switched off, and nobody counts the scans. The code works for as long as the link does.',
     },
     {
-      q: 'Can I put Wi-Fi credentials in a QR code?',
-      answerHtml: 'Yes - phones scan a QR code in this format and offer to join the network directly, no typing required. Because this runs entirely client-side, your password is never transmitted anywhere to generate the code - some online QR generators send the data you’re encoding to their own server first, which is a real concern for something as sensitive as a Wi-Fi password.',
+      q: 'How do I make a QR code for my Wi-Fi?',
+      answerHtml: 'Choose “Wi-Fi network” and type the network name, the security type and the password. A phone that scans it offers to join. The password never leaves this page.',
     },
     {
-      q: 'What do the error-correction levels (L/M/Q/H) mean?',
-      answerHtml: 'A QR code stores extra, redundant data so it can still be read even if part of it is smudged, scratched, or covered by a logo. Low keeps about 7% of the code recoverable, Medium about 15%, Quartile about 25%, and High about 30%. Higher levels tolerate more damage but need a denser code (more modules) to hold the same content, which can make the code harder to scan at very small print sizes - Medium is a reasonable default for most uses; High is worth it only if you plan to add a logo or expect wear.',
+      q: 'Should I download PNG or SVG?',
+      answerHtml: 'SVG for anything printed, because it stays sharp at any size. PNG for a slide, a chat or a website.',
     },
     {
-      q: 'Is there a size limit on what I can encode?',
-      answerHtml: 'A QR code tops out at 2,953 bytes even at the largest size and lowest error-correction level, and this tool caps input below that so a refusal always comes with a clear message rather than a confusing library error. In practice, a URL or a short message uses only a small fraction of that - if you’re hitting the limit, a shortened URL usually solves it.',
+      q: 'How small can I print it?',
+      answerHtml: 'For a short link, about an inch (2.5 cm) across is safe. The more text a code holds, the finer its squares, and the bigger it has to be. Always scan a test print with your own phone.',
     },
     {
-      q: 'Will this scan reliably if I print it small?',
-      answerHtml: 'A denser code (more content, or a higher error-correction level) needs more physical size to stay scannable, since each individual module has to stay large enough for a camera to resolve clearly - as a rule of thumb, keep the printed code at least an inch across for a short URL, and larger for longer content or a busier error-correction level. The SVG download is the safer choice for print, since it scales to any size with no blur.',
+      q: 'What does error correction do?',
+      answerHtml: 'It stores spare information so a scratched or partly covered code still scans. Low survives about 7% damage, Medium 15%, Quartile 25% and High 30%. Medium suits most things. Use High if a logo will sit on top.',
     },
     {
-      q: 'PNG or SVG - which should I download?',
-      answerHtml: 'PNG is a fixed-resolution image - simplest for pasting into a slide deck, chat, or anywhere a plain image works. SVG is a vector format that scales to any size (a business card or a poster) with perfectly sharp edges, which matters more for a QR code than most images since a blurry module can make it unscannable.',
+      q: 'How much text fits?',
+      answerHtml: 'Up to 1,500 characters here. Shorter is better, because the code gets easier to scan.',
     },
   ],
   relatedSlugs: ['uuid-generator', 'hash-generator', 'url-encode-decode'],

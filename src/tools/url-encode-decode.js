@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-22',
   navLabel: 'URL Encode / Decode',
   h1: 'URL Encode and Decode',
-  title: 'URL Encode and Decode Online - In Your Browser | filetools',
-  metaDescription: 'Paste text or a URL and get both the percent-encoded and decoded versions instantly, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste any text, query string, or URL and see the percent-encoded and decoded versions side by side, updated instantly.',
+  title: 'URL Decoder and Encoder: Turn %20 Back Into Spaces',
+  metaDescription: 'Paste a link full of %20 and %3D to read it, or encode text so it survives inside a URL. Both versions appear side by side. Nothing is uploaded.',
+  deck: 'Paste any text, query string or URL and see the percent-encoded and decoded versions side by side.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Turn %20 back into spaces',
+  rank: 6,
   clientEntry: 'urlEncode',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -31,34 +34,34 @@ module.exports = {
     buttonLabel: 'Encode and decode',
   },
   howSteps: [
-    'Drop or choose a .txt file, or paste text, a query string, or a URL directly into the text box.',
-    'Both the percent-encoded and decoded versions render immediately - whichever direction you needed is already there.',
-    'Copy or download whichever result you need. Turn on “spaces as +” if you need form-style encoding instead of %20.',
+    'Paste text, a link or a query string.',
+    'The encoded and decoded versions appear side by side.',
+    'Copy the one you need. Turn on “spaces as +” if you’re working with form data.',
   ],
   faqs: [
     {
-      q: 'Is my text sent anywhere?',
-      answerHtml: 'No. Pasted text and uploaded files are both read and converted entirely on your device, and nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'What is %20?',
+      answerHtml: 'A space. A web address can’t contain one, so it’s written as a percent sign and a code. <code>%3A</code> is a colon and <code>%2F</code> is a slash.',
     },
     {
-      q: 'Does this encode a whole URL, or just a piece of text?',
-      answerHtml: 'Just a piece of text - a query parameter value, a search term, or any string you want to safely embed inside a URL. If you paste in a whole URL (like <code>https://example.com/search?q=an example</code>), the <code>:</code> and <code>/</code> characters get encoded too, because this tool treats everything you give it as one value, not as a structured URL with parts that should stay as-is. If you only need to encode the value of one query parameter, paste just that part rather than the entire URL.',
+      q: 'Should I encode the whole link?',
+      answerHtml: 'No, only the part you’re putting in. If you encode a whole link, its slashes and colons change too and it stops working. Encode the search term and leave the rest alone.',
     },
     {
-      q: 'Why does the decoded panel sometimes show an error?',
-      answerHtml: 'Not every piece of text is valid percent-encoding - if what you pasted was already plain text (not something that had been encoded), decoding it back can hit a stray <code>%</code> with no valid hex digits after it, or a percent sequence that doesn’t form a real character. That’s expected: the encoded panel above it still shows a correct result either way.',
+      q: 'When is a space a plus sign?',
+      answerHtml: 'In data sent by a web form. Everywhere else a space is <code>%20</code>. If you see <code>new+york</code> in a link, it’s the form kind, so turn on “spaces as +”.',
     },
     {
-      q: 'What’s the difference between %20 and + for a space?',
-      answerHtml: '<code>%20</code> is the standard percent-encoding for a space (RFC 3986). A literal <code>+</code> is an older convention from HTML form submissions (<code>application/x-www-form-urlencoded</code>) that many query strings still use. Turn on “spaces as +” if the system you’re working with expects that style instead.',
+      q: 'Why do I see %25 everywhere?',
+      answerHtml: 'It was encoded twice. <code>%25</code> is the percent sign itself, so <code>%2520</code> is a space that went through two times. Decode it twice.',
     },
     {
-      q: 'Which characters actually get encoded?',
-      answerHtml: 'Everything except letters, digits, and <code>- _ . ! ~ * \' ( )</code> gets percent-encoded - the same unreserved-character set the browser’s own <code>encodeURIComponent</code> uses, so the result matches what JavaScript, and most other languages’ standard libraries, would produce.',
+      q: 'Does it work for accents and emoji?',
+      answerHtml: 'Yes. <code>café</code> becomes <code>caf%C3%A9</code> and comes back the same.',
     },
     {
-      q: 'Does this handle accented letters and emoji?',
-      answerHtml: 'Yes. Text is encoded as UTF-8 bytes first, then each byte is percent-encoded, so <code>café</code> becomes <code>caf%C3%A9</code> and decodes back to exactly the same text, multi-byte characters included.',
+      q: 'Which characters stay as they are?',
+      answerHtml: `Letters, digits and <code>- _ . ! ~ * ' ( )</code>. JavaScript’s <code>encodeURIComponent</code> does the same. Python also encodes the <code>! * ' ( )</code>.`,
     },
   ],
   relatedSlugs: ['remove-duplicate-lines', 'sort-lines', 'regex-tester'],

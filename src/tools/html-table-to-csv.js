@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-14',
   navLabel: 'HTML Table to CSV/JSON',
   h1: 'Convert an HTML Table to CSV or JSON',
-  title: 'HTML Table to CSV or JSON - In Your Browser | filetools',
-  metaDescription: 'Turn an HTML <table> (pasted markup or an .html file) into a CSV or JSON file, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste HTML markup or drop an .html file and get every table it contains as a CSV or JSON download.',
+  title: 'HTML Table to CSV or JSON: Paste the Markup',
+  metaDescription: 'Paste HTML or drop a saved web page, and every table in it comes out as CSV or JSON. Good for tables that will not copy cleanly. Nothing is uploaded.',
+  deck: 'Paste HTML or drop a saved .html page and get every table in it as a CSV or JSON download.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Tables from a web page, as CSV',
+  rank: 9,
   clientEntry: 'htmlTableToCsv',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,30 +32,30 @@ module.exports = {
     buttonLabel: 'Convert pasted markup',
   },
   howSteps: [
-    'Drop or choose an .html file, or paste HTML markup directly into the text box.',
-    'Review each table it found - a real preview, with a toggle for whether the first row is a header and a × button to drop a stray row.',
-    'Download one table as CSV or JSON, or download every table found at once.',
+    'Save the web page and drop the .html file here, or paste the HTML.',
+    'Check each table it found. Turn the header row on or off, and use × to drop a row.',
+    'Download a table as CSV or JSON, or all of them.',
   ],
   faqs: [
     {
-      q: 'Is my markup or file sent anywhere?',
-      answerHtml: 'No. Pasted markup and uploaded files are both read entirely on your device - the parsing happens in your browser’s own HTML engine, nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'How do I get a table off a web page?',
+      answerHtml: 'Press Ctrl+S (Cmd+S on a Mac) to save the page, then drop that file here. Or right-click the table, choose Inspect, find the <code>&lt;table&gt;</code> line, and choose Copy, then Copy outerHTML.',
     },
     {
-      q: 'Does this handle merged cells (colspan/rowspan)?',
-      answerHtml: 'Yes. A cell that spans multiple columns or rows is expanded so every row in the CSV/JSON output has the same number of columns, with the merged cell’s value repeated into each cell it visually covers.',
+      q: 'The page has a table, but nothing was found.',
+      answerHtml: 'Some sites draw tables without using a real <code>&lt;table&gt;</code>, or load the rows after the page opens. In that case the saved file has no table in it. Copying from Inspect gets the rows that loaded, but only a real <code>&lt;table&gt;</code> can be read.',
     },
     {
-      q: 'What if the page has more than one table?',
-      answerHtml: 'Every <code>&lt;table&gt;</code> found, including one nested inside another, is shown as its own separate block with its own download buttons, plus a “Download all” option if more than one was found.',
+      q: 'Does it handle merged cells?',
+      answerHtml: 'Yes. The value is repeated in every cell it covered, so all rows have the same number of columns.',
     },
     {
-      q: 'How does it know which row is the header?',
-      answerHtml: 'A row is treated as a header if every one of its cells is a <code>&lt;th&gt;</code>, which is how most real-world tables mark their header row. Use the checkbox above the table to override it either way - the JSON export uses whichever row is currently marked as the header for its field names.',
+      q: 'What if there are several tables?',
+      answerHtml: 'Each one is shown on its own, including a table inside a table, and “Download all” gets every one.',
     },
     {
-      q: 'Is my pasted markup run as code?',
-      answerHtml: 'No. Your markup is parsed as inert data only - any <code>&lt;script&gt;</code> tag inside it is never executed, and nothing from it is ever inserted into this page.',
+      q: 'Is it safe to paste HTML from a site I don’t know?',
+      answerHtml: 'Yes. It is only read as data. Scripts in it never run, and nothing from it is added to this page.',
     },
   ],
   relatedSlugs: ['pdf-to-csv', 'bank-statement-to-csv', 'merge-pdf'],

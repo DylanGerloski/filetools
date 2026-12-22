@@ -361,6 +361,8 @@ if (toolSection) {
 
     try {
       const processor = await warmProcessor();
+      // Another file came in while the tool's code was still on its way.
+      if (!stillCurrent()) return;
       // setState/setStatus/resultEl are only ever touched by this
       // generation's own processor.run() call below (a plain object, not a
       // wrapped guard) -- the guard applies to the OUTER handling here, so

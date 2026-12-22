@@ -159,7 +159,11 @@ test('split-csv: a split that would exceed the output-file ceiling shows the ref
 
   // 2001+ data rows at 1 row per file exceeds the 2000-file ceiling.
   const bigCsv = 'h\n' + Array.from({ length: 2500 }, (_, i) => `v${i}`).join('\n');
-  await page.locator('.paste-textarea').fill(bigCsv);
+  // All at once, the way a paste arrives. fill() types it in line by line.
+  await page.locator('.paste-textarea').evaluate((box, text) => {
+    box.value = text;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }, bigCsv);
   await page.locator('.paste-convert-btn').click();
   await page.waitForSelector('.table-block');
 

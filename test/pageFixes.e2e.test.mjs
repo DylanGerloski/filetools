@@ -59,8 +59,9 @@ test('split-pdf: the box and the grid always say the same', async () => {
   await page.context().close();
 });
 
-test('two files dropped one right after the other leave one result, for the second', async () => {
+for (const [when, ready] of [['while the tool is still loading', false], ['once it has loaded', true]]) test(`two files dropped one right after the other leave one result, for the second, ${when}`, async () => {
   const page = await site.open('pdf/split-pdf/');
+  if (ready) await page.waitForFunction(() => performance.getEntriesByType('resource').some((r) => r.name.includes('pdf-lib')));
   const [slow, quick] = [await pdf(60), await pdf(2)];
   await page.locator('#file-input').setInputFiles({ name: 'first.pdf', mimeType: 'application/pdf', buffer: slow });
   await page.locator('#file-input').setInputFiles({ name: 'second.pdf', mimeType: 'application/pdf', buffer: quick });

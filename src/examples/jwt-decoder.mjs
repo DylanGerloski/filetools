@@ -19,7 +19,7 @@ export const slug = 'jwt-decoder';
 
 export const ariaLabel = 'Example decoding of a JWT into its header, payload, and an expired "exp" claim';
 
-export const note = 'The real decoded header and payload for this exact token, computed the same way the live tool decodes yours, including the "exp" claim, which this one has already passed.';
+export const note = 'The date in “exp” has passed, so the tool says this token has expired. The signature is not checked.';
 
 // header {"alg":"HS256","typ":"JWT"}, payload {"sub":"user-42","name":"Ada
 // Lovelace","exp":1704067200} (2024-01-01T00:00:00Z, long since expired

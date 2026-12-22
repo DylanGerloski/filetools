@@ -21,7 +21,7 @@ export const slug = 'rotate-pdf';
 
 export const ariaLabel = 'A page turning from upright to lying on its side';
 
-export const note = 'Only the page orientation changes. Nothing on the page is re-rendered.';
+export const note = 'Only the direction of the page changes. What is on it stays exactly as it was.';
 
 export function render() {
   const inner = `

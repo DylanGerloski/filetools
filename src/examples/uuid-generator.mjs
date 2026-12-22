@@ -18,7 +18,7 @@ export const slug = 'uuid-generator';
 
 export const ariaLabel = 'Example of a domain name hashed into a deterministic v5 UUID using the DNS namespace';
 
-export const note = 'A v5 UUID: the DNS namespace plus this exact name always hashes to this exact UUID, on any machine.';
+export const note = 'Version 5 is worked out from a name. example.com gives this same UUID on every computer in the world.';
 
 export const FIXTURE_NAMESPACE = NAMESPACES.dns;
 export const FIXTURE_NAME = 'example.com';

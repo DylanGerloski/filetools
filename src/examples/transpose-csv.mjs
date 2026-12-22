@@ -26,7 +26,7 @@ export const slug = 'transpose-csv';
 
 export const ariaLabel = 'Example transpose of a 3-row, 3-column CSV table into a 3-row, 3-column table with rows and columns swapped';
 
-export const note = 'Every row becomes a column and every column becomes a row, including the header line.';
+export const note = 'Rows become columns and columns become rows, header included.';
 
 const INPUT_CSV = `name,q1,q2
 Iris,120,150

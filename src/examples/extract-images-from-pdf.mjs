@@ -13,7 +13,7 @@ export const slug = 'extract-images-from-pdf';
 
 export const ariaLabel = 'A photo embedded inside a PDF page becoming its own separate image file';
 
-export const note = 'Every embedded image comes back as its own PNG file, zipped together in one download.';
+export const note = 'Each picture inside the PDF comes out as its own PNG file.';
 
 export function render() {
   const inner = `

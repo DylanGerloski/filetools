@@ -23,7 +23,7 @@ export const slug = 'bank-statement-to-csv';
 
 export const ariaLabel = 'Two statement pages, each repeating the column header, combined into one 4-row transaction table with the repeated header removed';
 
-export const note = 'Two pages, each repeating the header row. The repeat is detected and dropped; all 4 transactions combine into one table.';
+export const note = 'Two pages, and the header row is printed on both. The repeat is dropped and all 4 transactions end up in one table.';
 
 function item(str, x, y, w, fontName) {
   return { str, x, y, width: w, height: 12, fontName };

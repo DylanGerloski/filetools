@@ -13,7 +13,7 @@ export const slug = 'word-character-counter';
 
 export const ariaLabel = 'Example showing word, character, and sentence counts plus estimated reading time for a two-sentence sample';
 
-export const note = 'The real counts for this exact sample text, computed the same way the live tool computes yours.';
+export const note = 'Two sentences, counted.';
 
 export const FIXTURE_TEXT = 'The quick brown fox jumps over the lazy dog. It happens every single day.';
 

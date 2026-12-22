@@ -19,7 +19,7 @@ export const slug = 'flatten-json';
 
 export const ariaLabel = 'Example flattening of nested JSON objects into dot-notation keys';
 
-export const note = 'Nested objects become dot-notation keys (customer.name) so every record is one flat level deep.';
+export const note = 'What was nested gets a longer name instead: customer.name. Every record is then one level deep, which is what a spreadsheet needs.';
 
 // 4 lines -- inside the 6-8 line hard cap.
 export const FIXTURE_TEXT = `[

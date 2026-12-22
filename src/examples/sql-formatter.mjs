@@ -13,7 +13,7 @@ export const slug = 'sql-formatter';
 
 export const ariaLabel = 'Example of a compact SQL query beautified into a readable, indented form';
 
-export const note = 'A short query with a join and a filter, beautified into readable, indented form.';
+export const note = 'One long line of SQL, laid out so you can see the join and the filter.';
 
 export const FIXTURE_TEXT = "select u.id, u.name from users u join orders o on o.user_id = u.id where o.total > 100 order by u.name";
 

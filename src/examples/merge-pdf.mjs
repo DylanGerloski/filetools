@@ -18,7 +18,7 @@ export const slug = 'merge-pdf';
 
 export const ariaLabel = 'Two PDFs merging into one continuous file';
 
-export const note = 'Two separate files become one continuous document. Nothing inside either file is re-rendered.';
+export const note = 'Two files become one. The pages are copied as they are.';
 
 export function render() {
   const inner = `

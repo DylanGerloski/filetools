@@ -14,7 +14,7 @@ export const slug = 'json-minify-beautify';
 
 export const ariaLabel = 'Example of a JSON object minified to remove all whitespace';
 
-export const note = 'A small nested object, minified to remove every character that isn’t part of the data.';
+export const note = 'The same data with every space and line break it can do without taken out.';
 
 // A fixture with a nested object and an array, both handled the same by
 // minify/beautify. FIXTURE_TEXT is derived from the fixture VALUE through

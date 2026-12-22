@@ -15,7 +15,7 @@ export const slug = 'regex-tester';
 
 export const ariaLabel = 'Example of a pattern with two capture groups matching two email addresses in a sentence';
 
-export const note = 'Two matches, each with two capture groups (the name and the domain). The real output for this pattern and text.';
+export const note = 'Two matches. Each one has two groups: the name and the domain.';
 
 export const FIXTURE_PATTERN = String.raw`(\w+)@(\w+\.\w+)`;
 export const FIXTURE_FLAGS = 'g';

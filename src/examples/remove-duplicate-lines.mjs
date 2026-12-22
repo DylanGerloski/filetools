@@ -26,7 +26,7 @@ export const slug = 'remove-duplicate-lines';
 
 export const ariaLabel = 'Example removal of duplicate lines from a 5-line list, keeping the first occurrence of each';
 
-export const note = 'Exact duplicate lines are removed, keeping the first occurrence. Everything else keeps its original order.';
+export const note = 'The first copy of each line stays and the later ones go. The order doesn’t change.';
 
 const INPUT_LINES = ['apple', 'banana', 'apple', 'cherry', 'banana'];
 

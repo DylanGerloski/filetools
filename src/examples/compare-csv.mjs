@@ -19,7 +19,7 @@ export const slug = 'compare-csv';
 
 export const ariaLabel = 'Example comparison of two 4-row CSV files, matched by the id column';
 
-export const note = 'Two 4-row files compared by the id column. Rows that moved still match.';
+export const note = 'Two small files matched by their id column, so a row that moved still counts as the same row.';
 
 const FILE_A = `id,name,plan,seats
 1001,Northwind,Team,12

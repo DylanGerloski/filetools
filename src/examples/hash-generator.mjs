@@ -20,7 +20,7 @@ export const slug = 'hash-generator';
 
 export const ariaLabel = 'Example of one short phrase hashed with all five algorithms at once';
 
-export const note = 'A well-known pangram, hashed with all five algorithms. The same fixture used in most published hash-function documentation.';
+export const note = 'One sentence and its five hashes. Change a single letter and all five come out completely different.';
 
 export const FIXTURE_TEXT = 'The quick brown fox jumps over the lazy dog';
 

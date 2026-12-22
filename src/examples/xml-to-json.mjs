@@ -22,7 +22,7 @@ export const slug = 'xml-to-json';
 
 export const ariaLabel = 'Example conversion of a small XML document into JSON';
 
-export const note = 'An attribute becomes an "@" key; child elements become their own keys.';
+export const note = 'An attribute gets an @ in front of its name. Everything else keeps the name it had.';
 
 // 5 lines -- inside the 6-8 line hard cap.
 export const FIXTURE_XML = `<order id="1">

@@ -14,7 +14,7 @@ export const slug = 'url-encode-decode';
 
 export const ariaLabel = 'Example of text encoded as a URL-safe string, and decoded back';
 
-export const note = 'A short piece of text with a space and an accented letter, encoded then decoded back to the original.';
+export const note = 'A space, an & and an accented letter are the ones that break a link. All three are escaped here, and decoding brings them back.';
 
 // Chosen to show three things a plain-ASCII fixture wouldn't: a space
 // (-> %20), a reserved character (& -> %26), and a multi-byte UTF-8

@@ -15,7 +15,7 @@ export const slug = 'json-to-yaml';
 
 export const ariaLabel = 'Example conversion of a small JSON object into YAML';
 
-export const note = 'A JSON object with a nested array converted into YAML.';
+export const note = 'The same data in YAML. Indentation does the work the brackets did.';
 
 // 4 lines -- comfortably inside the 6-8 line hard cap.
 export const FIXTURE_TEXT = `{

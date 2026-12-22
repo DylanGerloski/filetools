@@ -28,7 +28,7 @@ export const slug = 'xlsx-to-csv';
 
 export const ariaLabel = 'A small sheet with a merged header cell, unmerged into a real 3-column grid with the header value duplicated';
 
-export const note = 'A1:B1 was one merged "Region" cell in the sheet. Unmerged, its value fills both A1 and B1 rather than leaving one blank.';
+export const note = '“Region” was one merged cell across two columns. In the CSV both columns get it, so neither is left blank.';
 
 const FIXTURE_CELLS = [
   { row: 0, col: 0, text: 'Region' }, // merged A1:B1 in the source sheet

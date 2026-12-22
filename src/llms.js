@@ -15,7 +15,7 @@ function renderLlmsTxt() {
 ${toolsInFolder(f.key).map((t) => `- [${t.navLabel}](${absoluteUrl(`${t.category}/${t.slug}/`)}): ${t.deck}`).join('\n')}`).join('\n\n');
   return `# filetools
 
-> ${TOOLS.length} free tools for converting, merging, comparing and fixing files. Each one runs inside the visitor's browser. Files are never uploaded, and a Content Security Policy on every page blocks its requests to other sites. No account.
+> ${TOOLS.length} free tools for converting, merging, comparing and fixing files. Each one runs inside the visitor's browser. Files are never uploaded, and a Content Security Policy on every page blocks its requests to other sites, apart from a page-view counter. No account.
 
 Every tool page also lists shell, PowerShell or Python commands that do the same job, under "The same job in a terminal".
 

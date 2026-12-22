@@ -55,7 +55,7 @@ module.exports = {
     },
     {
       q: 'Does anything get lost?',
-      answerHtml: 'Comments do. So does the exact place of a tag in the middle of a sentence, because the text around it is joined together. For data, neither matters.',
+      answerHtml: 'Comments do. So does the exact place of a tag in the middle of a sentence, because the text around it is joined together. If different tags take turns, such as step, note, step, the steps are grouped together, so you can’t tell where the note was.',
     },
     {
       q: 'It refuses my file because of a DOCTYPE.',

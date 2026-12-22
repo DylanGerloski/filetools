@@ -66,7 +66,7 @@ module.exports = {
     },
     {
       q: 'How big can the files be?',
-      answerHtml: 'Up to 20 MB each. If rows are compared in order, two long files can have about 4,000 differences between them at most. Matching by a column has no such limit.',
+      answerHtml: 'Up to 20 MB each. If rows are compared in order, two long files can have about 2,000 changed rows at most. Matching by a column has no such limit.',
     },
     {
       q: 'Can I compare two Excel files?',

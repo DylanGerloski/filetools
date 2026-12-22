@@ -5,7 +5,7 @@
  */
 
 import { detectSeparator, parseCsv, splitRecords } from './readCsv.mjs';
-import { compareDigits, dateKey, decimalMark, natural, plainNumber, slashDateOrder, toNumber } from './sortValues.mjs';
+import { compareDigits, dateKey, decimalMark, isDate, natural, plainNumber, slashDateOrder, toNumber } from './sortValues.mjs';
 
 export { splitRecords as splitLines };
 
@@ -22,7 +22,16 @@ export function parseCsvLine(line, separator = ',') {
   return parseCsv(line, separator)[0] || [''];
 }
 
-const separatorOf = (lines) => detectSeparator(lines.slice(0, 500).join('\n'));
+/** The comma in March 15, 2026 is part of the date, so a list of those has one column. */
+function isDateList(lines) {
+  const [first, ...rest] = lines.filter((line) => line.trim() !== '');
+  return first !== undefined && rest.every(isDate) && (isDate(first) || (rest.length > 0 && !first.includes(',')));
+}
+
+function separatorOf(lines) {
+  const sample = lines.slice(0, 500);
+  return isDateList(sample) ? '\t' : detectSeparator(sample.join('\n'));
+}
 
 /** @returns {number} the widest row's cell count, and 1 for no rows at all. */
 export function columnCount(lines, separator = separatorOf(lines)) {

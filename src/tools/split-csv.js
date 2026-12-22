@@ -55,7 +55,7 @@ module.exports = {
     },
     {
       q: 'How big can the file be?',
-      answerHtml: 'Up to 20 MB here, and up to 2,000 pieces. For something bigger, use the awk or Python script further down this page. They read the file a piece at a time, so its size doesn’t matter.',
+      answerHtml: 'Up to 20 MB here, and up to 2,000 pieces. For something bigger, use the Mac or Linux command or the Python script further down this page. They read the file a piece at a time, so its size doesn’t matter.',
     },
     {
       q: 'My file uses semicolons or tabs. Does that work?',

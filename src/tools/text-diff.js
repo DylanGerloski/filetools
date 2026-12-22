@@ -60,7 +60,7 @@ module.exports = {
     },
     {
       q: 'Is there a size limit?',
-      answerHtml: 'Each file can be up to 10 MB. Two long texts can have about 4,000 changed lines between them, so long documents with a few edits are no problem.',
+      answerHtml: 'Each file can be up to 10 MB. Two long texts can have about 2,000 changed lines, so long documents with a few edits are no problem.',
     },
     {
       q: 'Is my text sent anywhere?',

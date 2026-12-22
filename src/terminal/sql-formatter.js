@@ -8,7 +8,7 @@ module.exports = {
       shell: 'bash',
       needs: ['sqlparse'],
       code: String.raw`sqlformat --reindent --keywords upper --outfile pretty.sql query.sql`,
-      note: 'Installing sqlparse gives you the sqlformat command. From version 0.5.4 on, --in-place rewrites the file itself.',
+      note: 'Installing sqlparse gives you the sqlformat command. With a recent sqlparse, --in-place rewrites the file itself.',
     },
     {
       shell: 'python',

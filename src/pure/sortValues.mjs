@@ -53,6 +53,8 @@ export function compareDigits(a, b) {
 }
 
 const SLASH_DATE = /^\s*(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)(.*)$/;
+// 2026-03-15 sorts well as text. Only an AM or PM after it needs reading.
+const ISO_WITH_AM_PM = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})([\sT]+\d{1,2}:\d{2}.*[ap]\.?m\.?\s*)$/i;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const NAMED = '(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\.?';
 const MONTH_FIRST = new RegExp(`^\\s*(?:[a-z]{3,9},?\\s+)?${NAMED}\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?!\\d)(.*)$`, 'i');
@@ -67,11 +69,19 @@ function readDate(value) {
     const year = Number(p[4]) + (p[4].length === 4 ? 0 : Number(p[4]) < 30 ? 2000 : 1900);
     return { first: Number(p[1]), second: Number(p[3]), year, rest: p[5] };
   }
+  const iso = ISO_WITH_AM_PM.exec(value);
+  if (iso) return { month: Number(iso[2]), day: Number(iso[3]), year: Number(iso[1]), rest: iso[4] };
   const monthOf = (name) => MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
   const m = MONTH_FIRST.exec(value);
   if (m) return { month: monthOf(m[1]), day: Number(m[2]), year: Number(m[3]), rest: m[4] };
   const d = DAY_FIRST.exec(value);
   return d ? { month: monthOf(d[2]), day: Number(d[1]), year: Number(d[3]), rest: d[4] } : null;
+}
+
+/** Is this a date and nothing else, give or take a time of day? */
+export function isDate(value) {
+  const d = readDate(value);
+  return Boolean(d) && d.rest.replace(TIME, '').trim() === '';
 }
 
 /** Which of the first two parts is the month? Only the data can say. */

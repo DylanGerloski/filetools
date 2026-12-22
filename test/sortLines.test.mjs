@@ -217,3 +217,22 @@ test('sortLines: a cell with a line break in it stays in its row', () => {
   const lines = splitLines('b,"two\nlines"\na,one\n');
   assert.deepEqual(sortLines(lines).sorted, ['a,one', 'b,"two\nlines"']);
 });
+
+test('sortLines: a list of written-out dates is one column, comma and all', () => {
+  const plain = sortLines(['March 15, 2026', 'January 2, 2025', 'Dec 31, 2025']);
+  assert.equal(plain.columnCount, 1);
+  assert.deepEqual(plain.sorted, ['January 2, 2025', 'Dec 31, 2025', 'March 15, 2026']);
+  const timed = sortLines(['3/15/2026, 1:05 PM', '3/15/2026, 10:00 AM', '1/2/2026, 11:59 PM']);
+  assert.deepEqual(timed.sorted, ['1/2/2026, 11:59 PM', '3/15/2026, 10:00 AM', '3/15/2026, 1:05 PM']);
+  const headed = sortLines(['Due', 'March 15, 2026', 'January 2, 2025'], { hasHeader: true });
+  assert.deepEqual(headed.sorted, ['Due', 'January 2, 2025', 'March 15, 2026']);
+  // Something after the date is a second column, and so is a name before it.
+  assert.equal(sortLines(['3/15/2026,rent', '1/2/2026,tea']).columnCount, 2);
+  assert.equal(sortLines(['Smith, John', 'Doe, Ann']).columnCount, 2);
+});
+
+test('sortLines: an AM or PM after a 2026-03-15 date is read, not compared as text', () => {
+  const lines = ['2026-03-15 2:05 PM', '2026-03-15 10:00 AM', '2026-03-14 11:00 PM', '2026-03-15 12:30 AM'];
+  assert.deepEqual(sortLines(lines).sorted, ['2026-03-14 11:00 PM', '2026-03-15 12:30 AM', '2026-03-15 10:00 AM', '2026-03-15 2:05 PM']);
+  assert.equal(sortLines(['2026-03-15T10:00:00.250', '2026-03-15T10:00:00.125']).resolvedType, 'alpha');
+});

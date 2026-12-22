@@ -39,7 +39,7 @@ module.exports = {
   faqs: [
     {
       q: 'What should my JSON look like?',
-      answerHtml: 'A list of objects works best, like <code>[{"name":"Tea","price":3.25},{"name":"Coffee","price":4.5}]</code>. If the list sits one level inside an object, like <code>{"data":[...]}</code>, it’s found for you, and the page tells you which list it used. If it’s deeper than that, use <code>pick</code> in <a href="/pipes/">Pipes</a>.',
+      answerHtml: 'A list of objects works best, like <code>[{"name":"Tea","price":3.25},{"name":"Coffee","price":4.5}]</code>. If it’s inside an object that holds just that one list, like <code>{"data":[...]}</code>, it’s found for you, and the page tells you which list it used. If there are several, or it’s deeper than that, use <code>pick</code> in <a href="/pipes/">Pipes</a>.',
     },
     {
       q: 'What happens to nested objects?',

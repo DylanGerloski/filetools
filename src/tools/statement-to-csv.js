@@ -37,7 +37,7 @@ module.exports = {
   faqs: [
     {
       q: 'Is it safe to put my bank statement in here?',
-      answerHtml: 'The statement stays on your computer. The page reads it in your browser, and the browser blocks the page’s requests to other sites. <a href="/how-this-works/">How this works</a> has the detail. If you want to be certain, turn off your Wi-Fi after the page loads and convert it then. It works the same.',
+      answerHtml: 'The statement stays on your computer. The page reads it in your browser, and the browser blocks the page’s requests to every other site except the visit counter, which is never told anything about your files. <a href="/how-this-works/">How this works</a> has the detail. If you want to be certain, turn off your Wi-Fi after the page loads and convert it then. It works the same.',
     },
     {
       q: 'Which banks does it work with?',

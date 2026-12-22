@@ -45,16 +45,9 @@
 // content and is only ever written via .textContent, never interpolated
 // into an HTML string -- same rule every other tool here follows.
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding -- the single most commonly missed detail in CSV exporters. */
 function csvBlob(csvText) {
@@ -206,8 +199,8 @@ function renderTableBlock(container, tableState, rowsToCsv, rowsToJsonRecords, t
 
   const csvBtn = document.createElement('button');
   csvBtn.type = 'button';
-  csvBtn.className = 'btn-secondary';
-  csvBtn.textContent = `Download CSV (table ${tableIndex + 1})`;
+  csvBtn.className = tableCount > 1 ? 'btn-secondary' : 'btn-primary';
+  csvBtn.textContent = tableCount > 1 ? `Download CSV (table ${tableIndex + 1})` : 'Download CSV';
   csvBtn.addEventListener('click', () => {
     const visibleRows = visibleIndices.map((i) => tableState.grid[i]);
     downloadBlob(csvBlob(rowsToCsv(visibleRows)), `table-${tableIndex + 1}.csv`);
@@ -217,7 +210,7 @@ function renderTableBlock(container, tableState, rowsToCsv, rowsToJsonRecords, t
   const jsonBtn = document.createElement('button');
   jsonBtn.type = 'button';
   jsonBtn.className = 'btn-secondary';
-  jsonBtn.textContent = `Download JSON (table ${tableIndex + 1})`;
+  jsonBtn.textContent = tableCount > 1 ? `Download JSON (table ${tableIndex + 1})` : 'Download JSON';
   jsonBtn.addEventListener('click', () => {
     const visibleRows = visibleIndices.map((i) => tableState.grid[i]);
     const records = rowsToJsonRecords(visibleRows, tableState.headerIsFirstRow);
@@ -242,7 +235,7 @@ export async function run(ctx) {
     import('../pure/htmlTableExtract.mjs'),
   ]);
 
-  const text = await file.text();
+  const text = await readText(file);
 
   let doc;
   try {
@@ -270,7 +263,7 @@ export async function run(ctx) {
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no table found.', 'error');
+    setStatus('No table found.', 'error');
     return;
   }
 
@@ -298,7 +291,7 @@ export async function run(ctx) {
 
     const allJsonBtn = document.createElement('button');
     allJsonBtn.type = 'button';
-    allJsonBtn.className = 'btn-primary';
+    allJsonBtn.className = 'btn-secondary';
     allJsonBtn.textContent = `Download all ${tableStates.length} tables (JSON)`;
     allJsonBtn.addEventListener('click', () => {
       tableStates.forEach((ts, i) => {
@@ -319,13 +312,7 @@ export async function run(ctx) {
     renderTableBlock(block, ts, rowsToCsv, rowsToJsonRecords, tableStates.length, i);
   });
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
   setState('done');

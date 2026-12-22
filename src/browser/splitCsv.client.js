@@ -21,16 +21,10 @@ const CHUNK_LIST_LIMIT = 50;
 const DEFAULT_ROWS_PER_FILE = 1000;
 const MAX_ROWS_PER_FILE = 1000000;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { outputSeparator } from '../pure/readCsv.mjs';
+import { downloadBlob } from './download.js';
 
 /**
  * Builds the per-chunk summary list (generated filename + how many data
@@ -154,8 +148,8 @@ function renderResult(resultEl, fileInput, optionState, splitCsv, rowsToCsv, set
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
     msg.textContent = outcome.header
-      ? 'There’s nothing to split - this file only has a header row.'
-      : 'There’s nothing to split - this file is empty.';
+      ? 'There’s nothing to split. This file only has a header row.'
+      : 'There’s nothing to split. This file is empty.';
     block.appendChild(msg);
   } else {
     badge.textContent = 'Too many files';
@@ -181,10 +175,10 @@ function renderResult(resultEl, fileInput, optionState, splitCsv, rowsToCsv, set
         // encoding -- same convention as every direct-CSV download on this
         // site (the BOM must be the first bytes of each file, so it's added
         // here, not in rowsToCsv).
-        entries[f.name] = encoder.encode('﻿' + rowsToCsv(f.rows));
+        entries[f.name] = encoder.encode('﻿' + rowsToCsv(f.rows, outputSeparator(fileInput.text)));
       });
       downloadBlob(new Blob([zipSync(entries, { level: 6 })], { type: 'application/zip' }), zipName);
-      setStatus(`Saved ${zipName} - ${outcome.files.length} file${outcome.files.length === 1 ? '' : 's'} inside.`, 'success');
+      setStatus(`Saved ${zipName}, ${outcome.files.length} file${outcome.files.length === 1 ? '' : 's'} inside.`, 'success');
     } catch (err) {
       setStatus(err && err.message ? err.message : 'Something went wrong building the zip.', 'error');
     } finally {
@@ -194,13 +188,7 @@ function renderResult(resultEl, fileInput, optionState, splitCsv, rowsToCsv, set
   btnRow.appendChild(downloadBtn);
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -220,12 +208,12 @@ export async function run(ctx) {
   ]);
 
   const file = files[0];
-  const text = await file.text();
+  const text = await readText(file);
   const fileInput = { name: file.name, text };
 
   const optionState = { rowsPerFile: DEFAULT_ROWS_PER_FILE, hasHeader: true };
   renderResult(resultEl, fileInput, optionState, splitCsv, rowsToCsv, setStatus);
 
   setState('done');
-  setStatus('Split preview ready - adjust rows per file below, then download the zip.', 'success');
+  setStatus('Split preview ready. Adjust rows per file below, then download the zip.', 'success');
 }

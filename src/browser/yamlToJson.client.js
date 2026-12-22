@@ -40,16 +40,9 @@ const yamlModulePromise = import('../vendor/js-yaml/js-yaml.mjs');
 
 const PREVIEW_CHAR_LIMIT = 200000;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 function jsonBlob(jsonText) {
   return new Blob([jsonText], { type: 'application/json;charset=utf-8' });
@@ -79,7 +72,7 @@ function renderResult(resultEl, jsonText, multiDoc) {
   badge.className = 'page-badge';
   const lineCount = jsonText.split('\n').length;
   badge.textContent = multiDoc
-    ? `Multiple YAML documents - combined into one JSON array, ${lineCount} line${lineCount === 1 ? '' : 's'}`
+    ? `Multiple YAML documents. Combined into one JSON array, ${lineCount} line${lineCount === 1 ? '' : 's'}`
     : `${lineCount} line${lineCount === 1 ? '' : 's'} of JSON`;
   head.appendChild(badge);
   block.appendChild(head);
@@ -109,13 +102,7 @@ function renderResult(resultEl, jsonText, multiDoc) {
   btnRow.appendChild(downloadBtn);
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -135,7 +122,7 @@ export async function run(ctx) {
     import('../pure/yamlToJson.mjs'),
   ]);
 
-  const text = await file.text();
+  const text = await readText(file);
 
   resultEl.innerHTML = '';
 
@@ -143,11 +130,11 @@ export async function run(ctx) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That’s empty - paste or drop some YAML first.';
+    msg.textContent = 'That’s empty. Paste or drop some YAML first.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('error');
-    setStatus('That’s empty - paste or drop some YAML first.', 'error');
+    setStatus('That’s empty. Paste or drop some YAML first.', 'error');
     return;
   }
 

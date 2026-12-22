@@ -20,6 +20,7 @@
 // container (a burst shot, or the motion half of a Live Photo) only
 // produces its first frame -- see this tool's own FAQ.
 
+import { appendSupportNote } from './supportNote.js';
 import { reportBatchProgress } from './batchProgress.js';
 
 let heic2anyPromise = null;
@@ -33,7 +34,7 @@ function loadHeic2Any() {
         if (window.heic2any) resolve(window.heic2any);
         else reject(new Error('The photo converter loaded but didn’t initialize correctly.'));
       };
-      script.onerror = () => reject(new Error('The tool’s code hasn’t finished downloading yet - reconnect for a moment, then try again.'));
+      script.onerror = () => reject(new Error('The tool’s code hasn’t finished downloading yet. Reconnect for a moment, then try again.'));
       document.head.appendChild(script);
     }).catch((err) => {
       heic2anyPromise = null;
@@ -43,26 +44,7 @@ function loadHeic2Any() {
   return heic2anyPromise;
 }
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-
-function appendSupportNote(resultEl) {
-  const note = document.createElement('p');
-  note.className = 'support-note';
-  note.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(note);
-}
+import { downloadAll } from './download.js';
 
 /**
  * @param {File} file
@@ -115,8 +97,6 @@ export async function run(ctx) {
     try {
       const heic2any = await loadHeic2Any();
       const entries = {};
-      let firstBytes = null;
-      let firstName = null;
       let done = 0;
       for (const file of files) {
         done += 1;
@@ -127,21 +107,14 @@ export async function run(ctx) {
         // memory at once (same reasoning as imagesToPdf.client.js's loop).
         const bytes = await convertOne(file, mimeType, heic2any);
         const baseName = file.name.replace(/\.(heic|heif)$/i, '');
-        const outName = `${baseName}.${ext}`;
+        // IMG_1.heic and IMG_1.heif would otherwise end up under one name.
+        let outName = `${baseName}.${ext}`;
+        for (let n = 2; outName in entries; n += 1) outName = `${baseName} (${n}).${ext}`;
         entries[outName] = bytes;
-        if (!firstBytes) { firstBytes = bytes; firstName = outName; }
       }
-      if (files.length === 1) {
-        downloadBlob(new Blob([firstBytes], { type: mimeType }), firstName);
-        setState('done');
-        setStatus(`Saved ${firstName}.`, 'success');
-      } else {
-        const { zipSync } = await import('../vendor/fflate/browser.js');
-        const zipName = 'converted-images.zip';
-        downloadBlob(new Blob([zipSync(entries, { level: 6 })], { type: 'application/zip' }), zipName);
-        setState('done');
-        setStatus(`Saved ${zipName} - ${files.length} photo${files.length === 1 ? '' : 's'} inside.`, 'success');
-      }
+      const saved = await downloadAll(entries, 'converted-images.zip');
+      setState('done');
+      setStatus(files.length === 1 ? `Saved ${saved}.` : `Saved ${saved}, ${files.length} photos inside.`, 'success');
       appendSupportNote(resultEl);
     } catch (err) {
       setState('error');

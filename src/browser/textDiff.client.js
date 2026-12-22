@@ -14,8 +14,11 @@
 // place whenever a visitor types or changes an option.
 
 import { diffText } from '../pure/textDiff.mjs';
+import { openInto } from './openText.js';
 
 const DEBOUNCE_MS = 200;
+const CONTEXT_LINES = 3;
+const FOLD_AT_LEAST = 6;
 
 const DEFAULT_TEXT_A = 'The quick brown fox jumps over the lazy dog.\nThis line stays the same.\nThis line will be removed.\nA shared line at the end.';
 const DEFAULT_TEXT_B = 'The quick brown fox leaps over the lazy dog.\nThis line stays the same.\nA brand new line goes here.\nA shared line at the end.';
@@ -33,7 +36,7 @@ function makeCopyButton(getText, label) {
       await navigator.clipboard.writeText(getText());
       btn.textContent = 'Copied';
     } catch (err) {
-      btn.textContent = 'Couldn’t copy - select the text and copy manually';
+      btn.textContent = 'Couldn’t copy. Select the text and copy manually';
     }
     resetTimer = setTimeout(() => { btn.textContent = label; }, 2000);
   });
@@ -118,9 +121,9 @@ function buildUnifiedDiffText(outcome) {
 }
 
 function summaryText(outcome) {
-  if (outcome.overLimit) return `Too many lines to compare (${outcome.totalA} × ${outcome.totalB}) - try shorter texts.`;
+  if (outcome.overLimit) return `Too many lines to compare (${outcome.totalA} × ${outcome.totalB}). Try shorter texts.`;
   if (outcome.stats.changed === 0 && outcome.stats.added === 0 && outcome.stats.removed === 0) {
-    return outcome.totalA === 0 && outcome.totalB === 0 ? 'Nothing to compare yet - paste text into both boxes.' : 'No differences found - the two texts match exactly.';
+    return outcome.totalA === 0 && outcome.totalB === 0 ? 'Nothing to compare yet. Paste text into both boxes.' : 'No differences found. The two texts match exactly.';
   }
   return `${outcome.stats.changed} changed, ${outcome.stats.added} added, ${outcome.stats.removed} removed, ${outcome.stats.unchanged} unchanged.`;
 }
@@ -136,29 +139,32 @@ if (toolSection) {
   const inputsRow = document.createElement('div');
   inputsRow.className = 'text-diff-inputs';
 
-  const labelA = document.createElement('label');
-  labelA.className = 'text-diff-input-label';
-  labelA.appendChild(document.createTextNode('Original text'));
+  const paneA = document.createElement('div');
+  paneA.className = 'text-diff-input-label';
   const textareaA = document.createElement('textarea');
   textareaA.className = 'paste-textarea';
   textareaA.rows = 8;
   textareaA.spellcheck = false;
   textareaA.value = DEFAULT_TEXT_A;
   textareaA.setAttribute('aria-label', 'Original text');
-  labelA.appendChild(textareaA);
 
-  const labelB = document.createElement('label');
-  labelB.className = 'text-diff-input-label';
-  labelB.appendChild(document.createTextNode('Changed text'));
+  const paneB = document.createElement('div');
+  paneB.className = 'text-diff-input-label';
   const textareaB = document.createElement('textarea');
   textareaB.className = 'paste-textarea';
   textareaB.rows = 8;
   textareaB.spellcheck = false;
   textareaB.value = DEFAULT_TEXT_B;
   textareaB.setAttribute('aria-label', 'Changed text');
-  labelB.appendChild(textareaB);
 
-  inputsRow.append(labelA, labelB);
+  const fileButtons = openInto([textareaA, textareaB], { accept: '', onError: showProblem });
+  [[paneA, textareaA], [paneB, textareaB]].forEach(([pane, box], i) => {
+    const paneHead = document.createElement('div');
+    paneHead.className = 'pane-head';
+    paneHead.append(box.getAttribute('aria-label'), fileButtons[i]);
+    pane.append(paneHead, box);
+  });
+  inputsRow.append(paneA, paneB);
   panel.appendChild(inputsRow);
 
   const head = document.createElement('div');
@@ -199,7 +205,7 @@ if (toolSection) {
   panel.appendChild(head);
 
   const statusEl = document.createElement('p');
-  statusEl.className = 'dz-status';
+  statusEl.className = 'dz-status diff-status';
   statusEl.setAttribute('role', 'status');
   statusEl.setAttribute('aria-live', 'polite');
   panel.appendChild(statusEl);
@@ -214,6 +220,23 @@ if (toolSection) {
   resultEl.appendChild(panel);
   resultEl.hidden = false;
 
+  function rowCells(r) {
+    if (r.status === 'removed') return [buildCell(r.a, r.aLine, 'removed', undefined, 'a'), buildCell(null, null, 'empty', undefined, 'b')];
+    if (r.status === 'added') return [buildCell(null, null, 'empty', undefined, 'a'), buildCell(r.b, r.bLine, 'added', undefined, 'b')];
+    return [buildCell(r.a, r.aLine, r.status, r.wordOps, 'a'), buildCell(r.b, r.bLine, r.status, r.wordOps, 'b')];
+  }
+
+  function addRow(grid, r) { grid.append(...rowCells(r)); }
+
+  function addFold(grid, rows) {
+    const fold = document.createElement('button');
+    fold.type = 'button';
+    fold.className = 'text-diff-fold';
+    fold.textContent = `${rows.length} lines the same. Show them`;
+    fold.addEventListener('click', () => fold.replaceWith(...rows.flatMap(rowCells)));
+    grid.append(fold);
+  }
+
   function render(outcome) {
     outputContainer.innerHTML = '';
     btnRow.innerHTML = '';
@@ -223,7 +246,7 @@ if (toolSection) {
       const msg = document.createElement('div');
       msg.className = 'alert alert-danger';
       msg.setAttribute('role', 'alert');
-      msg.textContent = `These texts (${outcome.totalA} and ${outcome.totalB} lines) are too large to compare - try shorter texts.`;
+      msg.textContent = `These texts (${outcome.totalA} and ${outcome.totalB} lines) are too large to compare. Try shorter texts.`;
       outputContainer.appendChild(msg);
       return;
     }
@@ -232,7 +255,7 @@ if (toolSection) {
       const msg = document.createElement('div');
       msg.className = 'alert alert-warn';
       msg.setAttribute('role', 'alert');
-      msg.textContent = 'There’s nothing to compare - both boxes are empty.';
+      msg.textContent = 'There’s nothing to compare. Both boxes are empty.';
       outputContainer.appendChild(msg);
       return;
     }
@@ -241,8 +264,9 @@ if (toolSection) {
       const msg = document.createElement('div');
       msg.className = 'alert alert-success';
       msg.setAttribute('role', 'alert');
-      msg.textContent = 'No differences found - the two texts match exactly.';
+      msg.textContent = 'No differences found. The two texts match exactly.';
       outputContainer.appendChild(msg);
+      return;
     }
 
     const grid = document.createElement('div');
@@ -256,25 +280,33 @@ if (toolSection) {
     headerB.textContent = 'Changed';
     grid.append(headerA, headerB);
 
-    outcome.rows.forEach((r) => {
-      if (r.status === 'unchanged') {
-        grid.appendChild(buildCell(r.a, r.aLine, 'unchanged', undefined, 'a'));
-        grid.appendChild(buildCell(r.b, r.bLine, 'unchanged', undefined, 'b'));
-      } else if (r.status === 'removed') {
-        grid.appendChild(buildCell(r.a, r.aLine, 'removed', undefined, 'a'));
-        grid.appendChild(buildCell(null, null, 'empty', undefined, 'b'));
-      } else if (r.status === 'added') {
-        grid.appendChild(buildCell(null, null, 'empty', undefined, 'a'));
-        grid.appendChild(buildCell(r.b, r.bLine, 'added', undefined, 'b'));
+    // Long stretches where nothing changed are folded away, three lines of
+    // context left on each side, so the changes in a big file are findable.
+    for (let from = 0; from < outcome.rows.length;) {
+      let to = from;
+      while (to < outcome.rows.length && outcome.rows[to].status === 'unchanged') to += 1;
+      const run = outcome.rows.slice(from, to);
+      const before = from === 0 ? 0 : CONTEXT_LINES;
+      const after = to === outcome.rows.length ? 0 : CONTEXT_LINES;
+      if (run.length > before + after + FOLD_AT_LEAST) {
+        run.slice(0, before).forEach((r) => addRow(grid, r));
+        addFold(grid, run.slice(before, run.length - after));
+        run.slice(run.length - after).forEach((r) => addRow(grid, r));
       } else {
-        grid.appendChild(buildCell(r.a, r.aLine, 'changed', r.wordOps, 'a'));
-        grid.appendChild(buildCell(r.b, r.bLine, 'changed', r.wordOps, 'b'));
+        run.forEach((r) => addRow(grid, r));
       }
-    });
+      if (to < outcome.rows.length) addRow(grid, outcome.rows[to]);
+      from = to + 1;
+    }
 
     outputContainer.appendChild(grid);
 
     btnRow.appendChild(makeCopyButton(() => buildUnifiedDiffText(outcome), 'Copy as diff text'));
+  }
+
+  function showProblem(message) {
+    statusEl.textContent = message;
+    statusEl.dataset.tone = 'error';
   }
 
   function runDiff() {

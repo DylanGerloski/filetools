@@ -29,7 +29,7 @@ function makeCopyButton(getText, label) {
       await navigator.clipboard.writeText(getText());
       btn.textContent = 'Copied';
     } catch (err) {
-      btn.textContent = 'Couldn’t copy - select the text and copy manually';
+      btn.textContent = 'Couldn’t copy. Select the text and copy manually';
     }
     resetTimer = setTimeout(() => { btn.textContent = label; }, 2000);
   });
@@ -236,7 +236,7 @@ if (toolSection) {
 
     const count = result.matches.length;
     let statusText = count === 0 ? 'No matches.' : `${count} match${count === 1 ? '' : 'es'} found.`;
-    if (result.truncated) statusText += ` Showing the first ${count} - the pattern matches even more than that.`;
+    if (result.truncated) statusText += ` Showing the first ${count}. The pattern matches even more than that.`;
     statusEl.textContent = statusText;
     delete statusEl.dataset.tone;
   }
@@ -266,7 +266,7 @@ if (toolSection) {
       // the NEXT pattern the visitor tries still works.
       worker.terminate();
       spawnWorker();
-      renderResult({ ok: false, error: 'This pattern is taking too long to run against this text - it may have catastrophic backtracking (for example, nested repeating groups like (a+)+). Try simplifying it.' });
+      renderResult({ ok: false, error: 'This pattern is taking too long to run against this text. It may have catastrophic backtracking (for example, nested repeating groups like (a+)+). Try simplifying it.' });
     }, MATCH_TIMEOUT_MS);
 
     worker.postMessage({ requestId, pattern, flags, testString });

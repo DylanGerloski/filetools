@@ -21,6 +21,8 @@
 // long fixed-width string that would force a wide, cramped table on
 // narrow viewports (see src/css.js's .hash-row comment).
 
+import { appendSupportNote } from './supportNote.js';
+
 function makeCopyButton(getText, label) {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -107,11 +109,11 @@ export async function run(ctx) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That’s empty - paste or drop some text or a file first.';
+    msg.textContent = 'That’s empty. Paste or drop some text or a file first.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('error');
-    setStatus('That’s empty - paste or drop some text or a file first.', 'error');
+    setStatus('That’s empty. Paste or drop some text or a file first.', 'error');
     return;
   }
 
@@ -122,13 +124,7 @@ export async function run(ctx) {
     resultEl.appendChild(renderBlock(isPaste ? 'Pasted text' : file.name, hashes));
   }
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
   setState('done');

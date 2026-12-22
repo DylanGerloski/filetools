@@ -8,6 +8,8 @@
 // ../pure/jsonDiff.mjs so it stays unit-testable without a DOM.
 
 import { diffJsonValues, diffStats } from '../pure/jsonDiff.mjs';
+import { parseExact, showExact } from '../pure/exactJson.mjs';
+import { openInto } from './openText.js';
 
 const DEBOUNCE_MS = 200;
 
@@ -37,7 +39,7 @@ function makeCopyButton(getText, label) {
       await navigator.clipboard.writeText(getText());
       btn.textContent = 'Copied';
     } catch (err) {
-      btn.textContent = 'Couldn’t copy - select the text and copy manually';
+      btn.textContent = 'Couldn’t copy. Select the text and copy manually';
     }
     resetTimer = setTimeout(() => { btn.textContent = label; }, 2000);
   });
@@ -62,7 +64,7 @@ function literalText(value) {
     // still be too deep for JSON.stringify's own (higher, but still
     // finite) recursion limit. Caught here, not avoided upstream, since
     // this is the one place that ever tries to serialize such a value.
-    return JSON.stringify(value);
+    return showExact(JSON.stringify(value));
   } catch (err) {
     return '"(too deeply nested to display)"';
   }
@@ -126,7 +128,7 @@ function flattenNode(keyLabel, node, depth, isLast, lines) {
 function summaryText(stats, hasError) {
   if (hasError) return '';
   if (stats.changed === 0 && stats.added === 0 && stats.removed === 0) {
-    return 'No differences found - these two JSON values are structurally identical.';
+    return 'No differences found. These two JSON values are structurally identical.';
   }
   return `${stats.changed} changed, ${stats.added} added, ${stats.removed} removed, ${stats.unchanged} unchanged.`;
 }
@@ -142,29 +144,32 @@ if (toolSection) {
   const inputsRow = document.createElement('div');
   inputsRow.className = 'text-diff-inputs';
 
-  const labelA = document.createElement('label');
-  labelA.className = 'text-diff-input-label';
-  labelA.appendChild(document.createTextNode('Original JSON'));
+  const paneA = document.createElement('div');
+  paneA.className = 'text-diff-input-label';
   const textareaA = document.createElement('textarea');
   textareaA.className = 'paste-textarea';
   textareaA.rows = 10;
   textareaA.spellcheck = false;
   textareaA.value = DEFAULT_JSON_A;
   textareaA.setAttribute('aria-label', 'Original JSON');
-  labelA.appendChild(textareaA);
 
-  const labelB = document.createElement('label');
-  labelB.className = 'text-diff-input-label';
-  labelB.appendChild(document.createTextNode('Changed JSON'));
+  const paneB = document.createElement('div');
+  paneB.className = 'text-diff-input-label';
   const textareaB = document.createElement('textarea');
   textareaB.className = 'paste-textarea';
   textareaB.rows = 10;
   textareaB.spellcheck = false;
   textareaB.value = DEFAULT_JSON_B;
   textareaB.setAttribute('aria-label', 'Changed JSON');
-  labelB.appendChild(textareaB);
 
-  inputsRow.append(labelA, labelB);
+  const fileButtons = openInto([textareaA, textareaB], { accept: '.json,application/json,.txt,text/plain', onError: showProblem });
+  [[paneA, textareaA], [paneB, textareaB]].forEach(([pane, box], i) => {
+    const paneHead = document.createElement('div');
+    paneHead.className = 'pane-head';
+    paneHead.append(box.getAttribute('aria-label'), fileButtons[i]);
+    pane.append(paneHead, box);
+  });
+  inputsRow.append(paneA, paneB);
   panel.appendChild(inputsRow);
 
   const head = document.createElement('div');
@@ -189,7 +194,7 @@ if (toolSection) {
   panel.appendChild(head);
 
   const statusEl = document.createElement('p');
-  statusEl.className = 'dz-status';
+  statusEl.className = 'dz-status diff-status';
   statusEl.setAttribute('role', 'status');
   statusEl.setAttribute('aria-live', 'polite');
   panel.appendChild(statusEl);
@@ -211,7 +216,7 @@ if (toolSection) {
   function tryParse(text) {
     if (!text.trim()) return { ok: false, error: 'empty' };
     try {
-      return { ok: true, value: JSON.parse(text) };
+      return { ok: true, value: parseExact(text) };
     } catch (err) {
       return { ok: false, error: err.message };
     }
@@ -245,6 +250,11 @@ if (toolSection) {
     }).join('\n');
   }
 
+  function showProblem(message) {
+    statusEl.textContent = message;
+    statusEl.dataset.tone = 'error';
+  }
+
   function runDiff() {
     outputContainer.innerHTML = '';
     btnRow.innerHTML = '';
@@ -255,7 +265,7 @@ if (toolSection) {
     if (!parsedA.ok || !parsedB.ok) {
       badge.textContent = '';
       if (parsedA.error === 'empty' && parsedB.error === 'empty') {
-        statusEl.textContent = 'Nothing to compare yet - paste JSON into both boxes.';
+        statusEl.textContent = 'Nothing to compare yet. Paste JSON into both boxes.';
         delete statusEl.dataset.tone;
       } else if (parsedA.error === 'empty' || parsedB.error === 'empty') {
         statusEl.textContent = `Paste JSON into the ${parsedA.error === 'empty' ? 'left' : 'right'} box too.`;
@@ -264,7 +274,7 @@ if (toolSection) {
         const sides = [];
         if (!parsedA.ok) sides.push(`left (${parsedA.error})`);
         if (!parsedB.ok) sides.push(`right (${parsedB.error})`);
-        statusEl.textContent = `That’s not valid JSON - ${sides.join(', and the ')}.`;
+        statusEl.textContent = `That’s not valid JSON: ${sides.join(', and the ')}.`;
         statusEl.dataset.tone = 'error';
       }
       return;

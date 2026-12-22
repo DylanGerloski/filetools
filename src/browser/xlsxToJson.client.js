@@ -34,39 +34,12 @@
 // exceljs exposes no config flag (unlike pdf.js's isEvalSupported) to
 // disable it explicitly.
 
-let excelJsPromise = null;
-function loadExcelJS() {
-  if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
-  if (!excelJsPromise) {
-    excelJsPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = new URL('../vendor/exceljs/exceljs.min.js', import.meta.url).href;
-      script.onload = () => {
-        if (window.ExcelJS) resolve(window.ExcelJS);
-        else reject(new Error('The spreadsheet reader loaded but didn’t initialize correctly.'));
-      };
-      script.onerror = () => reject(new Error('The tool’s code hasn’t finished downloading yet - reconnect for a moment, then try again.'));
-      document.head.appendChild(script);
-    }).catch((err) => {
-      excelJsPromise = null;
-      throw err;
-    });
-  }
-  return excelJsPromise;
-}
+import { appendSupportNote } from './supportNote.js';
+import { loadExcelJS } from './excel.js';
 
 const PREVIEW_ROW_CAP = 50;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { downloadBlob } from './download.js';
 
 function jsonBlob(data) {
   return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -174,7 +147,7 @@ function renderSheetBlock(container, sheetState, rowsToJsonRecords, sheetCount, 
   if (sheetState.grid.length > PREVIEW_ROW_CAP) {
     const note = document.createElement('p');
     note.className = 'dz-caption';
-    note.textContent = `Showing the first ${PREVIEW_ROW_CAP} of ${sheetState.grid.length} rows - the download includes every row.`;
+    note.textContent = `Showing the first ${PREVIEW_ROW_CAP} of ${sheetState.grid.length} rows. The download includes every row.`;
     container.appendChild(note);
   }
 
@@ -182,7 +155,7 @@ function renderSheetBlock(container, sheetState, rowsToJsonRecords, sheetCount, 
   btnRow.className = 'download-btn-row';
   const jsonBtn = document.createElement('button');
   jsonBtn.type = 'button';
-  jsonBtn.className = 'btn-secondary';
+  jsonBtn.className = sheetCount > 1 ? 'btn-secondary' : 'btn-primary';
   jsonBtn.textContent = sheetCount > 1 ? `Download JSON (${sheetState.name})` : 'Download JSON';
   jsonBtn.addEventListener('click', () => {
     const records = rowsToJsonRecords(sheetState.grid, sheetState.headerIsFirstRow);
@@ -233,7 +206,7 @@ export async function run(ctx) {
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - nothing to convert.', 'error');
+    setStatus('Nothing to convert.', 'error');
     return;
   }
 
@@ -262,13 +235,7 @@ export async function run(ctx) {
     renderSheetBlock(block, s, rowsToJsonRecords, sheetStates.length, i);
   });
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
   setState('done');

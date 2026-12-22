@@ -16,22 +16,10 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
   return pdfjs;
 });
 
-function humanSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { fileList } from './fileList.js';
+import { PDF_OPTIONS } from './pdfOptions.js';
+import { downloadAll, downloadBlob } from './download.js';
 
 /**
  * @param {File} file
@@ -79,91 +67,50 @@ async function renderThumbnails(pdfJsDoc, pdfjs, targetWidth = 160) {
 // MERGE
 // ---------------------------------------------------------------------------
 async function runMerge(ctx) {
-  const { files, resultEl, setState, setStatus } = ctx;
-  if (files.length < 2) {
-    setState('error');
-    setStatus('Choose two or more PDF files to merge.', 'error');
-    return;
-  }
+  const { resultEl, setState, setStatus, keep } = ctx;
+  let { files } = ctx;
+  const PDFLib = await PDFLibPromise;
 
-  const [PDFLib] = await Promise.all([PDFLibPromise]);
-
-  // Render the merge UI immediately (order-adjustable list); the actual
-  // merge only happens once the visitor presses "Merge PDFs" below, so
-  // reordering never re-reads the files.
-  let order = files.map((f, i) => i);
-
-  function renderList() {
-    resultEl.innerHTML = '';
-    const list = document.createElement('ul');
-    list.className = 'file-list';
-    order.forEach((fileIndex, position) => {
-      const file = files[fileIndex];
-      const li = document.createElement('li');
-      li.className = 'file-row';
-      li.innerHTML = `
-        <span class="file-name">${escapeHtml(file.name)}</span>
-        <span class="file-meta">${humanSize(file.size)}</span>
-        <span class="file-actions">
-          <button type="button" class="btn-icon" data-action="up" aria-label="Move ${escapeHtml(file.name)} up">&uarr;</button>
-          <button type="button" class="btn-icon" data-action="down" aria-label="Move ${escapeHtml(file.name)} down">&darr;</button>
-          <button type="button" class="btn-icon" data-action="remove" aria-label="Remove ${escapeHtml(file.name)}">&times;</button>
-        </span>`;
-      li.querySelector('[data-action="up"]').disabled = position === 0;
-      li.querySelector('[data-action="down"]').disabled = position === order.length - 1;
-      li.querySelector('[data-action="up"]').addEventListener('click', () => {
-        if (position > 0) {
-          [order[position - 1], order[position]] = [order[position], order[position - 1]];
-          renderList();
-        }
-      });
-      li.querySelector('[data-action="down"]').addEventListener('click', () => {
-        if (position < order.length - 1) {
-          [order[position + 1], order[position]] = [order[position], order[position + 1]];
-          renderList();
-        }
-      });
-      li.querySelector('[data-action="remove"]').addEventListener('click', () => {
-        order = order.filter((idx) => idx !== fileIndex);
-        renderList();
-      });
-      list.appendChild(li);
-    });
-    resultEl.appendChild(list);
-
-    const mergeBtn = document.createElement('button');
-    mergeBtn.type = 'button';
-    mergeBtn.className = 'btn-primary';
-    mergeBtn.textContent = 'Merge PDFs';
-    mergeBtn.disabled = order.length < 2;
-    mergeBtn.addEventListener('click', async () => {
-      setState('working');
-      setStatus('Merging on this device…');
-      try {
-        const merged = await PDFLib.PDFDocument.create();
-        for (const idx of order) {
-          const file = files[idx];
-          const src = await loadPdfLibDoc(file, PDFLib);
-          const pages = await merged.copyPages(src, src.getPageIndices());
-          pages.forEach((p) => merged.addPage(p));
-        }
-        const bytes = await merged.save();
-        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged.pdf');
-        setState('done');
-        setStatus('Merged. Your download has started.', 'success');
-        appendSupportNote(resultEl);
-      } catch (err) {
-        setState('error');
-        setStatus(err.message || 'Could not merge those files.', 'error');
+  const mergeBtn = document.createElement('button');
+  mergeBtn.type = 'button';
+  mergeBtn.className = 'btn-primary';
+  mergeBtn.textContent = 'Merge PDFs';
+  mergeBtn.addEventListener('click', async () => {
+    setState('working');
+    setStatus('Merging on this device…');
+    try {
+      const merged = await PDFLib.PDFDocument.create();
+      for (const file of files) {
+        const src = await loadPdfLibDoc(file, PDFLib);
+        const pages = await merged.copyPages(src, src.getPageIndices());
+        pages.forEach((p) => merged.addPage(p));
       }
-    });
-    resultEl.appendChild(mergeBtn);
-    resultEl.hidden = false;
+      const bytes = await merged.save();
+      downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged.pdf');
+      setState('done');
+      setStatus('Merged. Your download has started.', 'success');
+      appendSupportNote(resultEl);
+    } catch (err) {
+      setState('error');
+      setStatus(err.message || 'Could not merge those files.', 'error');
+    }
+  });
+
+  function describe() {
+    mergeBtn.disabled = files.length < 2;
+    setState('idle');
+    setStatus(files.length === 1
+      ? 'One PDF so far. Add at least one more to merge it with.'
+      : `${files.length} PDFs ready. Put them in order, add more, or merge them.`);
   }
 
-  renderList();
-  setState('idle');
-  setStatus(`${files.length} files ready. Reorder them, then merge.`);
+  resultEl.replaceChildren(fileList(files, (order) => {
+    files = order;
+    if (files.length) describe();
+    keep(files);
+  }), mergeBtn);
+  resultEl.hidden = false;
+  describe();
 }
 
 // ---------------------------------------------------------------------------
@@ -178,7 +125,7 @@ async function runSplit(ctx) {
   const bytes = await file.arrayBuffer();
   let pdfJsDoc;
   try {
-    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
     setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
@@ -268,18 +215,15 @@ async function runSplit(ctx) {
         const outBytes = await out.save();
         downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${baseName}-selected.pdf`);
       } else {
+        const made = {};
         for (const idx of indices) {
           const out = await PDFLib.PDFDocument.create();
           const [page] = await out.copyPages(src, [idx]);
           out.addPage(page);
           const outBytes = await out.save();
-          // eslint-disable-next-line no-await-in-loop -- sequential
-          // downloads are deliberate here. A future version could zip these
-          // into one download instead (via a small MIT-licensed zip
-          // library), but that's not implemented yet.
-          downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${baseName}-page-${idx + 1}.pdf`);
-          await new Promise((r) => setTimeout(r, 150));
+          made[`${baseName}-page-${String(idx + 1).padStart(String(pageCount).length, '0')}.pdf`] = outBytes;
         }
+        await downloadAll(made, `${baseName}-pages.zip`);
       }
       setState('done');
       setStatus('Done. Your download has started.', 'success');
@@ -307,7 +251,7 @@ async function runRotate(ctx) {
   const bytes = await file.arrayBuffer();
   let pdfJsDoc;
   try {
-    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
     setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
@@ -400,24 +344,6 @@ async function runRotate(ctx) {
   resultEl.hidden = false;
   setState('idle');
   setStatus(`${pageCount} pages ready.`);
-}
-
-function appendSupportNote(resultEl) {
-  const note = document.createElement('p');
-  note.className = 'support-note';
-  note.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(note);
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 /**

@@ -19,16 +19,9 @@
 
 const PREVIEW_CHAR_LIMIT = 200000;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 function textBlob(text) {
   return new Blob([text], { type: 'text/plain;charset=utf-8' });
@@ -60,7 +53,7 @@ function makeCopyButton(getText, label, primary) {
       await navigator.clipboard.writeText(getText());
       btn.textContent = 'Copied';
     } catch (err) {
-      btn.textContent = 'Couldn’t copy - select the text and copy manually';
+      btn.textContent = 'Couldn’t copy. Select the text and copy manually';
     }
     resetTimer = setTimeout(() => { btn.textContent = label; }, 2000);
   });
@@ -133,13 +126,7 @@ function renderResult(resultEl, text, cases) {
   });
   resultEl.appendChild(grid);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
 }
@@ -157,7 +144,7 @@ export async function run(ctx) {
     import('../pure/textCaseConverter.mjs'),
   ]);
 
-  const text = await file.text();
+  const text = await readText(file);
 
   resultEl.innerHTML = '';
 
@@ -165,11 +152,11 @@ export async function run(ctx) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That’s empty - paste or drop some text first.';
+    msg.textContent = 'That’s empty. Paste or drop some text first.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('error');
-    setStatus('That’s empty - paste or drop some text first.', 'error');
+    setStatus('That’s empty. Paste or drop some text first.', 'error');
     return;
   }
 

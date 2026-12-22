@@ -1,14 +1,10 @@
-// Filter (inline, listing pages) + quick-open (every page) -- site-wide
-// navigation/IA redesign, see the folder taxonomy/nav spec section 1.7.
-// Loaded as a plain <script type="module"> on every page (module scripts
+// Filter (inline, listing pages) + quick-open (every page). Loaded as a plain <script type="module"> on every page (module scripts
 // defer automatically, so the DOM is already parsed once this runs).
 //
-// Both features are entirely JS-injected ("no dead control without JS" --
-// spec 1.3b): a page with JS disabled renders exactly as it did before
-// this file existed, just with an empty [data-filter-slot] div and no
-// quick-open trigger button.
+// Both controls are added by this script, so a page with JavaScript off shows
+// no dead buttons.
 //
-// SECURITY (spec section 4): the query string is untrusted visitor input.
+// SECURITY: the query string is untrusted visitor input.
 // Every place it reaches the DOM below goes through .textContent or a
 // plain string comparison -- never .innerHTML, never a template string
 // assigned to innerHTML. See test/filterSecurity.e2e.test.mjs for the
@@ -36,7 +32,7 @@
     var input = document.createElement('input');
     input.type = 'search';
     input.className = 'window-filter-input';
-    input.placeholder = 'Filter files… (press /)';
+    input.placeholder = window.matchMedia('(hover: hover)').matches ? 'Filter tools (press /)' : 'Filter tools';
     input.setAttribute('aria-label', 'Filter tools');
     slot.appendChild(input);
 
@@ -84,9 +80,9 @@
       emptyRow.hidden = matchCount !== 0;
       if (matchCount === 0) {
         // .textContent only -- never innerHTML with `raw` (untrusted).
-        emptyText.textContent = 'No files match ‘' + raw + '’';
+        emptyText.textContent = 'No tools match ‘' + raw + '’';
       }
-      if (statusEl) statusEl.textContent = matchCount + ' of ' + rows.length + ' files match';
+      if (statusEl) statusEl.textContent = matchCount + ' of ' + rows.length + ' tools match';
     }
 
     input.addEventListener('input', applyFilter);
@@ -110,17 +106,17 @@
   // -------------------------------------------------------------------
   // Quick-open (every page) -- full APG combobox contract (spec 1.7/1.13).
   // -------------------------------------------------------------------
-  var toolIndexCache = null;
-  function getToolIndex() {
-    if (toolIndexCache) return toolIndexCache;
-    var el = document.getElementById('tool-index');
-    if (!el) { toolIndexCache = []; return toolIndexCache; }
-    try {
-      toolIndexCache = JSON.parse(el.textContent);
-    } catch (e) {
-      toolIndexCache = [];
+  // The list is its own small module, fetched the first time quick open is
+  // about to be used rather than carried inside every page.
+  var toolIndexCache = [];
+  var toolIndexPromise = null;
+  function loadToolIndex() {
+    if (!toolIndexPromise) {
+      toolIndexPromise = import('./toolIndex.generated.js').then(function (m) {
+        toolIndexCache = m.TOOLS;
+      }).catch(function () { toolIndexPromise = null; });
     }
-    return toolIndexCache;
+    return toolIndexPromise;
   }
 
   var qo = null; // lazily built on first use
@@ -180,7 +176,7 @@
 
     function renderResults(query) {
       var q = query.trim().toLowerCase();
-      var all = getToolIndex();
+      var all = toolIndexCache;
       var matches = q
         ? all.filter(function (t) {
           return (t.navLabel + ' ' + t.deck + ' ' + t.slug).toLowerCase().indexOf(q) !== -1;
@@ -277,6 +273,9 @@
     state.input.value = '';
     state.renderResults('');
     state.input.focus();
+    loadToolIndex().then(function () {
+      if (!state.backdrop.hidden) state.renderResults(state.input.value);
+    });
   }
 
   function closeQuickOpen() {
@@ -289,7 +288,7 @@
   }
 
   function insertQuickOpenTrigger() {
-    var header = document.querySelector('.site-header');
+    var header = document.querySelector('.header-actions');
     if (!header) return;
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -300,13 +299,15 @@
     // refer to the control by that name.
     btn.setAttribute('aria-label', 'Jump to a tool (press slash)');
     var label = document.createElement('span');
-    label.textContent = 'Jump to…';
+    label.textContent = 'Jump to';
     var hint = document.createElement('kbd');
     hint.textContent = '/';
     btn.appendChild(label);
     btn.appendChild(hint);
     btn.addEventListener('click', openQuickOpen);
-    header.appendChild(btn);
+    btn.addEventListener('pointerenter', loadToolIndex, { once: true });
+    btn.addEventListener('focus', loadToolIndex, { once: true });
+    header.insertBefore(btn, header.firstChild);
   }
 
   // "/" is not a browser-owned shortcut in any major browser (unlike

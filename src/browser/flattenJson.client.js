@@ -19,16 +19,10 @@
 
 const PREVIEW_LIMIT = 500;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
+import { parseExact, showExact } from '../pure/exactJson.mjs';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding. */
 function csvBlob(csvText) {
@@ -36,7 +30,7 @@ function csvBlob(csvText) {
 }
 
 function jsonBlob(value) {
-  return new Blob([JSON.stringify(value, null, 2)], { type: 'application/json;charset=utf-8' });
+  return new Blob([showExact(JSON.stringify(value, null, 2))], { type: 'application/json;charset=utf-8' });
 }
 
 const DELIMITERS = [
@@ -113,8 +107,8 @@ function renderResult(resultEl, parsed, mode, optionState, pure) {
     flatForJson = flatRecords;
     isEmpty = flatRecords.length === 0;
     badge.textContent = isEmpty
-      ? 'That array is empty - nothing to flatten'
-      : `${flatRecords.length} record${flatRecords.length === 1 ? '' : 's'} - ${columns.length} column${columns.length === 1 ? '' : 's'}`;
+      ? 'That array is empty. Nothing to flatten'
+      : `${flatRecords.length} record${flatRecords.length === 1 ? '' : 's'}, ${columns.length} column${columns.length === 1 ? '' : 's'}`;
   } else {
     const flat = flattenValue(parsed, optionState);
     rows = singleToRows(flat);
@@ -195,13 +189,7 @@ function renderResult(resultEl, parsed, mode, optionState, pure) {
 
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -221,24 +209,24 @@ export async function run(ctx) {
     import('../pure/csv.mjs'),
   ]);
 
-  const text = await file.text();
+  const text = await readText(file);
 
   if (!text.trim()) {
     resultEl.innerHTML = '';
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That file or pasted text is empty - there’s nothing to flatten.';
+    msg.textContent = 'That file or pasted text is empty. There’s nothing to flatten.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no JSON found.', 'error');
+    setStatus('No JSON found.', 'error');
     return;
   }
 
   let parsed;
   try {
-    parsed = JSON.parse(text);
+    parsed = parseExact(text);
   } catch (err) {
     resultEl.innerHTML = '';
     const msg = document.createElement('div');
@@ -248,7 +236,7 @@ export async function run(ctx) {
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - that wasn’t valid JSON.', 'error');
+    setStatus('That wasn’t valid JSON.', 'error');
     return;
   }
 
@@ -259,11 +247,11 @@ export async function run(ctx) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That’s valid JSON, but there’s nothing to flatten - the top level needs to be an object ({...}) or an array ([...]), not a bare value.';
+    msg.textContent = 'That’s valid JSON, but there’s nothing to flatten. The top level needs to be an object ({...}) or an array ([...]), not a bare value.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - nothing to flatten.', 'error');
+    setStatus('Nothing to flatten.', 'error');
     return;
   }
 

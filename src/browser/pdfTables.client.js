@@ -22,16 +22,9 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
   return pdfjs;
 });
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { PDF_OPTIONS } from './pdfOptions.js';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding -- the single most commonly missed detail in CSV exporters. */
 function csvBlob(csvText) {
@@ -236,7 +229,7 @@ function renderTableBlock(container, tableState, cellsForRow, rowsToCsv, tableCo
   editor.className = 'boundary-editor';
   const editorLabel = document.createElement('p');
   editorLabel.className = 'caption';
-  editorLabel.textContent = 'Column boundaries - add, remove, or adjust if a column looks wrong:';
+  editorLabel.textContent = 'If a column looks wrong, add, remove or move its edge:';
   editor.appendChild(editorLabel);
 
   const list = document.createElement('div');
@@ -290,8 +283,9 @@ function renderTableBlock(container, tableState, cellsForRow, rowsToCsv, tableCo
 
   const downloadBtn = document.createElement('button');
   downloadBtn.type = 'button';
-  downloadBtn.className = 'btn-secondary';
-  downloadBtn.textContent = `Download CSV (page ${tableState.pageNum})`;
+  // With several tables, "Download all" above is the main button.
+  downloadBtn.className = tableCount > 1 ? 'btn-secondary' : 'btn-primary';
+  downloadBtn.textContent = tableCount > 1 ? `Download CSV (page ${tableState.pageNum})` : 'Download CSV';
   downloadBtn.addEventListener('click', () => {
     const csvRows = visibleCsvRows(tableState, cellsForRow);
     downloadBlob(csvBlob(rowsToCsv(csvRows)), `table-page-${tableState.pageNum}-${tableIndex + 1}.csv`);
@@ -317,7 +311,7 @@ export async function run(ctx) {
   const bytes = await file.arrayBuffer();
   let pdfJsDoc;
   try {
-    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
     if (err && String(err.name).toLowerCase().includes('password')) {
@@ -354,12 +348,12 @@ export async function run(ctx) {
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
     msg.textContent = anyScan
-      ? 'This PDF looks like a scanned image - there is no text to extract. This tool does not do OCR.'
+      ? 'This PDF looks like a scanned image. There is no text in it to extract, and this tool cannot read text out of a picture.'
       : 'No tables were found in this PDF. This tool looks for at least three rows of consistently aligned columns, so a document without that layout won’t produce a table here.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no tables found.', 'error');
+    setStatus('No tables found.', 'error');
     return;
   }
 
@@ -392,13 +386,7 @@ export async function run(ctx) {
     resultEl.appendChild(note);
   }
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
   setState('done');

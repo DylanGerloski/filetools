@@ -15,6 +15,7 @@
 // documents, and the same synchronous zipSync (no Worker/dynamic-code
 // path needed).
 
+import { appendSupportNote } from './supportNote.js';
 import { reportBatchProgress } from './batchProgress.js';
 
 const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => {
@@ -28,26 +29,8 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
 const EXPORT_SCALE = 2;
 const THUMBNAIL_WIDTH = 160;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-
-function appendSupportNote(resultEl) {
-  const note = document.createElement('p');
-  note.className = 'support-note';
-  note.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(note);
-}
+import { PDF_OPTIONS } from './pdfOptions.js';
+import { downloadAll } from './download.js';
 
 /**
  * @param {import('pdfjs-dist').PDFPageProxy} page
@@ -92,7 +75,7 @@ export async function run(ctx) {
   const bytes = await file.arrayBuffer();
   let pdfDoc;
   try {
-    pdfDoc = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+    pdfDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
     setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
@@ -165,11 +148,9 @@ export async function run(ctx) {
         const pageNum = String(i).padStart(padWidth, '0');
         entries[`${baseName}-page-${pageNum}.${ext}`] = pageBytes;
       }
-      const { zipSync } = await import('../vendor/fflate/browser.js');
-      const zipName = `${baseName}-images.zip`;
-      downloadBlob(new Blob([zipSync(entries, { level: 6 })], { type: 'application/zip' }), zipName);
+      const saved = await downloadAll(entries, `${baseName}-images.zip`);
       setState('done');
-      setStatus(`Saved ${zipName} - ${pageCount} image${pageCount === 1 ? '' : 's'} inside.`, 'success');
+      setStatus(pageCount === 1 ? `Saved ${saved}.` : `Saved ${saved}, ${pageCount} images inside.`, 'success');
       appendSupportNote(resultEl);
     } catch (err) {
       setState('error');

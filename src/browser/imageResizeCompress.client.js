@@ -30,16 +30,7 @@ function humanSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { downloadBlob } from './download.js';
 
 const FORMAT_OPTIONS = [
   ['original', 'Keep original'],
@@ -64,7 +55,7 @@ export async function run(ctx) {
   try {
     bitmap = await createImageBitmap(file);
   } catch (err) {
-    throw new Error(`"${file.name}" doesn’t look like a valid image - try a different JPG, PNG, or WebP file.`);
+    throw new Error(`"${file.name}" doesn’t look like a valid image. Try a different JPG, PNG, or WebP file.`);
   }
 
   const srcWidth = bitmap.width;
@@ -212,7 +203,7 @@ export async function run(ctx) {
 
     if (!blob) {
       downloadBtn.disabled = true;
-      setStatus('Couldn’t render that combination of settings - try a different format.', 'error');
+      setStatus('Couldn’t render that combination of settings. Try a different format.', 'error');
       return;
     }
 
@@ -242,7 +233,7 @@ export async function run(ctx) {
     if (!firstRenderDone) {
       firstRenderDone = true;
       setState('done');
-      setStatus('Ready - adjust the settings above, then download.');
+      setStatus('Ready. Adjust the settings above, then download.');
     }
   }
 

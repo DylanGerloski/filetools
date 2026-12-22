@@ -30,16 +30,9 @@
 
 const PREVIEW_LIMIT = 200000; // characters shown/copied/downloaded -- see run()'s length guard below for the friendly refusal past this.
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel/Notepad open accented text in the right encoding -- same convention every other tool's textBlob() here uses. */
 function textBlob(text) {
@@ -152,14 +145,14 @@ function renderResult(resultEl, rawText, optionState, pure) {
     outcomeText = outcome.output;
     badge.textContent = outcome.encodedCount > 0
       ? `${outcome.encodedCount} of ${outcome.totalChars} ${pluralChar(outcome.totalChars)} encoded`
-      : `No characters needed encoding - ${outcome.totalChars} ${pluralChar(outcome.totalChars)} unchanged`;
+      : `No characters needed encoding: ${outcome.totalChars} ${pluralChar(outcome.totalChars)} unchanged`;
   } else {
     const outcome = decodeHtmlEntities(rawText);
     outcomeText = outcome.output;
     if (outcome.totalEntities === 0) {
-      badge.textContent = 'No entities found - nothing to decode';
+      badge.textContent = 'No entities found. Nothing to decode';
     } else if (outcome.unrecognizedCount > 0) {
-      badge.textContent = `${outcome.decodedCount} of ${outcome.totalEntities} entities decoded - ${outcome.unrecognizedCount} left as-is (not recognized)`;
+      badge.textContent = `${outcome.decodedCount} of ${outcome.totalEntities} entities decoded, ${outcome.unrecognizedCount} left as-is (not recognized)`;
     } else {
       badge.textContent = `${outcome.decodedCount} ${outcome.decodedCount === 1 ? 'entity' : 'entities'} decoded`;
     }
@@ -188,7 +181,7 @@ function renderResult(resultEl, rawText, optionState, pure) {
       copyBtn.textContent = 'Copied';
       setTimeout(() => { copyBtn.textContent = COPY_LABEL; }, 2000);
     } catch (err) {
-      copyBtn.textContent = 'Couldn’t copy - select the text and copy it manually';
+      copyBtn.textContent = 'Couldn’t copy. Select the text and copy it manually';
     }
   });
   btnRow.appendChild(copyBtn);
@@ -206,13 +199,7 @@ function renderResult(resultEl, rawText, optionState, pure) {
 
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -229,18 +216,18 @@ export async function run(ctx) {
 
   const pure = await import('../pure/htmlEntity.mjs');
 
-  const text = await file.text();
+  const text = await readText(file);
 
   if (!text.trim()) {
     resultEl.innerHTML = '';
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That file or pasted text is empty - there’s nothing to convert.';
+    msg.textContent = 'That file or pasted text is empty. There’s nothing to convert.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no text found.', 'error');
+    setStatus('No text found.', 'error');
     return;
   }
 
@@ -256,11 +243,11 @@ export async function run(ctx) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = `That text is too long (${text.length.toLocaleString()} characters). This tool handles up to ${PREVIEW_LIMIT.toLocaleString()} characters at a time - try a shorter selection.`;
+    msg.textContent = `That text is too long (${text.length.toLocaleString()} characters). This tool handles up to ${PREVIEW_LIMIT.toLocaleString()} characters at a time. Try a shorter selection.`;
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - that text was too long.', 'error');
+    setStatus('That text was too long.', 'error');
     return;
   }
 

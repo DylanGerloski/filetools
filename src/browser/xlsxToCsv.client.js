@@ -32,16 +32,8 @@
 
 const FflatePromise = import('../vendor/fflate/fflate.esm.js');
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding -- the single most commonly missed detail in CSV exporters. */
 function csvBlob(csvText) {
@@ -161,10 +153,11 @@ function resolveXlPath(target) {
  * @param {Document} sheetDoc one worksheet's sheetN.xml.
  * @param {string[]} sharedStrings
  * @param {Array<{numFmtId:number, formatCode:string|null}>} cellStyles
+ * @param {boolean} date1904 the workbook counts its days from 1904.
  * @returns {{cells: Array<{row:number,col:number,text:string}>, mergedRanges: string[]}}
  */
-async function readWorksheet(sheetDoc, sharedStrings, cellStyles) {
-  const { parseCellRef, excelSerialToDate, isDateNumFmt } = await import('../pure/xlsxGrid.mjs');
+async function readWorksheet(sheetDoc, sharedStrings, cellStyles, date1904) {
+  const { parseCellRef, cellNumber, excelSerialToDate, isDateNumFmt } = await import('../pure/xlsxGrid.mjs');
 
   const cells = [];
   const rows = Array.from(sheetDoc.getElementsByTagName('sheetData')[0]?.children || []).filter((el) => el.localName === 'row');
@@ -205,7 +198,7 @@ async function readWorksheet(sheetDoc, sharedStrings, cellStyles) {
             const styleIndex = Number(cEl.getAttribute('s') || 0);
             const style = cellStyles[styleIndex];
             const wantsDate = style && isDateNumFmt(style.numFmtId, style.formatCode);
-            text = wantsDate ? excelSerialToDate(Number(raw)) : raw;
+            text = wantsDate ? excelSerialToDate(Number(raw), date1904) : cellNumber(raw);
           }
         }
         cells.push({ row, col, text });
@@ -299,8 +292,9 @@ function renderSheetBlock(container, sheetState, rowsToCsv, sheetCount, sheetInd
   btnRow.className = 'download-btn-row';
   const csvBtn = document.createElement('button');
   csvBtn.type = 'button';
-  csvBtn.className = 'btn-secondary';
-  csvBtn.textContent = `Download CSV (${name})`;
+  // With several sheets, "Download all" above is the main button.
+  csvBtn.className = sheetCount > 1 ? 'btn-secondary' : 'btn-primary';
+  csvBtn.textContent = sheetCount > 1 ? `Download CSV (${name})` : 'Download CSV';
   csvBtn.disabled = !grid.length;
   csvBtn.addEventListener('click', () => {
     downloadBlob(csvBlob(rowsToCsv(grid)), `${sanitizeFilename(name)}.csv`);
@@ -337,7 +331,7 @@ export async function run(ctx) {
     entries = unzipSync(bytes);
   } catch (err) {
     setState('error');
-    setStatus(`"${file.name}" doesn’t look like a valid .xlsx file - it may be password-protected, a different format (like the older .xls), or corrupted.`, 'error');
+    setStatus(`"${file.name}" doesn’t look like a valid .xlsx file. It may be password-protected, a different format (like the older .xls), or corrupted.`, 'error');
     return;
   }
 
@@ -359,6 +353,7 @@ export async function run(ctx) {
     const cellStyles = stylesXml ? parseCellStyles(parseXmlOrThrow(stylesXml)) : [];
 
     const sheetRefs = parseWorkbookSheets(workbookDoc, relsDoc);
+    const date1904 = /^(1|true)$/.test(workbookDoc.getElementsByTagName('workbookPr')[0]?.getAttribute('date1904') || '');
 
     sheetStates = [];
     for (const ref of sheetRefs) {
@@ -367,13 +362,13 @@ export async function run(ctx) {
       // eslint-disable-next-line no-await-in-loop -- sheets must be read in
       // order so sheetStates stays in document order; each sheet is cheap
       // relative to the file read already done above.
-      const { cells, mergedRanges } = await readWorksheet(parseXmlOrThrow(sheetXml), sharedStrings, cellStyles);
+      const { cells, mergedRanges } = await readWorksheet(parseXmlOrThrow(sheetXml), sharedStrings, cellStyles, date1904);
       const grid = expandMergedRanges(buildGrid(cells), mergedRanges);
       sheetStates.push({ name: ref.name, grid, headerIsFirstRow: grid.length > 0 });
     }
   } catch (err) {
     setState('error');
-    setStatus(err instanceof InvalidXlsxError ? err.message : `Could not read "${file.name}" - it doesn’t look like a valid .xlsx workbook.`, 'error');
+    setStatus(err instanceof InvalidXlsxError ? err.message : `Could not read "${file.name}". It doesn’t look like a valid .xlsx workbook.`, 'error');
     return;
   }
 
@@ -387,7 +382,7 @@ export async function run(ctx) {
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no sheets found.', 'error');
+    setStatus('No sheets found.', 'error');
     return;
   }
 
@@ -411,13 +406,7 @@ export async function run(ctx) {
     renderSheetBlock(block, ss, rowsToCsv, sheetStates.length, i);
   });
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
   setState('done');

@@ -26,16 +26,10 @@ const STATUS_LABEL = {
   removed: 'Removed',
 };
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { outputSeparator } from '../pure/readCsv.mjs';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding. */
 function csvBlob(csvText) {
@@ -120,7 +114,7 @@ function renderResult(resultEl, fileInputs, optionState, diffCsvFiles, rowsToCsv
 
   const filesLine = document.createElement('p');
   filesLine.className = 'caption';
-  filesLine.textContent = `Comparing File A "${fileInputs[0].name}" against File B "${fileInputs[1].name}" - added/removed are relative to A → B.`;
+  filesLine.textContent = `Comparing File A "${fileInputs[0].name}" against File B "${fileInputs[1].name}". Added/removed are relative to A → B.`;
   block.appendChild(filesLine);
 
   const head = document.createElement('div');
@@ -157,7 +151,7 @@ function renderResult(resultEl, fileInputs, optionState, diffCsvFiles, rowsToCsv
   autoOpt.value = 'auto';
   autoOpt.textContent = outcome.autoKeyColumn !== null
     ? `Auto (detected: ${columnLabel(outcome, outcome.autoKeyColumn)})`
-    : 'Auto (no unique column found - uses row position)';
+    : 'Auto (no unique column, so by row position)';
   keySelect.appendChild(autoOpt);
   const posOpt = document.createElement('option');
   posOpt.value = 'position';
@@ -220,7 +214,7 @@ function renderResult(resultEl, fileInputs, optionState, diffCsvFiles, rowsToCsv
     const note = document.createElement('div');
     note.className = 'alert alert-warn';
     note.setAttribute('role', 'alert');
-    note.textContent = 'That column has repeated values in at least one file, so it can’t be used as a unique key - comparing by row position instead.';
+    note.textContent = 'That column has repeated values in at least one file, so it can’t be used as a unique key. Comparing by row position instead.';
     block.appendChild(note);
   }
 
@@ -249,13 +243,13 @@ function renderResult(resultEl, fileInputs, optionState, diffCsvFiles, rowsToCsv
     const msg = document.createElement('div');
     msg.className = 'alert alert-success';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'No differences found - every row matched exactly.';
+    msg.textContent = 'No differences found. Every row matched exactly.';
     block.appendChild(msg);
   } else if (outcome.rows.length === 0) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'There’s nothing to compare - both files are empty.';
+    msg.textContent = 'There’s nothing to compare. Both files are empty.';
     block.appendChild(msg);
   } else {
     const scrollWrap = document.createElement('div');
@@ -329,18 +323,12 @@ function renderResult(resultEl, fileInputs, optionState, diffCsvFiles, rowsToCsv
   downloadBtn.textContent = 'Download diff.csv';
   downloadBtn.disabled = outcome.rows.length === 0;
   downloadBtn.addEventListener('click', () => {
-    downloadBlob(csvBlob(rowsToCsv(buildDiffRowsForDownload(outcome))), 'diff.csv');
+    downloadBlob(csvBlob(rowsToCsv(buildDiffRowsForDownload(outcome), outputSeparator(fileInputs[0].text))), 'diff.csv');
   });
   btnRow.appendChild(downloadBtn);
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -352,9 +340,14 @@ function renderResult(resultEl, fileInputs, optionState, diffCsvFiles, rowsToCsv
 export async function run(ctx) {
   const { files, resultEl, setState, setStatus } = ctx;
 
+  if (files.length === 1) {
+    setState('idle');
+    setStatus(`Got ${files[0].name}. Now add the file to compare it with.`);
+    return;
+  }
   if (files.length !== 2) {
     setState('error');
-    setStatus(`This tool compares exactly two CSV files - you selected ${files.length}. Choose (or drag) both files together, in one go.`, 'error');
+    setStatus(`This tool compares two CSV files, and you chose ${files.length}. Pick two of them.`, 'error');
     return;
   }
 
@@ -371,7 +364,7 @@ export async function run(ctx) {
     // eslint-disable-next-line no-await-in-loop -- exactly two files, read
     // in the visitor's chosen order so "File A" / "File B" match what they
     // selected; see csvMerge.client.js's identical reasoning.
-    const text = await file.text();
+    const text = await readText(file);
     fileInputs.push({ name: file.name, text });
   }
 
@@ -400,7 +393,7 @@ export async function run(ctx) {
   }
 
   function summaryText(outcome) {
-    if (outcome.overLimit) return `Too many rows to compare by position (${outcome.totalA} × ${outcome.totalB}) - pick a key column above.`;
+    if (outcome.overLimit) return `Too many rows to compare by position (${outcome.totalA} × ${outcome.totalB}). Pick a key column above.`;
     return `${outcome.stats.changed} changed, ${outcome.stats.added} added, ${outcome.stats.removed} removed, ${outcome.stats.unchanged} unchanged. Review below, then download.`;
   }
 

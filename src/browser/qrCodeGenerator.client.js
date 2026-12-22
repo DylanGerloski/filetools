@@ -28,16 +28,7 @@ const DEBOUNCE_MS = 200;
 const DISPLAY_TARGET_PX = 280;
 const DOWNLOAD_CELL_SIZE = 10;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { downloadBlob } from './download.js';
 
 /**
  * @param {string} text the exact content to encode.
@@ -191,7 +182,7 @@ if (toolSection) {
       qr = await buildQr(content, ecSelect.value);
     } catch (err) {
       if (requestId !== requestSeq) return;
-      statusEl.textContent = 'That’s too much data for a QR code, even at the lowest error-correction level - try shorter text or a lower error-correction setting.';
+      statusEl.textContent = 'That’s too much data for a QR code, even at the lowest error-correction level. Try shorter text or a lower error-correction setting.';
       statusEl.dataset.tone = 'error';
       return;
     }

@@ -13,7 +13,7 @@ export const slug = 'base64-encode-decode';
 
 export const ariaLabel = 'Example Base64 encoding of a short piece of text';
 
-export const note = 'Plain text encoded to Base64. Decode mode reverses the same conversion.';
+export const note = 'The same text as Base64. Switch the tool to decode and it goes back the other way.';
 
 // Short enough to read at a glance, and includes a non-ASCII character so
 // the example also demonstrates the UTF-8 handling the tool's FAQ and

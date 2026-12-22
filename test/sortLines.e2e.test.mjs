@@ -122,17 +122,17 @@ test('sort-lines: a CSV file defaults to keeping the header pinned and sorts by 
 
   // Default column is 0 (Name) ascending, header pinned at top.
   let rowTexts = await page.locator('.table-block .extracted-table tbody tr td').allTextContents();
-  assert.deepEqual(rowTexts, ['Name,Amount', 'Coffee,4.50', 'Rent,1200', 'Snacks,3.25']);
+  assert.deepEqual(rowTexts, ['Coffee', '4.50', 'Rent', '1200', 'Snacks', '3.25']);
 
   // Switch to sorting by the Amount column (index 1) -- numeric ascending.
   const columnSelect = page.locator('.table-block-head select').first();
   await columnSelect.selectOption('1');
   await page.waitForFunction(() => {
     const cells = document.querySelectorAll('.table-block .extracted-table tbody tr td');
-    return cells.length === 4 && cells[1].textContent === 'Snacks,3.25';
+    return cells.length === 6 && cells[0].textContent === 'Snacks';
   });
   rowTexts = await page.locator('.table-block .extracted-table tbody tr td').allTextContents();
-  assert.deepEqual(rowTexts, ['Name,Amount', 'Snacks,3.25', 'Coffee,4.50', 'Rent,1200']);
+  assert.deepEqual(rowTexts, ['Snacks', '3.25', 'Coffee', '4.50', 'Rent', '1200']);
 
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 15000 }),

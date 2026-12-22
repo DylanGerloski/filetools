@@ -147,12 +147,12 @@ test('documentToJsonValue: a realistic small document with an attribute and two 
 test('formatXmlParseError: extracts the reason from Chromium\'s "error on line N at column M" format', () => {
   const raw = 'This page contains the following errors:\nerror on line 1 at column 20: mismatched tag\nBelow is a rendering of the page up to the first error.';
   const msg = formatXmlParseError(raw);
-  assert.equal(msg, 'That isn’t valid XML - mismatched tag. Check the tags and try again.');
+  assert.equal(msg, 'That isn’t valid XML: mismatched tag. Check the tags and try again.');
 });
 
 test('formatXmlParseError: falls back to the first non-empty line for an unrecognized format', () => {
   const msg = formatXmlParseError('Some other parser error text');
-  assert.equal(msg, 'That isn’t valid XML - Some other parser error text. Check the tags and try again.');
+  assert.equal(msg, 'That isn’t valid XML: Some other parser error text. Check the tags and try again.');
 });
 
 test('formatXmlParseError: falls back to a generic reason for empty/missing error text', () => {

@@ -14,6 +14,9 @@
  * `null`/`undefined` become an empty cell, not the string "null".
  */
 
+import { parseExact, showExact } from './exactJson.mjs';
+import { explainJsonMistake } from './jsonMistake.mjs';
+
 /**
  * @param {*} v
  * @returns {boolean} true for a non-null, non-array object -- the only
@@ -30,9 +33,7 @@ export function isPlainObject(v) {
  */
 export function flattenValue(value) {
   if (value === null || value === undefined) return '';
-  if (Array.isArray(value)) return JSON.stringify(value);
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
+  return showExact(typeof value === 'object' ? JSON.stringify(value) : String(value));
 }
 
 /**
@@ -50,12 +51,18 @@ export function flattenRecord(record, prefix = '') {
     return { [prefix || 'value']: flattenValue(record) };
   }
   const out = {};
+  const put = (wanted, cell) => {
+    // Two values can want the same column name: {"a.b": 1, "a": {"b": 2}}.
+    let name = wanted;
+    for (let n = 2; Object.hasOwn(out, name); n += 1) name = `${wanted} (${n})`;
+    Object.defineProperty(out, name, { value: cell, enumerable: true, writable: true, configurable: true });
+  };
   for (const [key, value] of Object.entries(record)) {
     const flatKey = prefix ? `${prefix}.${key}` : key;
     if (isPlainObject(value)) {
-      Object.assign(out, flattenRecord(value, flatKey));
+      for (const [k, cell] of Object.entries(flattenRecord(value, flatKey))) put(k, cell);
     } else {
-      out[flatKey] = flattenValue(value);
+      put(flatKey, flattenValue(value));
     }
   }
   return out;
@@ -83,26 +90,31 @@ export function collectColumns(flatRecords) {
 
 /**
  * @param {string} text raw pasted/uploaded text.
- * @returns {{ok:true, records:*[]} | {ok:false, error:string}} a friendly,
- *   specific error rather than letting a raw JSON.parse SyntaxError reach
- *   the visitor.
+ * @returns {{ok:true, records:*[], from?:string} | {ok:false, error:string}}
+ *   the records to turn into rows. An API often wraps its list in an object,
+ *   so for `{"data": [...]}` the records are that list and `from` is "data".
+ *   Any other single object is one record.
  */
 export function parseJsonArray(text) {
   const trimmed = String(text == null ? '' : text).trim();
   if (!trimmed) {
-    return { ok: false, error: 'That’s empty - paste or drop some JSON first.' };
+    return { ok: false, error: 'That’s empty. Paste or drop some JSON first.' };
   }
   let parsed;
   try {
-    parsed = JSON.parse(trimmed);
-  } catch (err) {
-    return { ok: false, error: 'That isn’t valid JSON - check for a missing comma, bracket, or quote and try again.' };
+    parsed = parseExact(trimmed);
+  } catch {
+    return { ok: false, error: `That isn’t valid JSON. ${explainJsonMistake(text)}` };
+  }
+  if (isPlainObject(parsed)) {
+    const lists = Object.keys(parsed).filter((k) => Array.isArray(parsed[k]) && parsed[k].length && parsed[k].every(isPlainObject));
+    return lists.length === 1 ? { ok: true, records: parsed[lists[0]], from: lists[0] } : { ok: true, records: [parsed] };
   }
   if (!Array.isArray(parsed)) {
-    return { ok: false, error: 'The top-level JSON value needs to be an array, like [ {"name": "Coffee"}, {"name": "Tea"} ] - an object or a bare value on its own can’t become CSV rows.' };
+    return { ok: false, error: 'That JSON is a single value, so there are no rows in it. It needs a list of records, like [ {"name": "Coffee"}, {"name": "Tea"} ].' };
   }
   if (parsed.length === 0) {
-    return { ok: false, error: 'That JSON array is empty - there’s nothing to convert.' };
+    return { ok: false, error: 'That JSON array is empty. There’s nothing to convert.' };
   }
   return { ok: true, records: parsed };
 }

@@ -74,3 +74,23 @@ test('a field starting with a TAB gets a single-quote prefix', () => {
 test('a field starting with a CR gets a single-quote prefix', () => {
   assert.equal(csvEscapeField('\r=1+1'), '"\'\r=1+1"');
 });
+
+test('csvEscapeField: phone numbers, lone dashes, percentages and handles are left as they are', () => {
+  for (const v of ['+44 20 7946 0958', '+1 (555) 010-9999', '-', '-5%', '+3', '@ada_lovelace', '-1.234']) assert.equal(csvEscapeField(v), v);
+});
+
+test('csvEscapeField: anything that could call or name something is still marked', () => {
+  for (const v of ['=1', '+A1', '-A1', '-2+3+cmd|x', '+(1)(2)', '@SUM(A1)', '@a b', '\t=1', '-=1', '+1;2']) assert.equal(csvEscapeField(v).replace(/^"/, '')[0], "'", v);
+});
+
+test('a negative amount is not mistaken for a formula, whatever currency it is in', () => {
+  for (const value of ['-5', '-$45.10', '-€5,00', '-1.234,56 €', '-5.00 USD', '-1e5', '- 3.20', '+44 20 7946 0958']) {
+    assert.equal(csvEscapeField(value).replace(/^"|"$/g, ''), value);
+  }
+});
+
+test('anything that could run as a formula is still marked', () => {
+  for (const value of ['=1+1', '-1+cmd|x', '+SUM(A1)', '-A1', '@SUM(A1)', '-2+3+cmd|\' /C calc\'!A0', '-HYPERLINK("x")', '-$A$1']) {
+    assert.match(csvEscapeField(value), /^"?'/, value);
+  }
+});

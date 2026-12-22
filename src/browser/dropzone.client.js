@@ -29,13 +29,18 @@
 // hand-authored controller logic) never changes.
 import { PROCESSORS, MAX_BYTES_BY_CLIENT, PASTE_FILE } from './dropzone.registry.generated.js';
 import { pasteEmptyErrorMessage } from '../pure/pasteEmptyError.mjs';
+import { acceptList, matchesAccept } from './accepts.js';
+import { collect } from './handoff.js';
+import { watchResult } from './sendOn.js';
 
 const toolSection = document.getElementById('tool');
 if (toolSection) {
   const mode = toolSection.dataset.mode;
   const clientEntry = toolSection.dataset.client || 'pdfPages';
-  const accept = (toolSection.dataset.accept || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const accept = acceptList(toolSection.dataset.accept);
   const multiple = toolSection.dataset.multiple === 'true';
+  // How many files this tool puts together. 0 when it handles each on its own.
+  const gathers = Number(toolSection.dataset.gathers || 0);
   // src/pages/toolPage.js's own fileTypeLabel field (see its comment there:
   // '' is a deliberate "no type name in the copy" value, distinct from the
   // attribute being entirely absent -- toolPage.js always emits the
@@ -72,7 +77,8 @@ if (toolSection) {
   const dropzone = toolSection.querySelector('.dropzone');
   const fileInput = toolSection.querySelector('#file-input');
   const statusEl = toolSection.querySelector('.dz-status');
-  const resultEl = toolSection.querySelector('.result');
+  let resultEl = toolSection.querySelector('.result');
+  let stopWatching = () => {};
   const cancelBtn = toolSection.querySelector('.dz-cancel');
   const progressFill = toolSection.querySelector('.progress-fill');
   // Craft-audit fixes (items 4/5): the paste box's own status line,
@@ -80,6 +86,52 @@ if (toolSection) {
   // See handleFileList()'s `source` parameter below for how a paste-
   // triggered run is routed here instead of touching the drop-zone at all.
   const pasteStatusEl = toolSection.querySelector('.paste-status');
+
+  // A tool that puts files together keeps what it was given, so a second file
+  // joins the first instead of replacing it.
+  let pile = [];
+  let pileIsSample = false;
+  const chooseLabel = toolSection.querySelector('label[for="file-input"]');
+  const chooseText = chooseLabel.textContent;
+  const againBtn = document.createElement('button');
+  againBtn.type = 'button';
+  againBtn.className = 'dz-again';
+  againBtn.textContent = 'Start over';
+  againBtn.hidden = true;
+  if (gathers) chooseLabel.parentNode.querySelector('.dz-caption').after(againBtn);
+
+  function keep(files) {
+    pile = files;
+    if (!gathers) return;
+    chooseLabel.textContent = pile.length && pile.length < gathers ? 'Add another file' : chooseText;
+    againBtn.hidden = !pile.length;
+    const sample = toolSection.querySelector('.dz-sample');
+    if (sample) sample.hidden = !!pile.length;
+    if (!pile.length) {
+      currentGeneration += 1;
+      clearSlowTimer();
+      setState('idle');
+      setStatus('');
+      resultEl.hidden = true;
+      resultEl.innerHTML = '';
+    }
+  }
+  againBtn.addEventListener('click', () => {
+    keep([]);
+    fileInput.focus();
+  });
+
+  /** @returns {File[]} everything to work on, now that these have come in. */
+  function gather(files, isSample) {
+    if (!gathers) return files;
+    const startAfresh = isSample || pileIsSample || files.length >= gathers || pile.length >= gathers;
+    const before = startAfresh ? [] : pile;
+    pileIsSample = isSample;
+    // Choosing the same file again is a slip, not a wish to have it twice.
+    const isNew = (f) => !before.some((p) => p.name === f.name && p.size === f.size && p.lastModified === f.lastModified);
+    keep([...before, ...files.filter(isNew)]);
+    return pile;
+  }
 
   // "working" state timing (the three standard response-time limits -
   // visible change within 100ms, explicit working state past 1s,
@@ -105,9 +157,10 @@ if (toolSection) {
       currentGeneration += 1;
       clearSlowTimer();
       setState('idle');
-      setStatus('Cancelled.');
       resultEl.hidden = true;
       resultEl.innerHTML = '';
+      keep([]);
+      setStatus('Cancelled.');
     });
   }
 
@@ -137,7 +190,7 @@ if (toolSection) {
           // on, and clear the cached promise so the next file selection
           // gets a fresh attempt instead of the same stale rejection.
           processorPromise = null;
-          throw new Error('The tool’s code hasn’t finished downloading yet - reconnect for a moment, then try again.');
+          throw new Error('The tool’s code hasn’t finished downloading yet. Reconnect for a moment, then try again.');
         });
     }
     return processorPromise;
@@ -206,19 +259,6 @@ if (toolSection) {
     progressFill.style.width = `${pct}%`;
   }
 
-  function fileMatchesAccept(file) {
-    if (!accept.length) return true;
-    return accept.some((pattern) => {
-      // A leading dot is a filename-extension pattern (e.g. ".html") rather
-      // than a MIME type -- needed because some browser/OS combinations
-      // report an empty or unexpected `file.type` for less common
-      // extensions, and checking the extension too is a cheap backstop.
-      if (pattern.startsWith('.')) return file.name.toLowerCase().endsWith(pattern.toLowerCase());
-      if (pattern.endsWith('/*')) return file.type.startsWith(pattern.slice(0, -1));
-      return file.type === pattern;
-    });
-  }
-
   /**
    * Craft-audit fixes (items 4/5): routes a status message/state change to
    * either the shared file drop-zone (`source === 'file'`, unchanged
@@ -252,8 +292,21 @@ if (toolSection) {
     if (source !== 'paste') setState(state);
   }
 
-  async function handleFileList(fileList, source = 'file') {
-    const files = Array.from(fileList || []);
+  /**
+   * An empty result area for a new run. The old one is taken off the page, so a
+   * slow file that is still being read cannot add its buttons to the new result.
+   */
+  function freshResult() {
+    const fresh = resultEl.cloneNode(false);
+    fresh.hidden = true;
+    resultEl.replaceWith(fresh);
+    resultEl = fresh;
+    stopWatching();
+    stopWatching = watchResult(toolSection, resultEl);
+  }
+
+  async function handleFileList(fileList, source = 'file', isSample = false) {
+    let files = Array.from(fileList || []);
     if (!files.length) return;
 
     if (!multiple && files.length > 1) {
@@ -262,14 +315,14 @@ if (toolSection) {
       return;
     }
 
-    const bad = files.find((f) => !fileMatchesAccept(f));
+    const bad = files.find((f) => !matchesAccept(f, accept));
     if (bad) {
       reportState(source, 'error');
       reportStatus(
         source,
         fileTypeLabel
-          ? `"${bad.name}" isn't ${withArticle(fileTypeLabel)} - this tool reads ${pluralize(fileTypeLabel)}.`
-          : `"${bad.name}" isn't a supported file type for this tool.`,
+          ? `"${bad.name}" isn’t ${withArticle(fileTypeLabel)}. This tool reads ${pluralize(fileTypeLabel)}.`
+          : `"${bad.name}" isn’t a kind of file this tool can read.`,
         'error'
       );
       return;
@@ -279,9 +332,11 @@ if (toolSection) {
     const tooBig = files.find((f) => f.size > maxBytes);
     if (tooBig) {
       reportState(source, 'error');
-      reportStatus(source, `"${tooBig.name}" is too large (${formatMb(tooBig.size)}). This tool handles files up to ${formatMb(maxBytes)} - anything bigger risks freezing your browser tab.`, 'error');
+      reportStatus(source, `"${tooBig.name}" is too large (${formatMb(tooBig.size)}). This tool handles files up to ${formatMb(maxBytes)}. Anything bigger risks freezing your browser tab.`, 'error');
       return;
     }
+
+    files = gather(files, isSample);
 
     const myGeneration = ++currentGeneration;
     function stillCurrent() {
@@ -290,8 +345,7 @@ if (toolSection) {
 
     reportState(source, 'working');
     reportStatus(source, source === 'paste' ? 'Reading that on this device…' : 'Reading your file on this device…');
-    resultEl.hidden = true;
-    resultEl.innerHTML = '';
+    freshResult();
 
     // Past 10s of the SAME job still running, reveal the Cancel button
     // (Nielsen's third response-time limit). Guarded by stillCurrent() so
@@ -307,6 +361,8 @@ if (toolSection) {
 
     try {
       const processor = await warmProcessor();
+      // Another file came in while the tool's code was still on its way.
+      if (!stillCurrent()) return;
       // setState/setStatus/resultEl are only ever touched by this
       // generation's own processor.run() call below (a plain object, not a
       // wrapped guard) -- the guard applies to the OUTER handling here, so
@@ -321,6 +377,7 @@ if (toolSection) {
         resultEl,
         setState: (s) => { if (stillCurrent()) reportState(source, s); },
         setStatus: (m, t) => { if (stillCurrent()) reportStatus(source, m, t); },
+        keep: (f) => { if (stillCurrent()) keep(f); },
         setProgress: (done, total) => { if (stillCurrent()) setProgress(done, total); },
       });
       if (stillCurrent()) clearSlowTimer();
@@ -430,19 +487,23 @@ if (toolSection) {
       try {
         const files = await Promise.all(sampleUrls.map(async (sampleUrl, i) => {
           const res = await fetch(sampleUrl);
-          if (!res.ok) throw new Error('Could not load the sample file - try again in a moment.');
+          if (!res.ok) throw new Error('Could not load the sample file. Try again in a moment.');
           const blob = await res.blob();
           return new File([blob], sampleNames[i] || 'sample', { type: sampleTypes[i] || blob.type });
         }));
-        await handleFileList(files);
+        await handleFileList(files, 'file', true);
       } catch (err) {
         setState('error');
-        setStatus(err && err.message ? err.message : 'Could not load the sample file - try again in a moment.', 'error');
+        setStatus(err && err.message ? err.message : 'Could not load the sample file. Try again in a moment.', 'error');
       } finally {
         sampleBtn.disabled = false;
       }
     });
   }
+
+  // A file another page sent here arrives as if it had been dropped.
+  collect().then((files) => { if (files.length) handleFileList(files); });
+  stopWatching = watchResult(toolSection, resultEl);
 
   if (pasteTextarea && pasteButton) {
     pasteButton.addEventListener('click', () => {

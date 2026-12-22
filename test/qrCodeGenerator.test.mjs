@@ -77,7 +77,7 @@ test('validateEncodableText: ordinary text passes', () => {
 test('validateEncodableText: text over MAX_INPUT_LENGTH is rejected with a friendly message naming the real cap', () => {
   const result = validateEncodableText('x'.repeat(MAX_INPUT_LENGTH + 1));
   assert.equal(result.ok, false);
-  assert.match(result.error, new RegExp(String(MAX_INPUT_LENGTH)));
+  assert.match(result.error, /1,500/);
 });
 
 test('validateEncodableText: text at exactly MAX_INPUT_LENGTH is accepted', () => {

@@ -1,25 +1,20 @@
 'use strict';
 
 /**
- * The one brand mark used everywhere an icon is needed: favicon, apple
- * touch icon, the default og-image, and the drop zone's decorative glyph
- * (src/browser/dropzone.client.js). A circular accent-colored badge behind
- * a white document silhouette with a folded top-right corner -- reads as
- * "file" at any size, and doubles as the wordmark's implicit logotype since
- * no separate logo asset exists.
- *
- * A data: URI can't reference a CSS custom property, so the two colors
- * below are copied here literally from tokens.js (--color-accent /
- * --color-accent-contrast) rather than interpolated -- this is a
- * self-contained embedded image asset, not page styling, so it is exempt
- * from the "no hardcoded hex outside tokens.js" rule the same way the two
- * sibling assets' own FAVICON_DATA_URI constants are.
+ * The site's mark: a manila folder with a cursor waiting on it. It has to
+ * read at 16 pixels in a search result, so it is a few flat shapes and
+ * nothing thinner than two pixels at that size. The colours are written out
+ * because an image file cannot read the page's custom properties.
  */
-const ACCENT = '#0b5f66';
-const CONTRAST = '#ffffff';
 
-const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="${ACCENT}"/><path d="M22 14h13l9 9v27a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2z" fill="${CONTRAST}"/><path d="M35 14v9h9" fill="none" stroke="${ACCENT}" stroke-width="2"/></svg>`;
+const ACCENT = '#5c1240';
+const CONTRAST = '#fff6dc';
 
-const FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(ICON_SVG)}`;
+const SHAPES = '<path d="M10 17a4 4 0 0 1 4-4h11a4 4 0 0 1 3 1.4L31.5 18H50a4 4 0 0 1 4 4v8H10z" fill="#c9983f"/><path d="M10 24h44v23a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#f5d791"/><path d="M19 30h8v15h-8z" fill="#1c4896"/>';
 
-module.exports = { ICON_SVG, FAVICON_DATA_URI, ACCENT, CONTRAST };
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${ACCENT}"/>${SHAPES}</svg>`;
+
+/** Full bleed, with the folder inside the circle every launcher keeps. */
+const MASKABLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${ACCENT}"/><g transform="translate(9.6 9.6) scale(0.7)">${SHAPES}</g></svg>`;
+
+module.exports = { ICON_SVG, MASKABLE_SVG, ACCENT, CONTRAST };

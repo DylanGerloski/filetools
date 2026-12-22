@@ -34,6 +34,7 @@
 // the common real-world case (a photo/scan/logo placed on a page)
 // without the added complexity of the rarer repeat/inline shapes.
 
+import { appendSupportNote } from './supportNote.js';
 import { reportBatchProgress } from './batchProgress.js';
 
 const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => {
@@ -41,16 +42,8 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
   return pdfjs;
 });
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { PDF_OPTIONS, whyNotOpened } from './pdfOptions.js';
+import { downloadAll } from './download.js';
 
 /**
  * @param {import('pdfjs-dist').PDFPageProxy} pdfPage
@@ -68,16 +61,6 @@ function resolveImageObj(pdfPage, id) {
   if (pdfPage.objs.has(id)) return pdfPage.objs.get(id);
   if (pdfPage.commonObjs.has(id)) return pdfPage.commonObjs.get(id);
   return null;
-}
-
-function appendSupportNote(resultEl) {
-  const note = document.createElement('p');
-  note.className = 'support-note';
-  note.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(note);
 }
 
 /**
@@ -148,10 +131,10 @@ export async function run(ctx) {
   const bytes = await file.arrayBuffer();
   let pdfDoc;
   try {
-    pdfDoc = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+    pdfDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
-    setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
+    setStatus(whyNotOpened(err, file), 'error');
     return;
   }
 
@@ -268,9 +251,9 @@ export async function run(ctx) {
   function updateDownloadState() {
     const selectedCount = selectedNames().length;
     downloadBtn.disabled = selectedCount === 0;
-    downloadBtn.textContent = selectedCount === imageCount
+    downloadBtn.textContent = selectedCount === imageCount && imageCount > 1
       ? `Download ${zipName}`
-      : `Download ${selectedCount} selected image${selectedCount === 1 ? '' : 's'}`;
+      : imageCount === 1 ? 'Download the image' : `Download ${selectedCount} selected image${selectedCount === 1 ? '' : 's'}`;
     selectAllBtn.textContent = selectedCount === imageCount ? 'Select none' : 'Select all';
   }
 
@@ -283,10 +266,9 @@ export async function run(ctx) {
   downloadBtn.addEventListener('click', async () => {
     downloadBtn.disabled = true;
     try {
-      const { zipSync } = await import('../vendor/fflate/browser.js');
       const selected = selectedNames();
       const selectedEntries = Object.fromEntries(selected.map((name) => [name, entries[name]]));
-      downloadBlob(new Blob([zipSync(selectedEntries, { level: 6 })], { type: 'application/zip' }), zipName);
+      await downloadAll(selectedEntries, zipName);
     } finally {
       updateDownloadState();
     }

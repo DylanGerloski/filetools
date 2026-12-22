@@ -14,23 +14,15 @@
 // there is no parse step that can fail -- ../pure/sqlFormatter.mjs's
 // tokenizer accepts any text (it does not validate the SQL is correct),
 // so there is no error path to gate on here beyond the shared empty-input
-// check every paste-driven tool has. A dialect select (in addition to
-// url-encode-decode's plusForSpace-style single checkbox) re-renders both
-// panels live -- it only changes which characters are recognized as a
-// quoted-identifier delimiter, stated plainly in this tool's own FAQ copy.
+// check every paste-driven tool has. The menu starts on the database the
+// query looks like it was written for, and changes how # and a backslash
+// inside quotes are read.
 
 const PREVIEW_CHAR_LIMIT = 200000;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 function sqlBlob(text) {
   return new Blob([text], { type: 'text/plain;charset=utf-8' });
@@ -57,7 +49,7 @@ function makeCopyButton(getText, label, primary) {
       await navigator.clipboard.writeText(getText());
       btn.textContent = 'Copied';
     } catch (err) {
-      btn.textContent = 'Couldn’t copy - select the text and copy manually';
+      btn.textContent = 'Couldn’t copy. Select the text and copy manually';
     }
     resetTimer = setTimeout(() => { btn.textContent = label; }, 2000);
   });
@@ -77,7 +69,7 @@ function renderPanel(title, text, downloadName, primary) {
   const badge = document.createElement('span');
   badge.className = 'page-badge';
   const charCount = text.length;
-  badge.textContent = `${title} - ${charCount.toLocaleString()} character${charCount === 1 ? '' : 's'}`;
+  badge.textContent = `${title}, ${charCount.toLocaleString()} character${charCount === 1 ? '' : 's'}`;
   head.appendChild(badge);
   block.appendChild(head);
 
@@ -125,7 +117,7 @@ function renderResult(resultEl, text, optionState, beautifySql, minifySql, diale
   const optionsRow = document.createElement('div');
   optionsRow.className = 'table-block-head';
   const label = document.createElement('label');
-  label.appendChild(document.createTextNode('Dialect (affects identifier quoting only): '));
+  label.appendChild(document.createTextNode('Written for: '));
   const select = document.createElement('select');
   Object.entries(dialects).forEach(([key, def]) => {
     const opt = document.createElement('option');
@@ -153,13 +145,7 @@ function renderResult(resultEl, text, optionState, beautifySql, minifySql, diale
 
   resultEl.appendChild(panelsRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
 }
@@ -173,11 +159,9 @@ export async function run(ctx) {
   setState('working');
   setStatus('Reading that SQL on this device…');
 
-  const [{ beautify: beautifySql, minify: minifySql, DIALECTS }] = await Promise.all([
-    import('../pure/sqlFormatter.mjs'),
-  ]);
+  const { beautify: beautifySql, minify: minifySql, guessDialect, DIALECTS } = await import('../pure/sqlFormatter.mjs');
 
-  const text = await file.text();
+  const text = await readText(file);
 
   resultEl.innerHTML = '';
 
@@ -185,15 +169,15 @@ export async function run(ctx) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That’s empty - paste or drop some SQL first.';
+    msg.textContent = 'That’s empty. Paste or drop some SQL first.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('error');
-    setStatus('That’s empty - paste or drop some SQL first.', 'error');
+    setStatus('That’s empty. Paste or drop some SQL first.', 'error');
     return;
   }
 
-  const optionState = { dialect: 'ansi' };
+  const optionState = { dialect: guessDialect(text) };
   renderResult(resultEl, text, optionState, beautifySql, minifySql, DIALECTS);
 
   setState('done');

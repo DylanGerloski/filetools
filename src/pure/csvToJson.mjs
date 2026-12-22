@@ -4,11 +4,6 @@
  * (test/csvToJson.test.mjs) and loaded client-side the same way every
  * other src/pure/*.mjs module is.
  *
- * parseCsv() is a duplicate of ../pure/csvToSqlInsert.mjs's own RFC 4180
- * state machine, not an import of it -- this directory's own established
- * convention ("no pure module here imports another") keeps each module
- * self-contained for the browser's dynamic-import-per-tool loading.
- *
  * DOCUMENTED TYPE BEHAVIOR (also stated on the tool page's FAQ, so this
  * isn't a silent choice a visitor has to reverse-engineer from the
  * output): every value becomes a JSON STRING, never auto-coerced to a
@@ -23,82 +18,9 @@
  * source didn't have.
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. An entirely empty `text` returns [].
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * @param {string} text raw pasted/uploaded CSV text.
@@ -109,11 +31,11 @@ export function parseCsv(text) {
 export function parseCsvInput(text) {
   const trimmed = String(text == null ? '' : text).trim();
   if (!trimmed) {
-    return { ok: false, error: 'That’s empty - paste or drop some CSV first.' };
+    return { ok: false, error: 'That’s empty. Paste or drop some CSV first.' };
   }
-  const rows = parseCsv(text);
+  const rows = parseCsv(text).filter((row) => row.length > 1 || row[0] !== ''); // blank lines
   if (rows.length < 2) {
-    return { ok: false, error: 'That CSV needs a header row plus at least one data row - only a header (or nothing) was found.' };
+    return { ok: false, error: 'That CSV needs a header row plus at least one data row. Only a header (or nothing) was found.' };
   }
   return { ok: true, rows };
 }
@@ -151,13 +73,13 @@ function uniqueKeys(headerRow) {
  *   rows[0].
  * @returns {object[]} one plain object per data row, keyed by the
  *   (de-duplicated, never-blank) header row. A row shorter than the
- *   header gets '' for its missing trailing fields; a row longer than the
- *   header has its extra fields silently dropped, matching every other
- *   ragged-row handling on this site (missing data becomes a blank cell,
- *   never a shifted column).
+ *   header gets '' for its missing trailing fields. Fields past the last
+ *   header are kept, under "column_N" names, in every record.
  */
 export function csvRowsToJsonRecords(rows) {
-  const keys = uniqueKeys(rows[0]);
+  let width = 0;
+  for (const row of rows) width = Math.max(width, row.length);
+  const keys = uniqueKeys(Array.from({ length: width }, (_, i) => rows[0][i] ?? ''));
   return rows.slice(1).map((row) => {
     const record = {};
     keys.forEach((key, i) => {

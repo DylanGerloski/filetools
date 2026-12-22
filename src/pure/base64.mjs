@@ -132,7 +132,7 @@ export function base64ToBytes(rawText, opts = {}) {
   const stripped = String(rawText == null ? '' : rawText).replace(/\s+/g, '');
   const problem = validateBase64Grammar(stripped, urlSafe);
   if (problem) {
-    return { ok: false, error: `That isn’t valid Base64 - ${problem}.` };
+    return { ok: false, error: `That isn’t valid Base64: ${problem}.` };
   }
 
   const unpadded = stripped.replace(/=+$/, '');

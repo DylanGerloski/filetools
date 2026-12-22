@@ -21,24 +21,23 @@
 // literal text "<script>"). That text is written to the page via
 // `.textContent` ONLY, below (renderResult's outputEl.textContent = ...) --
 // never `innerHTML`, never inserted as a DOM node built from a parsed
-// string. There is also no DOMParser anywhere in this file: unlike
-// ../browser/htmlTableToCsv.client.js, this tool never needs the browser's
-// own HTML parser at all (../pure/htmlEntity.mjs's decoder is a
-// hand-written regex/table lookup -- see that file's header for why), so
-// there is no parsed-but-detached-document resource-loading risk to defend
-// against here in the first place.
+// string.
 
-const PREVIEW_LIMIT = 200000; // characters shown/copied/downloaded -- see run()'s length guard below for the friendly refusal past this.
+/** More than this is slow to draw. The copy and the download always hold everything. */
+const SHOWN = 200000;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
+
+/**
+ * The browser knows all 2,231 names HTML has. It is only ever asked about one
+ * name, made of letters and digits, never about the visitor's text.
+ */
+function browserEntity(name) {
+  const text = new DOMParser().parseFromString(`&${name};`, 'text/html').body.textContent;
+  // "&notit;" starts with a name and comes back as "¬it;".
+  return text === ';' || !text.endsWith(';') ? text : undefined;
 }
 
 /** UTF-8 BOM prefix so Excel/Notepad open accented text in the right encoding -- same convention every other tool's textBlob() here uses. */
@@ -152,14 +151,14 @@ function renderResult(resultEl, rawText, optionState, pure) {
     outcomeText = outcome.output;
     badge.textContent = outcome.encodedCount > 0
       ? `${outcome.encodedCount} of ${outcome.totalChars} ${pluralChar(outcome.totalChars)} encoded`
-      : `No characters needed encoding - ${outcome.totalChars} ${pluralChar(outcome.totalChars)} unchanged`;
+      : `No characters needed encoding: ${outcome.totalChars} ${pluralChar(outcome.totalChars)} unchanged`;
   } else {
-    const outcome = decodeHtmlEntities(rawText);
+    const outcome = decodeHtmlEntities(rawText, browserEntity);
     outcomeText = outcome.output;
     if (outcome.totalEntities === 0) {
-      badge.textContent = 'No entities found - nothing to decode';
+      badge.textContent = 'No entities found. Nothing to decode';
     } else if (outcome.unrecognizedCount > 0) {
-      badge.textContent = `${outcome.decodedCount} of ${outcome.totalEntities} entities decoded - ${outcome.unrecognizedCount} left as-is (not recognized)`;
+      badge.textContent = `${outcome.decodedCount} of ${outcome.totalEntities} entities decoded, ${outcome.unrecognizedCount} left as-is (not recognized)`;
     } else {
       badge.textContent = `${outcome.decodedCount} ${outcome.decodedCount === 1 ? 'entity' : 'entities'} decoded`;
     }
@@ -170,8 +169,14 @@ function renderResult(resultEl, rawText, optionState, pure) {
   // .textContent ONLY -- see this file's header SECURITY note.
   const outputEl = document.createElement('pre');
   outputEl.className = 'entity-output';
-  outputEl.textContent = outcomeText;
+  outputEl.textContent = outcomeText.slice(0, SHOWN);
   block.appendChild(outputEl);
+  if (outcomeText.length > SHOWN) {
+    const note = document.createElement('p');
+    note.className = 'caption';
+    note.textContent = `Showing the first ${SHOWN.toLocaleString('en-US')} characters. Copy and Download include all of it.`;
+    block.appendChild(note);
+  }
 
   const btnRow = document.createElement('div');
   btnRow.className = 'download-btn-row';
@@ -188,7 +193,7 @@ function renderResult(resultEl, rawText, optionState, pure) {
       copyBtn.textContent = 'Copied';
       setTimeout(() => { copyBtn.textContent = COPY_LABEL; }, 2000);
     } catch (err) {
-      copyBtn.textContent = 'Couldn’t copy - select the text and copy it manually';
+      copyBtn.textContent = 'Couldn’t copy. Select the text and copy it manually';
     }
   });
   btnRow.appendChild(copyBtn);
@@ -206,13 +211,7 @@ function renderResult(resultEl, rawText, optionState, pure) {
 
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -229,38 +228,18 @@ export async function run(ctx) {
 
   const pure = await import('../pure/htmlEntity.mjs');
 
-  const text = await file.text();
+  const text = await readText(file);
 
   if (!text.trim()) {
     resultEl.innerHTML = '';
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That file or pasted text is empty - there’s nothing to convert.';
+    msg.textContent = 'That file or pasted text is empty. There’s nothing to convert.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no text found.', 'error');
-    return;
-  }
-
-  // The dropzone's own MAX_BYTES_BY_CLIENT already caps the file/paste this
-  // tool ever receives (see ./dropzone.client.js's htmlEntity entry) -- this
-  // is a second, tighter guard specifically on rendered/copied output length,
-  // since an all-non-ascii numeric-entity encode can grow a short input into
-  // a much longer string (every emoji becomes up to 8 characters of
-  // "&#128512;"), and a wall of text past this length would make the
-  // on-page preview and clipboard copy sluggish rather than instant.
-  if (text.length > PREVIEW_LIMIT) {
-    resultEl.innerHTML = '';
-    const msg = document.createElement('div');
-    msg.className = 'alert alert-warn';
-    msg.setAttribute('role', 'alert');
-    msg.textContent = `That text is too long (${text.length.toLocaleString()} characters). This tool handles up to ${PREVIEW_LIMIT.toLocaleString()} characters at a time - try a shorter selection.`;
-    resultEl.appendChild(msg);
-    resultEl.hidden = false;
-    setState('done');
-    setStatus('Finished reading - that text was too long.', 'error');
+    setStatus('No text found.', 'error');
     return;
   }
 

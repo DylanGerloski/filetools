@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-13',
   navLabel: 'PDF Tables to CSV',
   h1: 'Extract Tables from PDF to CSV',
-  title: 'Extract Tables from PDF to CSV - In Your Browser | filetools',
-  metaDescription: 'Pull tables out of a PDF into CSV files you can open in a spreadsheet, free and in your browser. No upload, no sign-up. Fix the columns before you export.',
-  deck: 'Finds the tables in a PDF, shows you exactly what it found, and lets you fix a column before exporting to CSV.',
+  title: 'PDF to CSV: Extract Tables and Fix the Columns',
+  metaDescription: 'Find the tables inside a PDF, check them on screen, move a column edge if one is off, then download CSV for Excel. Nothing is uploaded.',
+  deck: 'Finds the tables in a PDF, shows you exactly what it found, and lets you fix a column before you save it as CSV.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Tables out of a PDF, columns fixable',
+  rank: 5,
   clientEntry: 'pdfTables',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -28,30 +31,30 @@ module.exports = {
     files: [{ filename: 'sample-table.pdf', mimeType: 'application/pdf' }],
   },
   howSteps: [
-    'Choose or drop one PDF file.',
-    'Review the tables it found - each one shown as a real table, with a toggle for whether the first row is a header and controls to fix a column boundary or drop a stray row.',
-    'Download the CSV for one table, or all of them at once.',
+    'Choose or drop one PDF.',
+    'Check the tables it found. If a column is cut in the wrong place, move its edge. If a row doesn’t belong, delete it.',
+    'Download one table as CSV, or all of them.',
   ],
   faqs: [
     {
-      q: 'How accurate is the extraction?',
-      answerHtml: 'It depends on the PDF. This tool reads the table structure from the text positions in the file, which works well for most reports and statements that aren’t scanned images. You’ll see exactly what it found before you download anything, and you can fix a misplaced column boundary or drop a stray row if something looks off.',
+      q: 'How accurate is it?',
+      answerHtml: 'It depends on the PDF. A PDF has no real tables in it, only words at positions on a page, so the columns are worked out from how the words line up. Most reports come out right the first time. You see the result before you download anything, and you can fix it.',
     },
     {
-      q: 'Does this work on scanned PDFs?',
-      answerHtml: 'No. If a page is a scanned image rather than real text, there’s nothing for this tool to read, and it will tell you so rather than guessing. This tool does not do OCR (optical character recognition).',
+      q: 'Does it work on scanned PDFs?',
+      answerHtml: 'No. A scan is a picture of a table, and this tool can’t read words out of a picture. If your PDF is a scan, it tells you so.',
     },
     {
-      q: 'Can I export to Excel (.xlsx) instead of CSV?',
-      answerHtml: 'Not yet - this tool exports CSV, which opens directly in Excel, Google Sheets, and Numbers. A native .xlsx export may come later.',
-    },
-    {
-      q: 'Is my file uploaded to a server?',
-      answerHtml: 'No. Every table is found and extracted entirely on your device. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'How do I get the table into Excel?',
+      answerHtml: 'The CSV opens in Excel, Google Sheets and Numbers. For a real .xlsx file, send the result on to <a href="/data/csv-to-xlsx/">CSV to Excel</a>.',
     },
     {
       q: 'What if it finds the wrong number of columns?',
-      answerHtml: 'Use the column boundary controls under the table to add, remove, or nudge a boundary - the table updates immediately so you can check the result before downloading.',
+      answerHtml: 'Use the controls under the table to add, remove or move a column edge. The table changes as you do it.',
+    },
+    {
+      q: 'It’s a bank statement. Is this the right tool?',
+      answerHtml: 'Use <a href="/pdf/bank-statement-to-csv/">Bank Statement to CSV</a>. It joins the transactions from every page and leaves out the repeated headers.',
     },
   ],
   relatedSlugs: ['merge-pdf', 'split-pdf', 'bank-statement-to-csv'],

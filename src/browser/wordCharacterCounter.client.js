@@ -7,6 +7,7 @@
 // doesn't).
 
 import { countAll } from '../pure/wordCharacterCounter.mjs';
+import { openInto } from './openText.js';
 
 const DEFAULT_TEXT = 'The quick brown fox jumps over the lazy dog. It happens every single day.';
 
@@ -25,19 +26,24 @@ if (toolSection) {
   const panel = document.createElement('div');
   panel.className = 'table-block';
 
-  const textareaLabel = document.createElement('label');
-  textareaLabel.style.display = 'flex';
-  textareaLabel.style.flexDirection = 'column';
-  textareaLabel.style.gap = 'var(--space-1)';
-  textareaLabel.appendChild(document.createTextNode('Your text'));
+  const pane = document.createElement('div');
+  pane.className = 'text-diff-input-label';
   const textarea = document.createElement('textarea');
   textarea.className = 'paste-textarea';
   textarea.rows = 10;
   textarea.spellcheck = true;
   textarea.value = DEFAULT_TEXT;
   textarea.setAttribute('aria-label', 'Text to count');
-  textareaLabel.appendChild(textarea);
-  panel.appendChild(textareaLabel);
+  const problem = document.createElement('p');
+  problem.className = 'paste-status';
+  problem.dataset.tone = 'error';
+  problem.setAttribute('role', 'status');
+  const [fileButton] = openInto([textarea], { accept: '.txt,.md,.csv,.html,text/*', onError: (message) => { problem.textContent = message; } });
+  const paneHead = document.createElement('div');
+  paneHead.className = 'pane-head';
+  paneHead.append('Your text', fileButton);
+  pane.append(paneHead, textarea, problem);
+  panel.appendChild(pane);
 
   const statsRow = document.createElement('div');
   statsRow.className = 'table-block-head';
@@ -57,6 +63,6 @@ if (toolSection) {
     statsRow.appendChild(makeStat(stats.readingTime.label));
   }
 
-  textarea.addEventListener('input', render);
+  textarea.addEventListener('input', () => { problem.textContent = ''; render(); });
   render();
 }

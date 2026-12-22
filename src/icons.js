@@ -186,6 +186,8 @@ const VERB_PATHS = {
   // bracket at each end pointing away from center, the same "drag this
   // corner to resize" affordance convention as a real OS window/image
   // editor's own resize handle.
+  // A magnifying glass, for the page that looks inside a file.
+  find: `<path ${PIP_STROKE} d="M26.5 23.8A2.5 2.5 0 1 1 21.5 23.8A2.5 2.5 0 1 1 26.5 23.8M25.9 25.6 27.8 27.5"/>`,
   resize: `<path ${PIP_STROKE} d="M22 27 27 22M22 24.5V27H24.5M27 24.5V22H24.5"/>`,
 };
 

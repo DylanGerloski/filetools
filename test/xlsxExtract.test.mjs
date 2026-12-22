@@ -10,9 +10,11 @@ test('normalizeCellValue passes plain primitives through unchanged', () => {
   assert.equal(normalizeCellValue(undefined), null);
 });
 
-test('normalizeCellValue converts a Date cell to an ISO string', () => {
-  const d = new Date('2026-08-15T12:00:00.000Z');
-  assert.equal(normalizeCellValue(d), '2026-08-15T12:00:00.000Z');
+test('normalizeCellValue writes a Date cell as the date, with the time only if there is one', () => {
+  assert.equal(normalizeCellValue(new Date('2026-08-15T00:00:00.000Z')), '2026-08-15');
+  assert.equal(normalizeCellValue(new Date('2026-08-15T12:00:00.000Z')), '2026-08-15T12:00:00');
+  assert.equal(normalizeCellValue(new Date('2026-08-15T11:59:59.999Z')), '2026-08-15T12:00:00');
+  assert.equal(normalizeCellValue(new Date('1899-12-30T14:30:00.000Z')), '14:30:00');
 });
 
 test('normalizeCellValue unwraps a formula cell to its cached result, recursively', () => {
@@ -20,7 +22,7 @@ test('normalizeCellValue unwraps a formula cell to its cached result, recursivel
   // A formula whose result is itself a date.
   assert.equal(
     normalizeCellValue({ formula: 'TODAY()', result: new Date('2026-08-15T00:00:00.000Z') }),
-    '2026-08-15T00:00:00.000Z'
+    '2026-08-15'
   );
 });
 
@@ -78,4 +80,10 @@ test('rowsToJsonRecords fills a ragged short row\'s missing trailing fields with
 
 test('rowsToJsonRecords returns an empty array for an empty grid', () => {
   assert.deepEqual(rowsToJsonRecords([], true), []);
+});
+
+test('normalizeCellValue never writes [object Object]', () => {
+  assert.equal(normalizeCellValue({ formula: 'A1+A2' }), null, 'a formula Excel never worked out');
+  assert.equal(normalizeCellValue({ hyperlink: 'https://example.com', text: { richText: [{ text: 'Go ' }, { text: 'here' }] } }), 'Go here');
+  assert.equal(normalizeCellValue({ somethingNew: true }), null);
 });

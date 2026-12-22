@@ -1,276 +1,117 @@
-// Sort-by-column processor. Dynamically imported by ./dropzone.client.js
-// (routed by #tool's data-client="sortLines") on first file selection/
-// paste-convert click, or warmed on pointerenter/focus -- same lazy-load
-// reasoning as ./dedupeLines.client.js. This tool has two input paths that
-// both land here as the same File shape: a .txt/.csv file chosen/dropped
-// through the normal drop zone, or a list typed into the "paste a list"
-// text box (dropzone.client.js wraps the pasted text in a synthetic File
-// before calling this module's run(), so this file never needs to know
-// which path a given File came from).
-//
-// The sort itself -- CSV field splitting, numeric-vs-alpha auto-detection,
-// the actual comparator -- is pure logic that lives in
-// ../pure/sortLines.mjs so it stays unit-testable without a DOM; this
-// file's job is only to (a) read the File's text, (b) render the column/
-// order/type/header controls and the preview, and (c) re-run the pure
-// logic in place whenever a visitor changes an option.
+// The sort tool: the controls, the preview and the download. What sorting
+// means (numbers, dates, text, blanks last) lives in ../pure/sortLines.mjs.
+
+import { readText } from '../pure/decodeText.mjs';
+import { columnCount, joinLines, parseCsvLine, sortLines, splitLines } from '../pure/sortLines.mjs';
+import { separatorHint } from '../pure/readCsv.mjs';
+import { downloadBlob } from './download.js';
+import { appendSupportNote } from './supportNote.js';
 
 const PREVIEW_LIMIT = 500;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+const TYPES = [
+  ['auto', 'Auto-detect'], ['numeric', 'Numbers'], ['alpha', 'Text'],
+  ['mdy', 'Dates, month first'], ['dmy', 'Dates, day first'],
+];
+const SORTED_AS = {
+  numeric: 'as numbers', alpha: 'as text', named: 'as dates', mdy: 'as dates, month first', dmy: 'as dates, day first',
+};
+const ORDERS = [['asc', 'Up (A to Z, 0 to 9, oldest first)'], ['desc', 'Down (Z to A, 9 to 0, newest first)']];
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
 }
 
-/** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding. */
-function textBlob(text, mimeType) {
-  return new Blob(['﻿', text], { type: `${mimeType};charset=utf-8` });
+function select(label, choices, value, onChange) {
+  const box = el('select', {}, ...choices.map(([v, text]) => el('option', { value: v, textContent: text, selected: v === value })));
+  box.addEventListener('change', () => onChange(box.value));
+  return el('label', {}, `${label} `, box);
 }
 
-/**
- * @param {string} originalName the uploaded/pasted File's name.
- * @returns {{ downloadName: string, mimeType: string }} an output filename
- *   that preserves the original extension (defaulting to .txt for anything
- *   else), plus the matching MIME type so a .csv result still opens as CSV.
- */
-function outputNaming(originalName) {
-  const isCsv = /\.csv$/i.test(originalName);
-  return {
-    downloadName: isCsv ? 'sorted.csv' : 'sorted.txt',
-    mimeType: isCsv ? 'text/csv' : 'text/plain',
-  };
+function checkbox(label, checked, onChange, disabled = false) {
+  const box = el('input', { type: 'checkbox', checked, disabled });
+  box.addEventListener('change', () => onChange(box.checked));
+  return el('label', {}, box, ` ${label}`);
 }
 
-/**
- * Renders the options row, stats badge, preview table, and download button.
- * Re-invoked in place whenever a visitor changes a control -- same pattern
- * as ../browser/dedupeLines.client.js's renderResult.
- *
- * @param {HTMLElement} resultEl
- * @param {string[]} rawLines every line from the input, in original order.
- * @param {object} optionState { column, order, type, hasHeader, caseSensitive }.
- * @param {{ downloadName: string, mimeType: string }} naming
- * @param {Function} sortLines from ../pure/sortLines.mjs.
- * @param {Function} joinLines from ../pure/sortLines.mjs.
- */
-function renderResult(resultEl, rawLines, optionState, naming, sortLines, joinLines) {
-  resultEl.innerHTML = '';
-
-  const outcome = sortLines(rawLines, optionState);
-  // Clamp a stale column choice (e.g. a re-render after choosing a wider
-  // file, then a narrower one) rather than letting the <select> point past
-  // the end of the current columnCount.
-  if (optionState.column > outcome.columnCount - 1) optionState.column = outcome.columnCount - 1;
-
-  const block = document.createElement('div');
-  block.className = 'table-block';
-
-  const head = document.createElement('div');
-  head.className = 'table-block-head';
-
-  const badge = document.createElement('span');
-  badge.className = 'page-badge';
-  badge.textContent = outcome.columnCount > 1
-    ? `${outcome.totalCount} row${outcome.totalCount === 1 ? '' : 's'} - sorted ${outcome.resolvedType === 'numeric' ? 'numerically' : 'alphabetically'} by column ${optionState.column + 1}`
-    : `${outcome.totalCount} line${outcome.totalCount === 1 ? '' : 's'} - sorted ${outcome.resolvedType === 'numeric' ? 'numerically' : 'alphabetically'}`;
-  head.appendChild(badge);
-
-  if (outcome.columnCount > 1) {
-    const columnLabel = document.createElement('label');
-    columnLabel.appendChild(document.createTextNode('Sort by column '));
-    const columnSelect = document.createElement('select');
-    for (let i = 0; i < outcome.columnCount; i++) {
-      const option = document.createElement('option');
-      option.value = String(i);
-      const headerText = optionState.hasHeader && outcome.header ? ` (${outcome.header.split(',')[i] || ''})`.replace(' ()', '') : '';
-      option.textContent = `Column ${i + 1}${headerText}`;
-      option.selected = i === optionState.column;
-      columnSelect.appendChild(option);
+function preview({ sorted, header, columnCount: width, separator }, sortedColumn) {
+  const rows = sorted.slice(0, PREVIEW_LIMIT).map((line) => (width > 1 ? parseCsvLine(line, separator) : [line]));
+  const titles = header !== null ? rows.shift() : width === 1 ? ['Line'] : null;
+  const cells = (tag, row) => Array.from({ length: width }, (_, i) => {
+    const cell = el(tag, { textContent: row[i] ?? '' });
+    if (tag === 'th') {
+      cell.scope = 'col';
+      if (width > 1 && i === sortedColumn.at) cell.setAttribute('aria-sort', sortedColumn.order === 'desc' ? 'descending' : 'ascending');
     }
-    columnSelect.addEventListener('change', () => {
-      optionState.column = Number(columnSelect.value);
-      renderResult(resultEl, rawLines, optionState, naming, sortLines, joinLines);
-    });
-    columnLabel.appendChild(columnSelect);
-    head.appendChild(columnLabel);
+    return cell;
+  });
+  return el('div', { className: 'table-scroll' }, el(
+    'table',
+    { className: 'extracted-table' },
+    ...(titles ? [el('thead', {}, el('tr', {}, ...cells('th', titles)))] : []),
+    el('tbody', {}, ...rows.map((row) => el('tr', {}, ...cells('td', row)))),
+  ));
+}
+
+/** @param {string} hint the file's own sep= line, which goes back on top. */
+function render(resultEl, lines, options, isCsv, hint) {
+  const again = (change) => { Object.assign(options, change); render(resultEl, lines, options, isCsv, hint); };
+  const outcome = sortLines(lines, options);
+  const wide = outcome.columnCount > 1;
+  const names = wide && outcome.header !== null ? parseCsvLine(outcome.header, outcome.separator) : [];
+  const nameOf = (i) => names[i] || `Column ${i + 1}`;
+  const count = `${outcome.totalCount.toLocaleString('en-US')} ${wide ? 'row' : 'line'}${outcome.totalCount === 1 ? '' : 's'}`;
+
+  const head = el(
+    'div',
+    { className: 'table-block-head' },
+    el('span', { className: 'page-badge', textContent: `${count}, sorted ${wide ? `by ${nameOf(options.column)} ` : ''}${SORTED_AS[outcome.resolvedType]}` }),
+    ...(wide ? [select('Sort by column', Array.from({ length: outcome.columnCount }, (_, i) => [String(i), nameOf(i)]), String(options.column), (v) => again({ column: Number(v) }))] : []),
+    select('Order', ORDERS, options.order, (order) => again({ order })),
+    select('Sort as', TYPES, options.type, (type) => again({ type })),
+    checkbox(`First ${wide ? 'row' : 'line'} is a header (keep it on top)`, options.hasHeader, (hasHeader) => again({ hasHeader })),
+    checkbox('Case-sensitive', options.caseSensitive, (caseSensitive) => again({ caseSensitive }), outcome.resolvedType !== 'alpha'),
+  );
+
+  const name = isCsv ? 'sorted.csv' : 'sorted.txt';
+  const button = el('button', { type: 'button', className: 'btn-primary', textContent: `Download ${name}` });
+  button.addEventListener('click', () => {
+    // The mark at the front is what tells Excel the file is UTF-8.
+    downloadBlob(new Blob(['\ufeff', hint && `${hint}\n`, joinLines(outcome.sorted)], { type: `text/${isCsv ? 'csv' : 'plain'};charset=utf-8` }), name);
+  });
+
+  const block = el('div', { className: 'table-block' }, head, preview(outcome, { at: options.column, order: options.order }));
+  if (outcome.sorted.length > PREVIEW_LIMIT) {
+    block.append(el('p', { className: 'caption', textContent: `Showing the first ${PREVIEW_LIMIT} of ${outcome.sorted.length.toLocaleString('en-US')}. The download has them all.` }));
   }
+  block.append(el('div', { className: 'download-btn-row' }, button));
+  appendSupportNote(block);
 
-  const orderLabel = document.createElement('label');
-  orderLabel.appendChild(document.createTextNode('Order '));
-  const orderSelect = document.createElement('select');
-  [['asc', 'Ascending (A→Z, 0→9)'], ['desc', 'Descending (Z→A, 9→0)']].forEach(([value, text]) => {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = text;
-    option.selected = optionState.order === value;
-    orderSelect.appendChild(option);
-  });
-  orderSelect.addEventListener('change', () => {
-    optionState.order = orderSelect.value;
-    renderResult(resultEl, rawLines, optionState, naming, sortLines, joinLines);
-  });
-  orderLabel.appendChild(orderSelect);
-  head.appendChild(orderLabel);
-
-  const typeLabel = document.createElement('label');
-  typeLabel.appendChild(document.createTextNode('Sort as '));
-  const typeSelect = document.createElement('select');
-  [['auto', 'Auto-detect'], ['numeric', 'Numbers'], ['alpha', 'Text']].forEach(([value, text]) => {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = text;
-    option.selected = optionState.type === value;
-    typeSelect.appendChild(option);
-  });
-  typeSelect.addEventListener('change', () => {
-    optionState.type = typeSelect.value;
-    renderResult(resultEl, rawLines, optionState, naming, sortLines, joinLines);
-  });
-  typeLabel.appendChild(typeSelect);
-  head.appendChild(typeLabel);
-
-  if (outcome.columnCount > 1) {
-    const headerRowLabel = document.createElement('label');
-    const headerCheckbox = document.createElement('input');
-    headerCheckbox.type = 'checkbox';
-    headerCheckbox.checked = optionState.hasHeader;
-    headerCheckbox.addEventListener('change', () => {
-      optionState.hasHeader = headerCheckbox.checked;
-      renderResult(resultEl, rawLines, optionState, naming, sortLines, joinLines);
-    });
-    headerRowLabel.appendChild(headerCheckbox);
-    headerRowLabel.appendChild(document.createTextNode(' First row is a header (keep it on top)'));
-    head.appendChild(headerRowLabel);
-  }
-
-  const caseLabel = document.createElement('label');
-  const caseCheckbox = document.createElement('input');
-  caseCheckbox.type = 'checkbox';
-  caseCheckbox.checked = optionState.caseSensitive;
-  caseCheckbox.disabled = outcome.resolvedType === 'numeric';
-  caseCheckbox.addEventListener('change', () => {
-    optionState.caseSensitive = caseCheckbox.checked;
-    renderResult(resultEl, rawLines, optionState, naming, sortLines, joinLines);
-  });
-  caseLabel.appendChild(caseCheckbox);
-  caseLabel.appendChild(document.createTextNode(' Case-sensitive'));
-  head.appendChild(caseLabel);
-
-  block.appendChild(head);
-
-  if (outcome.sorted.length) {
-    const scrollWrap = document.createElement('div');
-    scrollWrap.className = 'table-scroll';
-    const tableEl = document.createElement('table');
-    tableEl.className = 'extracted-table';
-
-    const thead = document.createElement('thead');
-    const headRow = document.createElement('tr');
-    const th = document.createElement('th');
-    th.scope = 'col';
-    th.textContent = 'Line';
-    headRow.appendChild(th);
-    thead.appendChild(headRow);
-    tableEl.appendChild(thead);
-
-    const tbody = document.createElement('tbody');
-    outcome.sorted.slice(0, PREVIEW_LIMIT).forEach((line) => {
-      const tr = document.createElement('tr');
-      const td = document.createElement('td');
-      td.textContent = line;
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-    });
-    tableEl.appendChild(tbody);
-    scrollWrap.appendChild(tableEl);
-    block.appendChild(scrollWrap);
-
-    if (outcome.sorted.length > PREVIEW_LIMIT) {
-      const previewNote = document.createElement('p');
-      previewNote.className = 'caption';
-      previewNote.textContent = `Showing the first ${PREVIEW_LIMIT} of ${outcome.sorted.length} lines. The download includes all of them.`;
-      block.appendChild(previewNote);
-    }
-  } else {
-    const msg = document.createElement('div');
-    msg.className = 'alert alert-warn';
-    msg.setAttribute('role', 'alert');
-    msg.textContent = 'There’s nothing to sort - that file or pasted text is empty.';
-    block.appendChild(msg);
-  }
-
-  const btnRow = document.createElement('div');
-  btnRow.className = 'download-btn-row';
-  const downloadBtn = document.createElement('button');
-  downloadBtn.type = 'button';
-  downloadBtn.className = 'btn-primary';
-  downloadBtn.textContent = `Download ${naming.downloadName}`;
-  downloadBtn.disabled = outcome.sorted.length === 0;
-  downloadBtn.addEventListener('click', () => {
-    downloadBlob(textBlob(joinLines(outcome.sorted), naming.mimeType), naming.downloadName);
-  });
-  btnRow.appendChild(downloadBtn);
-  block.appendChild(btnRow);
-
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
-
-  resultEl.appendChild(block);
+  resultEl.replaceChildren(block);
   resultEl.hidden = false;
 }
 
-/**
- * @param {{files:File[], resultEl:Element, setState:Function, setStatus:Function}} ctx
- */
-export async function run(ctx) {
-  const { files, resultEl, setState, setStatus } = ctx;
-  const file = files[0];
+/** @param {{files:File[], resultEl:Element, setState:Function, setStatus:Function}} ctx */
+export async function run({ files: [file], resultEl, setState, setStatus }) {
   setState('working');
   setStatus('Reading that file on this device…');
+  const text = await readText(file);
+  const lines = splitLines(text);
 
-  const [{ splitLines, sortLines, joinLines, columnCount }] = await Promise.all([
-    import('../pure/sortLines.mjs'),
-  ]);
-
-  const text = await file.text();
-  const rawLines = splitLines(text);
-
-  if (!rawLines.length) {
-    resultEl.innerHTML = '';
-    const msg = document.createElement('div');
-    msg.className = 'alert alert-warn';
-    msg.setAttribute('role', 'alert');
-    msg.textContent = 'That file or pasted text is empty - there’s nothing to sort.';
-    resultEl.appendChild(msg);
+  if (!lines.length) {
+    const message = el('div', { className: 'alert alert-warn', textContent: 'There’s nothing to sort. That file or pasted text is empty.' });
+    message.setAttribute('role', 'alert');
+    resultEl.replaceChildren(message);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no lines found.', 'error');
+    setStatus('Nothing to sort.', 'error');
     return;
   }
 
-  const multiColumn = columnCount(rawLines) > 1;
-  const optionState = {
-    column: 0,
-    order: 'asc',
-    type: 'auto',
-    hasHeader: multiColumn,
-    caseSensitive: false,
-  };
-  const naming = outputNaming(file.name);
-  renderResult(resultEl, rawLines, optionState, naming, sortLines, joinLines);
-
-  const outcome = sortLines(rawLines, optionState);
+  const wide = columnCount(lines) > 1;
+  render(resultEl, lines, { column: 0, order: 'asc', type: 'auto', hasHeader: wide, caseSensitive: false }, wide || /\.(csv|tsv)$/i.test(file.name), separatorHint(text));
   setState('done');
-  setStatus(`Sorted ${outcome.totalCount} line${outcome.totalCount === 1 ? '' : 's'}. Review below, then download.`, 'success');
+  setStatus('Sorted. Look it over, then download.', 'success');
 }

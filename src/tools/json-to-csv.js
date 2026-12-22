@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-15',
   navLabel: 'JSON to CSV',
   h1: 'Convert JSON to CSV',
-  title: 'Convert JSON to CSV - In Your Browser | filetools',
-  metaDescription: 'Paste a JSON array or drop a .json file and get a CSV back - nested objects flatten into dot-notation columns, free and in your browser.',
-  deck: 'Paste a JSON array of objects, or drop a .json file, and download it as a CSV. Nested objects become dot-notation columns; nothing is sent anywhere.',
+  title: 'JSON to CSV Converter: Nested Objects Become Columns',
+  metaDescription: 'Turn a JSON array into a CSV you can open in Excel. Nested objects become columns like address.city, and missing fields stay blank. Nothing is uploaded.',
+  deck: 'Paste a JSON array, or drop a .json file, and download it as a CSV. Nested objects become columns like address.city.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'A JSON array, as a spreadsheet',
+  rank: 3,
   clientEntry: 'jsonToCsv',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,30 +32,34 @@ module.exports = {
     buttonLabel: 'Convert pasted JSON',
   },
   howSteps: [
-    'Drop or choose a .json file, or paste a JSON array directly into the text box.',
-    'Review the preview table - every object becomes one row, every field becomes one column.',
-    'Download the result as a CSV file, ready to open in Excel, Sheets, or any spreadsheet.',
+    'Paste your JSON, or drop a .json file.',
+    'Check the preview. Each object is a row, each field a column.',
+    'Download the CSV.',
   ],
   faqs: [
     {
-      q: 'Is my JSON sent anywhere?',
-      answerHtml: 'No. Pasted JSON and uploaded files are both read and converted entirely on your device - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'What should my JSON look like?',
+      answerHtml: 'A list of objects works best, like <code>[{"name":"Tea","price":3.25},{"name":"Coffee","price":4.5}]</code>. If it’s inside an object that holds just that one list, like <code>{"data":[...]}</code>, it’s found for you, and the page tells you which list it used. If there are several, or it’s deeper than that, use <code>pick</code> in <a href="/pipes/">Pipes</a>.',
     },
     {
-      q: 'What JSON shape does this expect?',
-      answerHtml: 'A top-level array of objects, like <code>[ {"name": "Coffee", "price": 4.50}, {"name": "Tea", "price": 3.25} ]</code>. A single object, or an array of anything else (numbers, strings), isn’t rejected outright (each non-object item just becomes a single-column row named "value"), but an array of flat objects is what produces the most useful spreadsheet.',
+      q: 'What happens to nested objects?',
+      answerHtml: 'They become columns with a dot in the name. <code>{"address":{"city":"Reno"}}</code> turns into a column called <code>address.city</code>.',
     },
     {
-      q: 'What happens to nested objects and arrays?',
-      answerHtml: 'A nested object is flattened into dot-notation columns - <code>{"address": {"city": "Reno"}}</code> becomes a column named <code>address.city</code>. A nested array is kept as-is, written into its cell as compact JSON text (e.g. <code>["red","blue"]</code>), rather than expanded into extra columns - that keeps the column count predictable no matter how many items a nested array happens to have.',
+      q: 'What happens to a list inside a row?',
+      answerHtml: 'It stays in one cell, written as JSON. To give each item its own column, use <a href="/data/flatten-json/">Flatten JSON</a>.',
     },
     {
-      q: 'What if different objects in the array have different fields?',
-      answerHtml: 'Every field seen across every object gets its own column, in the order it first appears. An object missing a given field just gets a blank cell there, rather than shifting the other columns out of place.',
+      q: 'What if some objects have fields that others don’t?',
+      answerHtml: 'Every field gets a column. Where an object doesn’t have it, the cell is empty.',
     },
     {
-      q: 'Is the CSV safe to open in Excel or Sheets?',
-      answerHtml: 'Yes - any cell value that would otherwise be interpreted as a spreadsheet formula (starting with <code>=</code>, <code>+</code>, <code>@</code>, or a tab) is automatically neutralized with a leading quote before download, the same protection used across every CSV export on this site.',
+      q: 'Are long id numbers kept?',
+      answerHtml: 'Yes, every digit. Be careful when you open the CSV in Excel, though, because Excel keeps only 15 digits. <a href="/data/csv-to-xlsx/">CSV to Excel</a> avoids that.',
+    },
+    {
+      q: 'Is the CSV safe to open in Excel?',
+      answerHtml: 'Yes. A cell that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> and could run as a formula gets an apostrophe in front. Excel then shows it as text, apostrophe included.',
     },
   ],
   relatedSlugs: ['csv-to-json', 'xml-to-json', 'csv-to-sql-insert', 'yaml-to-json'],

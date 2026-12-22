@@ -8,11 +8,6 @@
  * this module's job is parsing the CSV and deciding, per column, whether
  * its values should become real Excel numbers or stay text.
  *
- * parseCsv() is a duplicate of ../pure/csvToJson.mjs's own RFC 4180 state
- * machine, not an import of it -- this directory's own established
- * convention ("no pure module here imports another") keeps each module
- * self-contained for the browser's dynamic-import-per-tool loading.
- *
  * NUMBER_RE/isNumericColumn() are a duplicate of
  * ../pure/csvToSqlInsert.mjs's own detectColumnType() logic, for the exact
  * same reason that tool's own FAQ states: a leading-zero value like "0042"
@@ -21,82 +16,9 @@
  * Excel number that would silently drop the leading zero.
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. An entirely empty `text` returns [].
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * @param {string} text raw pasted/uploaded CSV text.
@@ -107,7 +29,7 @@ export function parseCsv(text) {
 export function parseCsvInput(text) {
   const trimmed = String(text == null ? '' : text).trim();
   if (!trimmed) {
-    return { ok: false, error: 'That’s empty - paste or drop some CSV first.' };
+    return { ok: false, error: 'That’s empty. Paste or drop some CSV first.' };
   }
   const rows = parseCsv(text);
   if (rows.length === 0) {
@@ -136,7 +58,9 @@ const NUMBER_RE = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 export function isNumericColumn(values) {
   const nonEmpty = values.filter((v) => v !== '');
   if (nonEmpty.length === 0) return false;
-  return nonEmpty.every((v) => NUMBER_RE.test(v));
+  // Excel keeps 15 digits of a number and turns the rest into zeros, so a long
+  // id or card number has to stay text.
+  return nonEmpty.every((v) => NUMBER_RE.test(v) && v.replace(/\D/g, '').replace(/^0+/, '').length <= 15);
 }
 
 /**

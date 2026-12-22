@@ -1,67 +1,61 @@
 # filetools
 
-Free file utilities that run entirely in your browser. No account, no file
-uploads, no sign-up. Every tool works by processing your file locally, on
-your own device.
+The source of [usefiletools.com](https://usefiletools.com): tools for PDF, CSV,
+Excel, JSON, text and images that run inside the browser. No upload, no
+account.
 
-Live tools:
+- **[What is this file?](https://usefiletools.com/data/file-type-identifier/)**
+  Drop anything and its first bytes say what it is.
+- **[Pipes](https://usefiletools.com/pipes/)** chain steps the way a terminal
+  does: `merge | dedupe | sort --by city | to-xlsx`. The link holds the steps,
+  never the data.
+- Every tool page ends with the same job as a shell, PowerShell or Python
+  command. The test suite runs all of them.
 
-- **Merge PDF** - combine multiple PDF files into one.
-- **Split a PDF** - extract specific pages, or split every page into its
-  own file.
-- **Rotate a PDF** - fix sideways pages, one at a time or all at once.
-- **Extract Tables from PDF to CSV** - finds tables in a PDF, shows exactly
-  what it found so you can fix a column before exporting, then downloads a
-  CSV per table.
+## Why nothing is uploaded
 
-## Why it's built this way
+Files are read and changed by JavaScript on the visitor's own machine. That is
+also enforced: every page carries a Content Security Policy that names the only
+two addresses it may talk to, the site itself and the visit counter. One page has
+a third: Compare CSV can reach Gumroad, to check the license key of its paid
+add-on. More on [How this works](https://usefiletools.com/how-this-works/).
 
-Most free PDF tools upload your file to a server, process it there, and
-send a result back. This site does the same work directly in your browser
-instead. Nothing about your file's contents ever travels over the network.
-See `/how-this-works/` on the live site for the detail.
+## Build it
 
-## Development
+Node 24 is what the site is built and tested with.
 
 ```
 npm install
-npm run build      # writes the static site to dist/
-npm run serve       # serve dist/ locally on http://localhost:8080
-npm test             # unit + end-to-end tests (requires a fresh `npm run build`)
-npm run visual-qa -- dist/index.html   # screenshots + a Lighthouse summary
+npm run vendor                       # copies the libraries into vendor/
+npm run build                        # writes the site to dist/
+npm run serve                        # http://localhost:8080
+npx playwright install chromium      # once, for the end-to-end tests
+npm test                             # needs a fresh build
 ```
 
-Static output only - no server-side code, no database, no build-time
-secrets. `src/build.js` writes a complete `dist/` directory: pre-rendered
-HTML for every page, the browser-side tool logic, and the (self-hosted)
-third-party libraries each tool depends on.
+The build is one plain Node script, `src/build.js`. There is no framework and
+no bundler, and the scripts are served the way they are written.
 
-## Stack
+## Where things are
 
-- Plain Node.js as a static site generator - no framework, no bundler.
-- [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT) for PDF page
-  manipulation.
-- [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) for reading and
-  rendering PDF pages in the browser.
-- [fflate](https://github.com/101arrowz/fflate) (MIT) for building the zip
-  the split-CSV tool downloads its output files in.
+| Folder | What it holds |
+|---|---|
+| `src/tools/` | One file per tool: its name, its text, its settings. Add a file and the page, the menu, the sitemap and the feed follow. |
+| `src/pure/` | The actual work, with no browser in it. This is what most tests cover. |
+| `src/browser/` | What connects that work to the page. |
+| `src/terminal/` | The commands under "The same job in a terminal". |
+| `src/pages/`, `src/styles/` | Templates and CSS. |
+| `scripts/build-images.js` | Draws the icons and share images. Run it by hand, then commit them. |
 
-These libraries are copied into `vendor/` at build time and served from this
-site's own origin, never a CDN, so a tool page keeps working even with no
-network connection once it's loaded.
+`test/terminal.test.mjs` skips the commands whose programs are missing. Its first
+lines say how to install them.
 
-## Third-party origins
+## Libraries
 
-Every origin loaded by the live site, and why:
+All of them are served from the site itself, never from a CDN.
 
-- `pagead2.googlesyndication.com` - Google AdSense, the site's ad script.
-- `gc.zgo.at` - GoatCounter, privacy-friendly visit-count analytics (no
-  cookies, no personal data collected).
-- `builtittheycome.substack.com` - email newsletter signup, embedded as an
-  iframe in the site footer (Substack's own "embed a subscribe widget"
-  output). No personal data reaches this site's own origin; the visitor's
-  email goes directly from the iframe to Substack.
-
-Nothing else is fetched from a third-party origin at runtime. `pdf-lib`,
-`pdf.js`, and `fflate` are vendored into this site's own origin (see Stack, above), not
-loaded from a CDN.
+- [pdf-lib](https://github.com/Hopding/pdf-lib) and [pdf.js](https://github.com/mozilla/pdf.js) for PDF
+- [ExcelJS](https://github.com/exceljs/exceljs) and [fflate](https://github.com/101arrowz/fflate) for workbooks and ZIP files
+- [js-yaml](https://github.com/nodeca/js-yaml), [libheif-js](https://github.com/catdad-experiments/libheif-js) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
+- [Recursive](https://github.com/arrowtype/recursive), the typeface
+- [GoatCounter](https://www.goatcounter.com), the visit counter. No cookies.

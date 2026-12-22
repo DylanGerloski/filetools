@@ -18,12 +18,12 @@ const TITLE_MAX = 60;
 const META_MIN = 70;
 const META_MAX = 160;
 
-test('every tool title fits typical SERP width (<=60 chars) and ends with the site suffix', () => {
-  const offenders = TOOLS.filter((t) => !t.title || t.title.length > TITLE_MAX || !t.title.endsWith('| filetools'));
+test('every tool title fits typical SERP width (<=60 chars) and is not shared with another tool', () => {
+  const offenders = TOOLS.filter((t) => !t.title || t.title.length > TITLE_MAX || TOOLS.some((o) => o !== t && o.title === t.title));
   assert.deepEqual(
     offenders.map((t) => `${t.slug} (${t.title ? t.title.length : 0} chars)`),
     [],
-    'titles over 60 chars (or missing the "| filetools" suffix) risk truncation in search results',
+    'titles over 60 chars are cut off in search results, and two alike compete with each other',
   );
 });
 

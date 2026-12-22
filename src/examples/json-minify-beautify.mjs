@@ -14,18 +14,15 @@ export const slug = 'json-minify-beautify';
 
 export const ariaLabel = 'Example of a JSON object minified to remove all whitespace';
 
-export const note = 'A small nested object, minified to remove every character that isn’t part of the data.';
+export const note = 'The same data with every space and line break it can do without taken out.';
 
 // A fixture with a nested object and an array, both handled the same by
 // minify/beautify. FIXTURE_TEXT is derived from the fixture VALUE through
 // this tool's own beautifyJson (2-space, the tool's own default) rather
-// than hand-typed, so the "Input" panel can never drift out of the exact
-// format JSON.stringify's indent actually produces (e.g. each array item
-// on its own line) -- the same "run the real code" principle
+// than hand-typed, so the "Input" panel is always laid out the way the tool
+// lays it out -- the same "run the real code" principle
 // src/examples/index.mjs's header explains.
-const FIXTURE_VALUE = { user: { name: 'Ada', roles: ['admin', 'editor'] } };
-
-export const FIXTURE_TEXT = beautifyJson(FIXTURE_VALUE);
+export const FIXTURE_TEXT = beautifyJson('{"user":{"name":"Ada","roles":["admin","editor"]}}');
 
 /**
  * @returns {string} the real minified result of running the fixture
@@ -34,7 +31,7 @@ export const FIXTURE_TEXT = beautifyJson(FIXTURE_VALUE);
  *   result the page renders.
  */
 export function minifyFixture() {
-  return minifyJson(FIXTURE_VALUE);
+  return minifyJson(FIXTURE_TEXT);
 }
 
 /**

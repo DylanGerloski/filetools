@@ -31,16 +31,9 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
   return pdfjs;
 });
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { PDF_OPTIONS, whyNotOpened } from './pdfOptions.js';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding -- the single most commonly missed detail in CSV exporters. */
 function csvBlob(csvText) {
@@ -214,14 +207,10 @@ export async function run(ctx) {
   const bytes = await file.arrayBuffer();
   let pdfJsDoc;
   try {
-    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+    pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
-    if (err && String(err.name).toLowerCase().includes('password')) {
-      setStatus(`"${file.name}" is password-protected. Remove the password and try again.`, 'error');
-    } else {
-      setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
-    }
+    setStatus(whyNotOpened(err, file), 'error');
     return;
   }
 
@@ -247,12 +236,12 @@ export async function run(ctx) {
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
     msg.textContent = anyScan
-      ? 'This statement looks like a scanned image - there is no text to extract. This tool does not do OCR, and cannot read a statement that has no real text layer.'
+      ? 'This statement looks like a scanned image. There is no text in it to extract, and this tool cannot read text out of a picture.'
       : 'No transaction table was found in this PDF. This tool looks for at least three rows of consistently aligned columns (the shape a statement’s transaction table normally has), so a document without that layout won’t produce a table here.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - no transaction table found.', 'error');
+    setStatus('No transaction table found.', 'error');
     return;
   }
 
@@ -327,13 +316,7 @@ export async function run(ctx) {
     resultEl.appendChild(note);
   }
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. Your statement was never sent anywhere. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
   setState('done');

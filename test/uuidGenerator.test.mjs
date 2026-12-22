@@ -162,3 +162,8 @@ test('NAMESPACES exposes the four standard RFC 4122 predefined namespace UUIDs',
   assert.equal(NAMESPACES.oid, '6ba7b812-9dad-11d1-80b4-00c04fd430c8');
   assert.equal(NAMESPACES.x500, '6ba7b814-9dad-11d1-80b4-00c04fd430c8');
 });
+
+test('a batch of v7 is in order', async () => {
+  const { uuids } = await generateBatch({ version: 'v7', count: 500 });
+  assert.deepEqual(uuids, [...uuids].sort());
+});

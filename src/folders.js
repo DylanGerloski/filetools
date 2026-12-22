@@ -35,10 +35,10 @@ const { TOOLS } = require('./tools/index.js');
  * `category`.
  */
 const FOLDERS = [
-  { key: 'pdf', slug: 'pdf', label: 'PDF', familyKey: 'pdf', description: 'Merge, split, rotate, and extract data from PDF files.' },
-  { key: 'spreadsheets', slug: 'spreadsheets', label: 'CSV & Spreadsheets', familyKey: 'csv', description: 'Merge, compare, transpose, and convert CSV and spreadsheet files.' },
-  { key: 'data-formats', slug: 'data-formats', label: 'JSON & Data Formats', familyKey: 'json', description: 'Convert and clean up JSON, XML, and YAML.' },
-  { key: 'text', slug: 'text', label: 'Text', familyKey: 'text', description: 'Sort, dedupe, and analyze plain text.' },
+  { key: 'pdf', nav: ['PDF'], slug: 'pdf', label: 'PDF', familyKey: 'pdf', description: 'Merge, split, rotate, and extract data from PDF files.' },
+  { key: 'spreadsheets', nav: ['CSV', ' & Excel'], slug: 'spreadsheets', label: 'CSV & Spreadsheets', familyKey: 'csv', description: 'Merge, compare, transpose, and convert CSV and spreadsheet files.' },
+  { key: 'data-formats', nav: ['JSON', ' & data'], slug: 'data-formats', label: 'JSON & Data Formats', familyKey: 'json', description: 'Convert and clean up JSON, XML, and YAML.' },
+  { key: 'text', nav: ['Text'], slug: 'text', label: 'Text', familyKey: 'text', description: 'Sort, dedupe, and analyze plain text.' },
   // familyKey 'dev' started as this folder's own color axis only
   // (src/tokens.js's --family-dev-1/6/8) with every tool inside it still
   // carrying its OWN pre-existing `family` (mostly 'text'). Craft-audit
@@ -46,14 +46,14 @@ const FOLDERS = [
   // in this folder `family: 'dev'` too (see regex-tester.js's own comment
   // on that field), so this folder's color axis and its tools' own icon
   // family now agree.
-  { key: 'developer', slug: 'developer', label: 'Developer', familyKey: 'dev', description: 'Encoding, hashing, and other developer-utility conversions.' },
+  { key: 'developer', nav: ['Dev', 'eloper'], slug: 'developer', label: 'Developer', familyKey: 'dev', description: 'Encoding, hashing, and other developer-utility conversions.' },
   // Added for the 2026-08-29 Image Resize/Compress tool -- this repo's
   // first image-*manipulation* tool (distinct from the image-*conversion*
   // tools folded into 'developer', e.g. heic-to-jpg-png), with room for
   // future siblings (crop/rotate/watermark). See
   // src/tools/image-resize-compress.js's own comment on its `family`
   // field for the taxonomy decision this closes.
-  { key: 'image', slug: 'image', label: 'Image', familyKey: 'image', description: 'Resize and compress images, right in your browser.' },
+  { key: 'image', nav: ['Images'], slug: 'image', label: 'Image', familyKey: 'image', description: 'Resize and compress images, right in your browser.' },
 ];
 
 const DEFAULT_FOLDER = 'developer';
@@ -84,11 +84,11 @@ function folderOf(slug) {
 
 /**
  * @param {string} key a FOLDERS[].key.
- * @returns {object[]} every tool assigned to that folder, in TOOLS'
- *   (alphabetical-by-filename) order.
+ * @returns {object[]} every tool in that folder, the most reached-for first
+ *   (each tool's own `rank`).
  */
 function toolsInFolder(key) {
-  return TOOLS.filter((t) => folderOf(t.slug) === key);
+  return TOOLS.filter((t) => folderOf(t.slug) === key).sort((a, b) => (a.rank || 99) - (b.rank || 99));
 }
 
 module.exports = {

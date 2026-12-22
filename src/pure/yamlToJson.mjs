@@ -16,6 +16,8 @@
  * states in plain language.
  */
 
+import { bareExact, losesDigits, markExact } from './exactJson.mjs';
+
 /**
  * @param {*[]} docs the array js-yaml's loadAll() returns -- one entry per
  *   `---`-separated YAML document, already truthy-checked as non-empty by
@@ -27,12 +29,35 @@
  */
 export function combineDocuments(docs) {
   if (!Array.isArray(docs) || docs.length === 0) {
-    return { ok: false, error: 'That YAML is empty - there’s nothing to convert.' };
+    return { ok: false, error: 'That YAML is empty. There’s nothing to convert.' };
   }
   if (docs.length === 1) {
     return { ok: true, value: docs[0], multiDoc: false };
   }
   return { ok: true, value: docs, multiDoc: true };
+}
+
+/**
+ * How this site reads YAML. js-yaml's own settings turn 2026-01-05 into a date
+ * with a time nobody wrote, and round every number longer than 16 digits. Here
+ * a date stays the text it was, and a long number keeps its digits.
+ *
+ * @param {object} yaml the js-yaml module.
+ * @returns {object} a schema for its load() and loadAll().
+ */
+export function exactSchema({ FAILSAFE_SCHEMA, Type, types }) {
+  const exact = (type) => new Type(type.tag, {
+    kind: 'scalar',
+    resolve: type.resolve,
+    construct: (text) => {
+      const plain = text.replace(/_/g, '').replace(/^\+/, '').replace(/^(-?)\./, '$10.').replace(/\.(?=$|[eE])/, '');
+      return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(plain) && losesDigits(plain) ? markExact(plain) : type.construct(text);
+    },
+  });
+  return FAILSAFE_SCHEMA.extend({
+    implicit: [types.null, types.bool, exact(types.int), exact(types.float), types.merge],
+    explicit: [types.binary, types.omap, types.pairs, types.set, types.timestamp],
+  });
 }
 
 /**
@@ -45,10 +70,7 @@ export function combineDocuments(docs) {
  * "NaN"/"Infinity"/"-Infinity" as a visible string cell rather than
  * silently becoming indistinguishable from a real `null`.
  *
- * A `Date` (from a YAML `!!timestamp`) is left as-is here -- `JSON.
- * stringify` already calls its native `.toJSON()` (an ISO 8601 string) on
- * its own, no special-casing needed, matching ../pure/xlsxExtract.mjs's
- * same ISO-string choice for a spreadsheet date cell.
+ * A `Date`, which only an explicit `!!timestamp` tag gives, becomes ISO text.
  *
  * @param {*} value
  * @returns {*} a value safe to pass to `JSON.stringify` with no silent
@@ -61,10 +83,11 @@ export function jsonSafeValue(value) {
     if (value === -Infinity) return '-Infinity';
     return value;
   }
+  if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) return value.map(jsonSafeValue);
-  if (value && typeof value === 'object' && !(value instanceof Date)) {
+  if (value && typeof value === 'object') {
     const out = {};
-    for (const [key, v] of Object.entries(value)) out[key] = jsonSafeValue(v);
+    for (const [key, v] of Object.entries(value)) out[bareExact(key)] = jsonSafeValue(v);
     return out;
   }
   return value;
@@ -87,5 +110,5 @@ export function formatYamlError(err) {
   const raw = err && typeof err.message === 'string' ? err.message : '';
   const reason = raw.split('\n')[0].trim();
   const detail = reason || 'the syntax couldn’t be parsed';
-  return `That isn’t valid YAML - ${detail}. Check the indentation and syntax there and try again.`;
+  return `That isn’t valid YAML: ${detail}. Check the indentation and syntax there and try again.`;
 }

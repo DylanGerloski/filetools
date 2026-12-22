@@ -4,12 +4,6 @@
  * directly unit-testable in Node (test/csvDiff.test.mjs) and loaded
  * client-side the same way every other src/pure/*.mjs module is.
  *
- * WHY A FULL RFC 4180 PARSER: reuses the same character-by-character state
- * machine as ../pure/csvMerge.mjs (duplicated here rather than imported --
- * no pure module in this directory imports another, existing convention),
- * so a quoted field with an embedded comma or newline is read as one field,
- * not split apart.
- *
  * THE CORE PROBLEM THIS FILE SOLVES, STATED EXPLICITLY: comparing two CSVs
  * row-by-row-by-INDEX (row 0 vs row 0, row 1 vs row 1, ...) breaks
  * completely the moment a single row is inserted or deleted anywhere but
@@ -42,90 +36,15 @@
  * changed cell values" (not just whole-row add/remove) show up under
  * position mode too, not only key mode.
  *
- * PERFORMANCE: the LCS table is O(rows_A * rows_B) time and space. For very
- * large files this would freeze the tab, so position mode refuses (with an
- * honest message, not a silent hang) above MAX_POSITION_DIFF_CELLS -- at
- * that point, picking a key column (which is O(rows_A + rows_B)) has no
- * such limit.
+ * PERFORMANCE: two very long files with thousands of differences cannot be
+ * lined up by position in reasonable time (see ./sequenceDiff.mjs), and are
+ * refused. Matching by a key column has no such limit.
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. See ../pure/csvMerge.mjs's parseCsv for
- *   full behavior notes (identical implementation).
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
+import { diffSequences } from './sequenceDiff.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * @param {string[]} row
@@ -135,17 +54,6 @@ export function parseCsv(text) {
 function isBlankRow(row) {
   return row.every((cell) => String(cell).trim() === '');
 }
-
-/**
- * The DP table for position-mode LCS is (rows_A+1) * (rows_B+1) Int32
- * entries. 9,000,000 caps that around 36MB (Int32Array), comfortably large
- * enough for real-world CSVs (e.g. two ~3000-row files) while staying well
- * short of freezing a tab on a pathological input. Key-column mode has no
- * equivalent limit -- it's linear, not quadratic -- so this is disclosed on
- * the tool page as "use a key column for very large files" rather than a
- * hard wall.
- */
-export const MAX_POSITION_DIFF_CELLS = 9_000_000;
 
 /**
  * A "replace" pair (one deleted row immediately next to one inserted row in
@@ -188,13 +96,13 @@ function rowToken(row, opts) {
 /**
  * @param {string[]} rows every body value in one column.
  * @returns {boolean} true if no two rows share the same value in that
- *   column (comparing raw values, not normalized -- a key column should
- *   distinguish rows exactly, not modulo whitespace/case).
+ *   column, compared the way the rows will be: with capitals ignored, "a" and
+ *   "A" are the same key.
  */
-export function columnIsUnique(rows, col) {
+export function columnIsUnique(rows, col, opts = { caseSensitive: true }) {
   const seen = new Set();
   for (const row of rows) {
-    const v = col < row.length ? row[col] : '';
+    const v = normalizeCell(col < row.length ? row[col] : '', opts);
     if (seen.has(v)) return false;
     seen.add(v);
   }
@@ -211,10 +119,10 @@ export function columnIsUnique(rows, col) {
  *   that's not a meaningful signal, so auto-detection stays off and falls
  *   through to position mode instead.
  */
-export function findUniqueKeyColumn(bodyA, bodyB, maxCols) {
+export function findUniqueKeyColumn(bodyA, bodyB, maxCols, opts) {
   if (bodyA.length < 2 || bodyB.length < 2) return null;
   for (let c = 0; c < maxCols; c += 1) {
-    if (columnIsUnique(bodyA, c) && columnIsUnique(bodyB, c)) return c;
+    if (columnIsUnique(bodyA, c, opts) && columnIsUnique(bodyB, c, opts)) return c;
   }
   return null;
 }
@@ -337,55 +245,13 @@ function pairReplaceBlocks(ops, bodyA, bodyB, opts) {
  * over each row's full content, then the replace-pairing pass above.
  *
  * @returns {{overLimit: boolean, rows: Array}} overLimit true means
- *   rows_A * rows_B exceeded MAX_POSITION_DIFF_CELLS and no diff was
+ *   the two are too long and too different, and no diff was
  *   computed -- the caller should show a message pointing at key-column
  *   mode or smaller files, not silently return an empty/wrong result.
  */
 export function diffByPosition(bodyA, bodyB, opts) {
-  const n = bodyA.length;
-  const m = bodyB.length;
-  if (n * m > MAX_POSITION_DIFF_CELLS) {
-    return { overLimit: true, rows: [] };
-  }
-
-  const tokensA = bodyA.map((r) => rowToken(r, opts));
-  const tokensB = bodyB.map((r) => rowToken(r, opts));
-
-  const width = m + 1;
-  const dp = new Int32Array((n + 1) * width);
-  const idx = (i, j) => i * width + j;
-  for (let i = n - 1; i >= 0; i -= 1) {
-    for (let j = m - 1; j >= 0; j -= 1) {
-      dp[idx(i, j)] = tokensA[i] === tokensB[j]
-        ? dp[idx(i + 1, j + 1)] + 1
-        : Math.max(dp[idx(i + 1, j)], dp[idx(i, j + 1)]);
-    }
-  }
-
-  const ops = [];
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (tokensA[i] === tokensB[j]) {
-      ops.push({ type: 'equal', ai: i, bj: j });
-      i += 1;
-      j += 1;
-    } else if (dp[idx(i + 1, j)] >= dp[idx(i, j + 1)]) {
-      ops.push({ type: 'delete', ai: i });
-      i += 1;
-    } else {
-      ops.push({ type: 'insert', bj: j });
-      j += 1;
-    }
-  }
-  while (i < n) {
-    ops.push({ type: 'delete', ai: i });
-    i += 1;
-  }
-  while (j < m) {
-    ops.push({ type: 'insert', bj: j });
-    j += 1;
-  }
+  const ops = diffSequences(bodyA.map((r) => rowToken(r, opts)), bodyB.map((r) => rowToken(r, opts)));
+  if (!ops) return { overLimit: true, rows: [] };
 
   const paired = pairReplaceBlocks(ops, bodyA, bodyB, opts);
 
@@ -406,6 +272,18 @@ export function diffByPosition(bodyA, bodyB, opts) {
   });
 
   return { overLimit: false, rows };
+}
+
+/**
+ * The same columns in another order are not a change. The second file's cells
+ * are put in the first one's order when both have the same names, each once.
+ */
+function inColumnOrder(header, rows) {
+  if (!header || !rows.length || rows[0].length !== header.length) return rows;
+  const names = rows[0].map((h) => h.trim());
+  const from = header.map((h) => names.indexOf(h.trim()));
+  if (from.includes(-1) || new Set(from).size !== header.length || from.every((f, i) => f === i)) return rows;
+  return rows.map((r) => [...from.map((f) => r[f] ?? ''), ...r.slice(header.length)]);
 }
 
 /**
@@ -454,7 +332,8 @@ export function diffCsvFiles(textA, textB, opts = {}) {
   const cellOpts = { ignoreWhitespace, caseSensitive };
 
   const allRowsA = parseCsv(textA).filter((r) => !isBlankRow(r));
-  const allRowsB = parseCsv(textB).filter((r) => !isBlankRow(r));
+  const readB = parseCsv(textB).filter((r) => !isBlankRow(r));
+  const allRowsB = hasHeader ? inColumnOrder(allRowsA[0], readB) : readB;
 
   const headerA = hasHeader && allRowsA.length ? allRowsA[0] : null;
   const headerB = hasHeader && allRowsB.length ? allRowsB[0] : null;
@@ -475,14 +354,14 @@ export function diffCsvFiles(textA, textB, opts = {}) {
     headerDiff = { a: headerA, b: headerB, changed: cd.changed, changedCells: cd.changedCells };
   }
 
-  const autoKeyColumn = findUniqueKeyColumn(bodyA, bodyB, maxCols);
+  const autoKeyColumn = findUniqueKeyColumn(bodyA, bodyB, maxCols, cellOpts);
   let resolvedKeyColumn = null;
   let keyColumnNote = null;
   if (keyColumn === undefined) {
     resolvedKeyColumn = autoKeyColumn;
   } else if (keyColumn === null) {
     resolvedKeyColumn = null;
-  } else if (columnIsUnique(bodyA, keyColumn) && columnIsUnique(bodyB, keyColumn)) {
+  } else if (columnIsUnique(bodyA, keyColumn, cellOpts) && columnIsUnique(bodyB, keyColumn, cellOpts)) {
     resolvedKeyColumn = keyColumn;
   } else {
     resolvedKeyColumn = null;

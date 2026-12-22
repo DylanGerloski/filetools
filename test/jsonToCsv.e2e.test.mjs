@@ -135,14 +135,13 @@ test('json-to-csv: pasting invalid JSON shows a friendly error instead of a raw 
   await page.close();
 });
 
-test('json-to-csv: pasting a JSON object (not array) is rejected with a specific message', async () => {
+test('json-to-csv: a single JSON object becomes one row', async () => {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}data/json-to-csv/`, { waitUntil: 'networkidle' });
-  await page.fill('#paste-textarea', '{"name":"Coffee"}');
+  await page.fill('#paste-textarea', '{"name":"Coffee","price":4.5}');
   await page.locator('#paste-convert').click();
-  await page.waitForSelector('.alert-warn');
-  const msg = await page.locator('.alert-warn').textContent();
-  assert.match(msg, /array/i);
+  await page.waitForSelector('.result .extracted-table');
+  assert.deepEqual(await page.locator('.result .extracted-table th, .result .extracted-table td').allTextContents(), ['name', 'price', 'Coffee', '4.5']);
   await page.close();
 });
 

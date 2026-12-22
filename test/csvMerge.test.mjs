@@ -136,12 +136,13 @@ test('mergeCsvFiles: header names are trimmed before matching', () => {
   assert.deepEqual(result.headers, ['Name', 'Amount']);
 });
 
-test('mergeCsvFiles: a body row wider than its file\'s header drops the extra fields', () => {
+test('mergeCsvFiles: a value past the last header gets a column of its own', () => {
   const files = [
     { name: 'a.csv', text: 'Name,Amount\nRent,1200,extra\n' },
   ];
   const result = mergeCsvFiles(files);
-  assert.deepEqual(result.rows, [['Rent', '1200']]);
+  assert.deepEqual(result.headers, ['Name', 'Amount', '(blank)']);
+  assert.deepEqual(result.rows, [['Rent', '1200', 'extra']]);
 });
 
 test('mergeCsvFiles: blank lines in the body are skipped, not carried into the output', () => {
@@ -207,4 +208,19 @@ test('mergeCsvFiles: no files produces an empty, well-formed result', () => {
   assert.deepEqual(result.headers, []);
   assert.deepEqual(result.rows, []);
   assert.equal(result.totalRows, 0);
+});
+
+test('mergeCsvFiles: two columns with the same name in one file both survive', () => {
+  const result = mergeCsvFiles([
+    { name: 'a.csv', text: 'Name,Phone,Phone\nAda,1,2\n' },
+    { name: 'b.csv', text: 'Phone,Name\n3,Bo\n' },
+  ]);
+  assert.deepEqual(result.headers, ['Name', 'Phone', 'Phone']);
+  assert.deepEqual(result.rows, [['Ada', '1', '2'], ['Bo', '3', '']]);
+  assert.deepEqual(result.perFile.map((f) => f.missingColumns), [[], ['Phone']]);
+});
+
+test('mergeCsvFiles: columns without a name stay apart, and empty cells at a row\'s end add none', () => {
+  const result = mergeCsvFiles([{ name: 'a.csv', text: 'id,,\n1,x,y\n2,z,w,,\n' }]);
+  assert.deepEqual(result.rows, [['1', 'x', 'y'], ['2', 'z', 'w']]);
 });

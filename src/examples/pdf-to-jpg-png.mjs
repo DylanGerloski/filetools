@@ -14,7 +14,7 @@ export const slug = 'pdf-to-jpg-png';
 
 export const ariaLabel = 'One PDF becoming a separate JPG or PNG image per page';
 
-export const note = 'Every page renders as its own image, zipped together in one download.';
+export const note = 'Every page becomes a picture of its own.';
 
 export function render() {
   const inner = `

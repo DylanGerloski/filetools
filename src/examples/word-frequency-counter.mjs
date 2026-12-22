@@ -21,7 +21,7 @@ export const slug = 'word-frequency-counter';
 
 export const ariaLabel = 'Example word frequency table for a short sample sentence';
 
-export const note = 'Counted with default options (case-insensitive, no filters). Your own text is read on your device and never uploaded.';
+export const note = 'Capital letters are ignored here, so “The” and “the” count as one word.';
 
 const SAMPLE_TEXT = 'The quick brown fox jumps over the lazy dog. The dog barks, but the fox is already gone.';
 

@@ -20,16 +20,9 @@
 const PREVIEW_LIMIT = 500;
 const MAX_MIN_LENGTH = 30;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens the downloaded CSV in the right
  *  encoding -- same convention every other CSV-producing tool on this
@@ -181,7 +174,7 @@ function renderResult(resultEl, rawText, optionState, computeWordFrequency, freq
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'Nothing matched your filters - lower the minimum word length, or turn off "exclude common words".';
+    msg.textContent = 'Nothing matched your filters. Lower the minimum word length, or turn off "exclude common words".';
     block.appendChild(msg);
   }
 
@@ -198,13 +191,7 @@ function renderResult(resultEl, rawText, optionState, computeWordFrequency, freq
   btnRow.appendChild(downloadBtn);
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine, with no server and no hosting cost on my end. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -223,18 +210,18 @@ export async function run(ctx) {
     import('../pure/wordFrequency.mjs'),
   ]);
 
-  const text = await file.text();
+  const text = await readText(file);
 
   if (!text.trim()) {
     resultEl.innerHTML = '';
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That’s empty - paste or drop some text first.';
+    msg.textContent = 'That’s empty. Paste or drop some text first.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('That’s empty - paste or drop some text first.', 'error');
+    setStatus('That’s empty. Paste or drop some text first.', 'error');
     return;
   }
 
@@ -251,7 +238,7 @@ export async function run(ctx) {
   setStatus(
     outcome.totalWords
       ? `Counted ${outcome.totalWords} word${outcome.totalWords === 1 ? '' : 's'}, ${outcome.uniqueWords} unique. Review below, then download.`
-      : 'Finished reading - no words found.',
+      : 'No words found.',
     outcome.totalWords ? 'success' : 'error'
   );
 }

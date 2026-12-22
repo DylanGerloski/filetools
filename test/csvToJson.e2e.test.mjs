@@ -185,7 +185,7 @@ test('csv-to-json: the output has a working copy-to-clipboard button alongside t
   await page.locator('#paste-convert').click();
   await page.waitForSelector('.table-block .json-preview');
 
-  await page.locator('button:has-text("Copy")').click();
+  await page.locator('.result button:has-text("Copy")').click();
   await page.waitForFunction(() => {
     const btn = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Copied');
     return !!btn;

@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-23',
   navLabel: 'Hash Generator',
-  h1: 'Generate File and Text Hashes',
-  title: 'MD5, SHA-1, SHA-256, SHA-512 Hash Generator | filetools',
-  metaDescription: 'Paste text or drop one or more files and get MD5, SHA-1, SHA-256, SHA-384, and SHA-512 hashes instantly, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste text, or drop one or more files, and get MD5, SHA-1, SHA-256, SHA-384, and SHA-512 hashes for each one.',
+  h1: 'Hash Generator for Files and Text',
+  title: 'SHA-256, MD5, SHA-1, SHA-512 Hash Generator for Files',
+  metaDescription: 'Get the MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hash of any file or text. Check a download against its published hash without sending it anywhere.',
+  deck: 'Paste text, or drop one or more files, and get the MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hash of each one.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'SHA-256, MD5 and more, for files or text',
+  rank: 3,
   clientEntry: 'hashGenerator',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -35,31 +38,35 @@ module.exports = {
     buttonLabel: 'Hash pasted text',
   },
   howSteps: [
-    'Drop or choose one or more files of any type, or paste text directly into the text box.',
-    'MD5, SHA-1, SHA-256, SHA-384, and SHA-512 all compute immediately for each file (or the pasted text) - one block per input, with every algorithm listed inside it.',
-    'Copy whichever hash you need. Dropping several files at once hashes all of them, each in its own block, so you never have to repeat the process one file at a time.',
+    'Paste text, or drop one or more files of any kind.',
+    'All five hashes appear for each one.',
+    'Copy the one you need.',
   ],
   faqs: [
     {
-      q: 'Is my file or text sent anywhere?',
-      answerHtml: 'No. Pasted text and every dropped file are hashed entirely on your device, and nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'How do I check a download against its SHA-256?',
+      answerHtml: 'Drop the file here, copy the SHA-256, and compare it with the one on the site you got it from. If they match, the file arrived whole and nobody changed it on the way. If even one byte is different, the whole hash is.',
     },
     {
-      q: 'Which algorithms does this support, and which doesn’t it?',
-      answerHtml: 'MD5, SHA-1, SHA-256, SHA-384, and SHA-512. SHA-3 is deliberately not included in this build - its underlying construction is meaningfully more complex to implement correctly than the other five, and getting a hash function wrong is worse than not offering it. If SHA-3 support would help you, that’s useful to know - the tool may add it in a future update.',
+      q: 'Which one should I use?',
+      answerHtml: 'SHA-256, unless something asks for another. MD5 and SHA-1 are fine for spotting a damaged file, but people can make two different files with the same hash, so don’t trust them against tampering.',
     },
     {
-      q: 'Is MD5 safe to use?',
-      answerHtml: 'MD5 is cryptographically broken - it should never be used to protect a password or verify something security-sensitive, since collisions (two different inputs producing the same hash) are well known and practical to construct. It’s included here because it’s still widely used for non-security purposes: verifying a download wasn’t corrupted, checking two files are identical, or matching against an MD5 checksum a tool or vendor already published. For anything security-sensitive, use SHA-256 or SHA-512 instead.',
+      q: 'Can I turn a hash back into the text?',
+      answerHtml: 'No. A hash only goes one way. Sites that claim to reverse one look it up in a long list of common words and passwords.',
     },
     {
-      q: 'Can I hash more than one file at once?',
-      answerHtml: 'Yes. Drop or choose multiple files together and each one gets its own labeled block with all five hashes, computed in the same pass - no need to upload one file, copy its hashes, then repeat for the next.',
+      q: 'Why is my hash different from the one my terminal gives?',
+      answerHtml: 'Usually it’s a line break. <code>echo hello | sha256sum</code> hashes “hello” and the line break after it. Use <code>printf hello</code> and the two will match.',
     },
     {
-      q: 'Will this match the hash a command-line tool like md5sum or sha256sum produces?',
-      answerHtml: 'Yes, for the exact same file content - a cryptographic hash is a pure function of the bytes, so this tool and a command-line tool hashing the identical file always agree. Pasting text is different: this tool hashes exactly the characters you pasted (UTF-8 encoded), so make sure you’re comparing against a hash computed from the same exact text, including any trailing newline or whitespace.',
+      q: 'Should I store passwords as SHA-256?',
+      answerHtml: 'No. It’s built to be fast, so guessing is fast too. Use bcrypt, scrypt or Argon2, which are slow on purpose.',
+    },
+    {
+      q: 'Is my file uploaded?',
+      answerHtml: 'No. It’s read and hashed on your computer, so even a 200 MB file starts right away.',
     },
   ],
-  relatedSlugs: ['uuid-generator', 'base64-encode-decode', 'url-encode-decode'],
+  relatedSlugs: ['file-type-identifier', 'uuid-generator', 'base64-encode-decode', 'url-encode-decode'],
 };

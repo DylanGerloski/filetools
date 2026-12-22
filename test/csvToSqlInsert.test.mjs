@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseCsv, detectColumnType, escapeStringLiteral, formatValue,
+  parseCsv, detectColumnType, formatValue,
   sanitizeIdentifier, generateInsertStatements, DIALECTS,
 } from '../src/pure/csvToSqlInsert.mjs';
 
@@ -62,14 +62,14 @@ test('detectColumnType: a leading-zero decimal like "0.5" is still "number"', ()
   assert.equal(detectColumnType(['0.5', '1.25']), 'number');
 });
 
-// -- escapeStringLiteral / formatValue -------------------------------------------------------------
+// -- text and formatValue -------------------------------------------------------------
 
-test('escapeStringLiteral: doubles a single embedded quote', () => {
-  assert.equal(escapeStringLiteral("O'Brien"), "'O''Brien'");
+test('text: doubles a single embedded quote', () => {
+  assert.equal(DIALECTS.postgres.text("O'Brien"), "'O''Brien'");
 });
 
-test('escapeStringLiteral: a value with no quote is just wrapped', () => {
-  assert.equal(escapeStringLiteral('hello'), "'hello'");
+test('text: a value with no quote is just wrapped', () => {
+  assert.equal(DIALECTS.postgres.text('hello'), "'hello'");
 });
 
 test('formatValue: an empty cell is NULL regardless of column type', () => {
@@ -186,4 +186,38 @@ test('generateInsertStatements: defaults to the mysql dialect and "my_table" whe
 
 test('DIALECTS: has exactly the four named dialects', () => {
   assert.deepEqual(Object.keys(DIALECTS).sort(), ['mysql', 'oracle', 'postgres', 'sqlserver']);
+});
+
+// -- what each database needs --------------------------------------------------
+
+test('MySQL gets its backslashes doubled, the others keep them', () => {
+  const rows = [['path'], ['C:\\new\\'], ["it's"]];
+  assert.match(generateInsertStatements(rows, { dialect: 'mysql' }).sql, /\('C:\\\\new\\\\'\),\n {2}\('it''s'\);/);
+  for (const dialect of ['postgres', 'sqlserver', 'oracle']) assert.match(generateInsertStatements(rows, { dialect }).sql, /\('C:\\new\\'\)/);
+});
+
+test('SQL Server gets N before text it would otherwise turn into question marks', () => {
+  assert.match(generateInsertStatements([['a', 'b'], ['東京', 'Tokyo']], { dialect: 'sqlserver' }).sql, /\(N'東京', 'Tokyo'\)/);
+});
+
+test('SQL Server gets at most 1,000 rows in one INSERT, Oracle gets one', () => {
+  const rows = [['n'], ...Array.from({ length: 2001 }, (_, i) => [String(i + 1)])];
+  const inserts = (dialect) => generateInsertStatements(rows, { dialect }).sql.match(/INSERT INTO/g).length;
+  assert.deepEqual(['mysql', 'postgres', 'sqlserver', 'oracle'].map(inserts), [1, 1, 3, 2001]);
+  assert.match(generateInsertStatements(rows, { dialect: 'sqlserver' }).sql, /\(1000\);\n\nINSERT INTO \[my_table\] \(\[n\]\) VALUES\n {2}\(1001\),/);
+});
+
+test('column names stay different and keep letters of any alphabet', () => {
+  assert.match(generateInsertStatements([['First Name', 'first-name', 'Größe'], ['a', 'b', 'c']], { dialect: 'postgres' }).sql, /\("First_Name", "first_name_2", "Größe"\)/);
+});
+
+test('generateInsertStatements: a value past the last header is written, not lost', () => {
+  const { sql } = generateInsertStatements([['a', 'b'], ['1', '2', 'x'], ['3', '4', '']], { tableName: 't', dialect: 'postgres' });
+  assert.match(sql, /\("a", "b", "column_3"\)/);
+  assert.match(sql, /\(1, 2, 'x'\)/);
+});
+
+test('generateInsertStatements: a schema and a table are two names', () => {
+  const { sql } = generateInsertStatements([['a'], ['1']], { tableName: 'dbo.order lines', dialect: 'postgres' });
+  assert.match(sql, /^INSERT INTO "dbo"\."order_lines"/);
 });

@@ -27,17 +27,10 @@ const qrModulePromise = import('../vendor/qrcode-generator/qrcode.mjs');
 const DEBOUNCE_MS = 200;
 const DISPLAY_TARGET_PX = 280;
 const DOWNLOAD_CELL_SIZE = 10;
+/** The white edge the standard asks for, in squares. Without it a code on a dark page won't scan. */
+const BORDER = 4;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { downloadBlob } from './download.js';
 
 /**
  * @param {string} text the exact content to encode.
@@ -56,6 +49,18 @@ async function buildQr(text, errorCorrectionLevel) {
   qr.addData(text, 'Byte');
   qr.make();
   return qr;
+}
+
+/** Draws the code with its white border. */
+function draw(canvas, qr, cellSize) {
+  const side = (qr.getModuleCount() + 2 * BORDER) * cellSize;
+  canvas.width = side;
+  canvas.height = side;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, side, side);
+  ctx.translate(BORDER * cellSize, BORDER * cellSize);
+  qr.renderTo2dContext(ctx, cellSize);
 }
 
 const toolSection = document.getElementById('tool');
@@ -191,23 +196,20 @@ if (toolSection) {
       qr = await buildQr(content, ecSelect.value);
     } catch (err) {
       if (requestId !== requestSeq) return;
-      statusEl.textContent = 'That’s too much data for a QR code, even at the lowest error-correction level - try shorter text or a lower error-correction setting.';
+      statusEl.textContent = ecSelect.value === 'L'
+        ? 'That’s too much for one QR code. Try shorter text.'
+        : 'That’s too much at this level of error correction. Choose a lower level, or try shorter text.';
       statusEl.dataset.tone = 'error';
       return;
     }
     if (requestId !== requestSeq) return;
 
     const moduleCount = qr.getModuleCount();
-    const cellSize = Math.max(2, Math.floor(DISPLAY_TARGET_PX / moduleCount));
+    const cellSize = Math.max(2, Math.floor(DISPLAY_TARGET_PX / (moduleCount + 2 * BORDER)));
 
     const canvas = document.createElement('canvas');
-    canvas.width = moduleCount * cellSize;
-    canvas.height = moduleCount * cellSize;
     canvas.className = 'qr-preview-canvas';
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    qr.renderTo2dContext(ctx, cellSize);
+    draw(canvas, qr, cellSize);
     outputContainer.appendChild(canvas);
 
     const encodedCaption = document.createElement('p');
@@ -224,12 +226,7 @@ if (toolSection) {
     pngBtn.textContent = 'Download PNG';
     pngBtn.addEventListener('click', () => {
       const downloadCanvas = document.createElement('canvas');
-      downloadCanvas.width = moduleCount * DOWNLOAD_CELL_SIZE;
-      downloadCanvas.height = moduleCount * DOWNLOAD_CELL_SIZE;
-      const downloadCtx = downloadCanvas.getContext('2d');
-      downloadCtx.fillStyle = '#ffffff';
-      downloadCtx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
-      qr.renderTo2dContext(downloadCtx, DOWNLOAD_CELL_SIZE);
+      draw(downloadCanvas, qr, DOWNLOAD_CELL_SIZE);
       downloadCanvas.toBlob((blob) => downloadBlob(blob, 'qrcode.png'), 'image/png');
     });
     btnRow.appendChild(pngBtn);

@@ -17,7 +17,7 @@ export const slug = 'csv-to-xlsx';
 
 export const ariaLabel = 'Example conversion of a small CSV table into an Excel-ready grid, with the price column detected as numeric';
 
-export const note = 'A 3-row CSV becomes a 3-row grid. The price column is detected as numeric and will be a real Excel number, right-aligned here to match.';
+export const note = 'The price column holds only numbers, so it becomes a real number column in Excel, one you can add up.';
 
 // 4 lines -- comfortably inside the 6-8 line hard cap.
 export const FIXTURE_TEXT = `sku,name,price

@@ -20,7 +20,7 @@ export const slug = 'html-entity-encode-decode';
 
 export const ariaLabel = 'Example encoding of text containing HTML-significant characters into HTML entities';
 
-export const note = 'Only the five HTML-significant characters are escaped by default; café’s accented letter is left as-is unless you turn on "encode all non-ASCII characters".';
+export const note = 'Only the characters that mean something in HTML are replaced. The é in café is left alone unless you ask for it.';
 
 // One line, inside the site's short-fixture convention (compare
 // yaml-to-json.mjs's 5-line cap for a multi-line fixture).

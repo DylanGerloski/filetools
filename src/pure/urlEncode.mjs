@@ -79,5 +79,5 @@ export function decodeUrlText(text, opts = {}) {
  * @returns {string} a one-line, plain-English message.
  */
 export function formatDecodeError(_err) {
-  return 'That isn’t valid percent-encoding - a % isn’t followed by two hex digits, or it splits a multi-byte character in a way that doesn’t decode. Check the text and try again.';
+  return 'That isn’t valid percent-encoding. A % isn’t followed by two hex digits, or it splits a multi-byte character in a way that doesn’t decode. Check the text and try again.';
 }

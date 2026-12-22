@@ -29,16 +29,8 @@
 
 const MAX_PREVIEW_CHARS = 200000;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { downloadBlob } from './download.js';
 
 /**
  * Renders the mode/URL-safe toggles, the result (text box, binary
@@ -101,7 +93,7 @@ function renderResult(resultEl, rawBytes, optionState, pureModule) {
       const msg = document.createElement('div');
       msg.className = 'alert alert-warn';
       msg.setAttribute('role', 'alert');
-      msg.textContent = 'There’s nothing to encode - that file or pasted text is empty.';
+      msg.textContent = 'There’s nothing to encode. That file or pasted text is empty.';
       block.appendChild(msg);
     } else {
       resultText = bytesToBase64(rawBytes, { urlSafe: optionState.urlSafe });
@@ -119,7 +111,7 @@ function renderResult(resultEl, rawBytes, optionState, pureModule) {
       const msg = document.createElement('div');
       msg.className = 'alert alert-warn';
       msg.setAttribute('role', 'alert');
-      msg.textContent = `That Base64 decodes to ${outcome.bytes.length.toLocaleString()} bytes of binary data, not text (likely a .${ext} file) - use the download button below to save it.`;
+      msg.textContent = `That Base64 decodes to ${outcome.bytes.length.toLocaleString()} bytes of binary data, not text (likely a .${ext} file). Use the download button below to save it.`;
       block.appendChild(msg);
       binaryDownload = { bytes: outcome.bytes, filename: `decoded.${ext}`, mimeType };
     } else {
@@ -134,7 +126,7 @@ function renderResult(resultEl, rawBytes, optionState, pureModule) {
     textarea.spellcheck = false;
     textarea.rows = 8;
     textarea.value = resultText.length > MAX_PREVIEW_CHARS
-      ? `${resultText.slice(0, MAX_PREVIEW_CHARS)}\n… (${(resultText.length - MAX_PREVIEW_CHARS).toLocaleString()} more characters truncated in this preview - the download and copy both include the full result)`
+      ? `${resultText.slice(0, MAX_PREVIEW_CHARS)}\n… (${(resultText.length - MAX_PREVIEW_CHARS).toLocaleString()} more characters truncated in this preview. The download and copy both include the full result)`
       : resultText;
     block.appendChild(textarea);
 
@@ -160,7 +152,7 @@ function renderResult(resultEl, rawBytes, optionState, pureModule) {
         copyBtn.textContent = 'Copied!';
         setTimeout(() => { copyBtn.textContent = 'Copy to clipboard'; }, 2000);
       } catch {
-        copyBtn.textContent = 'Couldn’t copy - select the text and copy manually';
+        copyBtn.textContent = 'Couldn’t copy. Select the text and copy manually';
         setTimeout(() => { copyBtn.textContent = 'Copy to clipboard'; }, 3000);
       }
     });
@@ -191,13 +183,7 @@ function renderResult(resultEl, rawBytes, optionState, pureModule) {
 
   if (btnRow.children.length) block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -229,7 +215,7 @@ export async function run(ctx) {
 
   setState('done');
   if (rawBytes.length === 0) {
-    setStatus('Finished reading - nothing there to convert.', 'error');
+    setStatus('Nothing there to convert.', 'error');
   } else {
     setStatus(`Read ${rawBytes.length.toLocaleString()} byte${rawBytes.length === 1 ? '' : 's'}. Review below, then copy or download.`, 'success');
   }

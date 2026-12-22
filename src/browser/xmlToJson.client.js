@@ -46,10 +46,9 @@
 //
 // The actual element-to-JSON-value shaping is pure and lives in
 // ../pure/xmlToJson.mjs so it stays unit-testable without a DOM; this
-// file's job is only to (a) read the File's text, (b) call DOMParser and
-// walk its result into the plain-data node shape that module expects (see
-// domElementToPlainNode below), (c) render the read-only JSON preview,
-// and (d) build/download the .json file.
+// file's job is only to (a) read the File's text, (b) hand it to ./xml.js,
+// which runs DOMParser, (c) render the read-only JSON preview, and (d)
+// build/download the .json file.
 //
 // Any text pulled out of the XML (tag names, attribute values, text
 // content) is untrusted visitor content and is only ever written via
@@ -57,43 +56,14 @@
 // whole JSON string), never interpolated into an HTML string -- same rule
 // every other tool here follows.
 
-const PREVIEW_CHAR_LIMIT = 200000;
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+const PREVIEW_CHAR_LIMIT = 200000;
 
 function jsonBlob(jsonText) {
   return new Blob([jsonText], { type: 'application/json;charset=utf-8' });
-}
-
-/**
- * Walks a parsed, still-detached DOMParser Element into the plain-data
- * shape ../pure/xmlToJson.mjs's nodeToJsonValue() expects (its own header
- * comment documents the exact shape) -- nodeType 1 (element) recurses,
- * nodeType 3/4 (text/CDATA) become a text child, nodeType 7/8 (processing
- * instruction/comment) are dropped (see that module's header for why).
- *
- * @param {Element} el
- * @returns {import('../pure/xmlToJson.mjs').PlainXmlNode}
- */
-function domElementToPlainNode(el) {
-  const attrs = Array.from(el.attributes || []).map((a) => [a.name, a.value]);
-  const children = Array.from(el.childNodes)
-    .map((n) => {
-      if (n.nodeType === 1) return { type: 'element', node: domElementToPlainNode(n) };
-      if (n.nodeType === 3 || n.nodeType === 4) return { type: 'text', text: n.nodeValue };
-      return null;
-    })
-    .filter(Boolean);
-  return { tag: el.tagName, attrs, children };
 }
 
 /**
@@ -145,13 +115,7 @@ function renderResult(resultEl, jsonText) {
   btnRow.appendChild(downloadBtn);
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -178,35 +142,22 @@ export async function run(ctx) {
   setState('working');
   setStatus('Reading that file on this device…');
 
-  const { containsDoctype, documentToJsonValue, formatXmlParseError } = await import('../pure/xmlToJson.mjs');
+  const { xmlToValue } = await import('./xml.js');
 
-  const text = await file.text();
+  const text = await readText(file);
 
   if (!text.trim()) {
-    showError(resultEl, setState, setStatus, 'That’s empty - paste or drop some XML first.');
+    showError(resultEl, setState, setStatus, 'That’s empty. Paste or drop some XML first.');
     return;
   }
 
-  if (containsDoctype(text)) {
-    showError(
-      resultEl,
-      setState,
-      setStatus,
-      'That XML has a <!DOCTYPE> declaration, which this tool doesn’t process (custom entities there can’t be resolved safely in every browser). Remove the <!DOCTYPE ...> line and try again.'
-    );
+  let jsonValue;
+  try {
+    jsonValue = xmlToValue(text);
+  } catch (err) {
+    showError(resultEl, setState, setStatus, err.message);
     return;
   }
-
-  const doc = new DOMParser().parseFromString(text, 'application/xml');
-  const errEl = doc.querySelector('parsererror');
-  if (errEl || !doc.documentElement) {
-    const friendly = formatXmlParseError(errEl ? errEl.textContent : '');
-    showError(resultEl, setState, setStatus, friendly);
-    return;
-  }
-
-  const rootNode = domElementToPlainNode(doc.documentElement);
-  const jsonValue = documentToJsonValue(rootNode);
   const jsonText = JSON.stringify(jsonValue, null, 2);
 
   resultEl.innerHTML = '';

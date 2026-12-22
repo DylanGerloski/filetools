@@ -120,12 +120,13 @@ test('csvRowsToJsonRecords: a row shorter than the header fills missing trailing
   ]);
 });
 
-test('csvRowsToJsonRecords: a row longer than the header drops the extra trailing fields', () => {
-  const rows = [
-    ['name', 'price'],
-    ['Coffee', '4.5', 'unexpected-extra'],
-  ];
-  assert.deepEqual(csvRowsToJsonRecords(rows), [
-    { name: 'Coffee', price: '4.5' },
+test('csvRowsToJsonRecords: a value past the last header is kept, under a name in every record', () => {
+  assert.deepEqual(csvRowsToJsonRecords([['name', 'amount'], ['Coffee', '4.5', 'to go'], ['Tea', '3']]), [
+    { name: 'Coffee', amount: '4.5', column_3: 'to go' },
+    { name: 'Tea', amount: '3', column_3: '' },
   ]);
+});
+
+test('parseCsvInput: blank lines are not records, but a row of empty cells is', () => {
+  assert.deepEqual(parseCsvInput('a,b\n1,2\n\n,\n3,4\n\n').rows, [['a', 'b'], ['1', '2'], ['', ''], ['3', '4']]);
 });

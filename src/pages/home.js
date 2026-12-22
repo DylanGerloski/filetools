@@ -1,96 +1,81 @@
 'use strict';
 
 const { renderPage, escapeHtml } = require('../shell.js');
-const { websiteJsonLd } = require('../structuredData.js');
+const { websiteJsonLd, toolListJsonLd } = require('../structuredData.js');
 const { TOOLS } = require('../tools/index.js');
-const { url, absoluteUrl, SITE_TAGLINE } = require('../site.js');
+const { url, absoluteUrl } = require('../site.js');
+const { CONTACT_EMAIL, REPO_URL } = require('../links.js');
 const { FOLDERS, toolsInFolder } = require('../folders.js');
 const {
-  renderToolRow, renderFolderSidebarRow, renderWindowChrome, renderWindowRuler,
+  renderToolRow, renderFolderSidebarRow, renderWindowChrome,
   renderWindowStatusBar, renderExplorerWindow,
 } = require('./explorerWindow.js');
 
-/**
- * One folder's main-pane section: an h2 (real heading, stable
- * id="folder-<key>" so #folder-pdf deep links keep working -- spec 3.6),
- * a link to that folder's own index page, and its tool rows.
- */
+/** One folder: its heading (stable id, so #folder-pdf links keep working) and its tools. */
 function renderFolderSection(folder) {
   const tools = toolsInFolder(folder.key);
-  const rows = tools.map(renderToolRow).join('\n          ');
   return `<section class="window-section" aria-labelledby="folder-${escapeHtml(folder.key)}-h">
-        <h2 id="folder-${escapeHtml(folder.key)}-h" class="window-section-heading">
+        <h3 id="folder-${escapeHtml(folder.key)}-h" class="window-section-heading">
           <a href="${escapeHtml(url(`${folder.slug}/`))}">${escapeHtml(folder.label)}</a>
           <span class="window-section-count">${tools.length}</span>
-        </h2>
+        </h3>
         <div class="tool-list" data-window-rows>
-          ${rows}
+          ${tools.map(renderToolRow).join('\n          ')}
         </div>
       </section>`;
 }
 
-/**
- * The homepage explorer window: chrome strip + column ruler + a two-pane
- * body (folder sidebar, five folder sections) + status bar (site-wide
- * navigation/IA redesign, see the folder taxonomy/nav spec section 1.5).
- * The two former homepage category sections (a flat CATEGORY_LABELS-driven
- * grid) are replaced entirely by this -- real per-folder h2s are kept
- * (still a topical-structure gain over one undivided list), just five of
- * them now instead of two.
- */
+/** Every tool on the site, in the file-explorer window. */
 function renderExplorerHome() {
-  const sidebarRows = FOLDERS.map((f) => renderFolderSidebarRow(f, toolsInFolder(f.key).length)).join('\n        ');
-  const sections = FOLDERS.map(renderFolderSection).join('\n      ');
-  const toolCount = TOOLS.length;
-
-  const chrome = renderWindowChrome('~', toolCount, 'items');
-  const statusBar = renderWindowStatusBar(`${toolCount} files · 0 uploads · works offline`);
-
   return renderExplorerWindow({
-    chrome,
-    ruler: renderWindowRuler(),
-    sidebar: sidebarRows,
-    body: sections,
-    statusBar,
+    chrome: renderWindowChrome('~', TOOLS.length, 'tools'),
+    sidebar: FOLDERS.map((f) => renderFolderSidebarRow(f, toolsInFolder(f.key).length)).join('\n        '),
+    body: FOLDERS.map(renderFolderSection).join('\n      '),
+    statusBar: renderWindowStatusBar(`${TOOLS.length} tools · 0 uploads · works offline`),
   });
 }
 
-function renderHomePage() {
-  const toolCount = TOOLS.length;
-
-  // Compressed hero (spec 1.5): kicker + h1 + one-line deck + the single
-  // accent CTA, which now targets the window itself via
-  // href="#explorer-window" -- the target's own tabindex="-1" (below)
-  // means a plain fragment-link activation already moves real focus
-  // there natively, no extra JS needed. The retired family-index strip
-  // (2026-08-23 composition pass) is superseded by the window's own
-  // sidebar + Kind chips, which carry the same "jump straight to a
-  // format" scent with more precision (a real count per folder, not just
-  // an icon). Deck shortened to one real sentence (was three) so it
-  // genuinely fits on one line even at 360px width, per spec 1.5's
-  // compressed-mobile-hero requirement -- not truncated via CSS, the
-  // claim itself is just stated more directly.
+/** @param {{benchHtml?: string}} [parts] the bench, made by loadBench() in src/pages/bench.js. */
+function renderHomePage({ benchHtml = '' } = {}) {
   const mainHtml = `    <div class="hero">
-      <p class="hero-kicker">${toolCount} tools, zero uploads</p>
-      <h1>File tools that never leave your browser</h1>
-      <p class="deck">No account, no uploads. Runs on your device.</p>
-      <a class="btn-primary hero-cta" href="#explorer-window">Browse all ${toolCount} tools</a>
+      <h1>File tools for whatever just landed on your desk</h1>
+      <p class="deck">Drop in a file that won’t open or a string you don’t recognize. This page reads the first few bytes, tells you what it really is, and hands you the right tool. It all happens on your computer.</p>
     </div>
+    ${benchHtml}
+    <p class="lock-line" data-lock-line>Nothing you drop here is sent anywhere. <a href="${escapeHtml(url('how-this-works/'))}">See how that is enforced</a>.</p>
+
+    <h2 id="all-tools">All ${TOOLS.length} tools</h2>
     <div id="explorer-window" tabindex="-1">
     ${renderExplorerHome()}
     </div>
-    <p class="caption">Read more about how that’s possible on the <a href="${escapeHtml(url('how-this-works/'))}">how this works</a> page.</p>
+
+    <section class="pipe-tease" aria-labelledby="pipe-tease-h">
+      <div>
+        <h2 id="pipe-tease-h">Three jobs, one line</h2>
+        <p>Merge the exports, drop the duplicates, sort by city, hand back an Excel file. In a terminal that is one line. Here it is one line too, and you can see the data at every step.</p>
+        <p><a href="${escapeHtml(url('pipes/'))}">Build a pipe</a></p>
+      </div>
+      <a class="pipe-line" href="${escapeHtml(url('pipes/'))}#r=${encodeURIComponent('merge | dedupe | sort --by city | to-xlsx')}">merge <b>|</b> dedupe <b>|</b> sort --by city <b>|</b> to-xlsx<span class="cursor" aria-hidden="true"></span></a>
+    </section>
+
+    <section class="maker" aria-labelledby="maker-h">
+      <h2 id="maker-h">Who makes this</h2>
+      <p>I’m Dylan. The work I did kept needing small tools like these, so I built the set I wanted to have open in a tab. If something here is wrong or missing, <a href="mailto:${CONTACT_EMAIL}">email me</a>, or look at <a href="${REPO_URL}" rel="noopener noreferrer">the source</a>.</p>
+    </section>
+
+    <script type="module" src="${escapeHtml(url('js/bench.client.js'))}"></script>
 `;
 
   return renderPage({
     slug: null,
-    title: 'filetools - Free File Utilities, Right In Your Browser',
-    metaDescription: SITE_TAGLINE,
+    title: 'File Tools: Convert, Merge and Fix Files Without Uploading',
+    metaDescription: `${TOOLS.length} free file tools for PDF, CSV, Excel, JSON, text and images. Drop in any file to find out what it is, then fix it. Nothing is uploaded, no account.`,
     mainHtml,
-    jsonLd: [websiteJsonLd()],
+    jsonLd: [websiteJsonLd(), toolListJsonLd(TOOLS)],
     canonical: absoluteUrl(),
-    feedUrl: absoluteUrl('feed.xml'),
+    ogSlug: 'home',
     wide: true,
+    sheets: ['window', 'bench', 'tool'],
   });
 }
 

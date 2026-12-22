@@ -14,13 +14,13 @@
 const DANGEROUS_LEADING_CHAR_RE = /^[=+@\t\r]/;
 
 /**
- * Bank-statement CSVs (statement-to-csv) legitimately contain leading-minus
- * negative amounts (e.g. '-42.50', '-1,234.50'); OWASP's remediation
- * includes a bare leading '-' in the dangerous set, but blanket-prefixing
- * it would corrupt every such value. Only prefix a leading '-' when what
- * follows isn't a plain negative number.
+ * Values that start with one of those characters and still cannot do
+ * anything: a negative amount (-5, -$45.10, -1.234,56 €, -1e5), a phone number ("+44 20 7946 0958"), a lone
+ * dash standing for "nothing here", and an @handle. A formula needs a name, a
+ * bracket or a pipe to cause harm, and none of these can hold one. Marking
+ * them would change the visitor's data for no gain.
  */
-const NEGATIVE_NUMBER_RE = /^-(\d{1,3}(,\d{3})*|\d+)(\.\d+)?$/;
+const HARMLESS_RE = /^(?:[+-]\s?[$€£¥]?[\d\s.,/-]*(?:\(\d+\)[\d\s.,/-]*)?(?:%|[eE][+-]?\d{1,3}|\s?[$€£¥]|\s?[A-Z]{3})?|@[\p{L}\p{N}_.]+)$/u;
 
 /**
  * @param {string} str
@@ -30,13 +30,8 @@ const NEGATIVE_NUMBER_RE = /^-(\d{1,3}(,\d{3})*|\d+)(\.\d+)?$/;
  */
 function neutralizeFormulaInjection(str) {
   if (str.length === 0) return str;
-  if (DANGEROUS_LEADING_CHAR_RE.test(str)) {
-    return `'${str}`;
-  }
-  if (str[0] === '-' && !NEGATIVE_NUMBER_RE.test(str)) {
-    return `'${str}`;
-  }
-  return str;
+  if (!DANGEROUS_LEADING_CHAR_RE.test(str) && str[0] !== '-') return str;
+  return HARMLESS_RE.test(str) ? str : `'${str}`;
 }
 
 /**
@@ -46,9 +41,9 @@ function neutralizeFormulaInjection(str) {
  *   doubled if it contains a comma, a double quote, a CR, or an LF --
  *   otherwise returned as-is.
  */
-export function csvEscapeField(field) {
+export function csvEscapeField(field, separator = ',') {
   const str = neutralizeFormulaInjection(String(field == null ? '' : field));
-  if (/[",\r\n]/.test(str)) {
+  if (/[",\r\n]/.test(str) || str.includes(separator)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
@@ -56,11 +51,12 @@ export function csvEscapeField(field) {
 
 /**
  * @param {string[][]} rows
+ * @param {string} [separator]
  * @returns {string} RFC 4180 CSV text with CRLF row endings. No UTF-8 BOM
  *   here -- the BOM is a download-time concern (it must be the first three
  *   bytes of the actual downloaded blob, not the string), so the caller
  *   that builds the Blob is what prefixes '﻿'.
  */
-export function rowsToCsv(rows) {
-  return rows.map((row) => row.map(csvEscapeField).join(',')).join('\r\n') + '\r\n';
+export function rowsToCsv(rows, separator = ',') {
+  return rows.map((row) => row.map((cell) => csvEscapeField(cell, separator)).join(separator)).join('\r\n') + '\r\n';
 }

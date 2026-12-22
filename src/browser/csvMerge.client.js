@@ -17,16 +17,10 @@
 
 const PREVIEW_LIMIT = 500;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { outputSeparator } from '../pure/readCsv.mjs';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding. */
 function csvBlob(csvText) {
@@ -47,7 +41,7 @@ function csvBlob(csvText) {
 function renderFileSummary(perFile, hasHeader) {
   const list = document.createElement('ul');
   list.className = 'file-list';
-  perFile.forEach((f) => {
+  perFile.forEach((f, i) => {
     const li = document.createElement('li');
     li.className = 'file-row';
 
@@ -58,7 +52,8 @@ function renderFileSummary(perFile, hasHeader) {
 
     const metaParts = [`${f.rowCount} row${f.rowCount === 1 ? '' : 's'}`];
     if (hasHeader) metaParts.push(`${f.columnCount} column${f.columnCount === 1 ? '' : 's'}`);
-    if (hasHeader && f.newColumns.length) metaParts.push(`adds ${f.newColumns.join(', ')}`);
+    // Every column is new in the first file. That is not worth saying.
+    if (hasHeader && i && f.newColumns.length) metaParts.push(`adds ${f.newColumns.join(', ')}`);
     if (hasHeader && f.missingColumns.length) metaParts.push(`missing ${f.missingColumns.join(', ')} (filled blank)`);
     const metaSpan = document.createElement('span');
     metaSpan.className = 'file-meta';
@@ -101,7 +96,7 @@ function renderResult(resultEl, fileInputs, optionState, mergeCsvFiles, rowsToCs
 
   const badge = document.createElement('span');
   badge.className = 'page-badge';
-  badge.textContent = `${outcome.totalRows} row${outcome.totalRows === 1 ? '' : 's'} from ${fileInputs.length} file${fileInputs.length === 1 ? '' : 's'} - ${outcome.totalColumns} column${outcome.totalColumns === 1 ? '' : 's'}`;
+  badge.textContent = `${outcome.totalRows} row${outcome.totalRows === 1 ? '' : 's'} from ${fileInputs.length} file${fileInputs.length === 1 ? '' : 's'}, ${outcome.totalColumns} column${outcome.totalColumns === 1 ? '' : 's'}`;
   head.appendChild(badge);
 
   const headerLabel = document.createElement('label');
@@ -125,7 +120,7 @@ function renderResult(resultEl, fileInputs, optionState, mergeCsvFiles, rowsToCs
     renderResult(resultEl, fileInputs, optionState, mergeCsvFiles, rowsToCsv);
   });
   sourceLabel.appendChild(sourceToggle);
-  sourceLabel.appendChild(document.createTextNode(' Add a "Source file" column'));
+  sourceLabel.appendChild(document.createTextNode(' Add a “Source file” column'));
   head.appendChild(sourceLabel);
 
   block.appendChild(head);
@@ -174,7 +169,7 @@ function renderResult(resultEl, fileInputs, optionState, mergeCsvFiles, rowsToCs
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'There’s nothing to merge - every file was empty.';
+    msg.textContent = 'There’s nothing to merge. Every file was empty.';
     block.appendChild(msg);
   }
 
@@ -186,22 +181,19 @@ function renderResult(resultEl, fileInputs, optionState, mergeCsvFiles, rowsToCs
   downloadBtn.textContent = 'Download merged.csv';
   downloadBtn.disabled = allRows.length === 0;
   downloadBtn.addEventListener('click', () => {
-    downloadBlob(csvBlob(rowsToCsv(allRows)), 'merged.csv');
+    downloadBlob(csvBlob(rowsToCsv(allRows, outputSeparator(fileInputs[0].text))), 'merged.csv');
   });
   btnRow.appendChild(downloadBtn);
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
 }
+
+// Outlives one run, so adding another file does not undo a choice.
+const optionState = { hasHeader: true, includeSourceColumn: false };
 
 /**
  * @param {{files:File[], resultEl:Element, setState:Function, setStatus:Function}} ctx
@@ -224,14 +216,18 @@ export async function run(ctx) {
     // since order is preserved either way, but reading sequentially keeps
     // this loop simple to reason about for what's normally a handful of
     // files.
-    const text = await file.text();
+    const text = await readText(file);
     fileInputs.push({ name: file.name, text });
   }
 
-  const optionState = { hasHeader: true, includeSourceColumn: false };
   renderResult(resultEl, fileInputs, optionState, mergeCsvFiles, rowsToCsv);
 
   const outcome = mergeCsvFiles(fileInputs, optionState);
+  if (files.length === 1) {
+    setState('idle');
+    setStatus('One file so far. Add at least one more to merge it with.');
+    return;
+  }
   setState('done');
   setStatus(`Merged ${outcome.totalRows} row${outcome.totalRows === 1 ? '' : 's'} from ${files.length} file${files.length === 1 ? '' : 's'}. Review below, then download.`, 'success');
 }

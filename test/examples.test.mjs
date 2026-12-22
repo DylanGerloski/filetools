@@ -666,7 +666,7 @@ test('qr-code-generator example: the rendered HTML shows a real <svg> QR code an
 
 test('image-resize-compress example: the fixture height is computed by the same real aspect-ratio math the live tool uses, not hand-typed', () => {
   // 4000x3000 (4:3) resized to a 1200-wide target must land on exactly
-  // 900 -- the real lockedCounterpart() computation, not a copied number.
+  // 900 -- the real lockedSize() computation, not a copied number.
   assert.equal(IMAGE_RESIZE_SRC_WIDTH, 4000);
   assert.equal(IMAGE_RESIZE_SRC_HEIGHT, 3000);
   assert.equal(IMAGE_RESIZE_TARGET_WIDTH, 1200);

@@ -153,5 +153,5 @@ export function formatXmlParseError(rawErrorText) {
   const m = raw.match(/error on line \d+ at column \d+:\s*([^\n]+)/i);
   const detail = (m ? m[1] : raw.split('\n').find((l) => l.trim())) || '';
   const reason = detail.trim() || 'the syntax couldn’t be parsed';
-  return `That isn’t valid XML - ${reason}. Check the tags and try again.`;
+  return `That isn’t valid XML: ${reason}. Check the tags and try again.`;
 }

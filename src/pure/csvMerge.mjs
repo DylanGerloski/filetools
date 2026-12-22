@@ -4,19 +4,6 @@
  * no DOM -- directly unit-testable in Node (test/csvMerge.test.mjs) and
  * loaded client-side the same way every other src/pure/*.mjs module is.
  *
- * WHY A NEW, FULL CSV PARSER RATHER THAN REUSING sortLines.mjs's
- * parseCsvLine(): that parser (and dedupeLines.mjs's line-splitter) treat
- * one text LINE as one CSV row, which is correct for a line-oriented tool
- * but silently mis-splits a quoted field that legitimately contains an
- * embedded newline (e.g. a multi-line "Notes" column) -- exactly the case a
- * whole-FILE merge tool is likely to hit across several real-world exports.
- * parseCsv() below is a proper character-by-character RFC 4180 state
- * machine that treats a quoted newline as part of the field, not a row
- * boundary. No pure module here imports another (existing convention in
- * this directory), so this file is self-contained; CSV *output*
- * serialization still reuses ../pure/csv.mjs's rowsToCsv client-side (see
- * ../browser/csvMerge.client.js) rather than duplicating that logic.
- *
  * HEADER RECONCILIATION, THE CORE DESIGN DECISION: when every file's first
  * row is treated as a header (hasHeader, the default), the merged output's
  * columns are the UNION of every file's header names, in first-seen order
@@ -35,89 +22,9 @@
  * both take).
  */
 
-/**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. A row is only produced for content that
- *   actually terminates (a line ending, or the end of the text with pending
- *   content) -- a text ending in a line ending does not produce a spurious
- *   trailing empty row, matching splitLines()'s convention elsewhere in
- *   this codebase. An entirely empty `text` returns [].
- */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
+import { parseCsv } from './readCsv.mjs';
 
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  // Trailing content with no final line ending -- flush it. If the text
-  // ended exactly on a line ending, pushRow() above already handled it and
-  // field/row are both back to empty, so this correctly adds nothing.
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
+export { parseCsv };
 
 /**
  * @param {string[]} row
@@ -130,9 +37,9 @@ function isBlankRow(row) {
 }
 
 /**
- * @param {{name: string, text: string}[]} files each file's name (for the
- *   per-file summary and, if requested, the source-file column) and raw
- *   text content.
+ * @param {{name: string, text?: string, rows?: string[][]}[]} files each
+ *   file's name (for the per-file summary and, if requested, the source-file
+ *   column) and its raw text, or its rows if they have been read already.
  * @param {{hasHeader?: boolean, includeSourceColumn?: boolean}} [opts]
  *   hasHeader (default true): true reconciles columns by header name (see
  *     file header comment); false merges positionally by column index,
@@ -162,7 +69,7 @@ function isBlankRow(row) {
  */
 export function mergeCsvFiles(files, opts = {}) {
   const { hasHeader = true, includeSourceColumn = false } = opts;
-  const parsed = files.map((f) => ({ name: f.name, allRows: parseCsv(f.text) }));
+  const parsed = files.map((f) => ({ name: f.name, allRows: f.rows || parseCsv(f.text) }));
 
   if (!hasHeader) {
     let maxCols = 0;
@@ -193,58 +100,54 @@ export function mergeCsvFiles(files, opts = {}) {
     return { headers: null, rows, perFile, totalRows: rows.length, totalColumns };
   }
 
+  // A column is its name plus which one of that name it is, so a file with two
+  // "phone" columns keeps both.
   const unionHeaders = [];
-  const headerToIndex = new Map();
-  function ensureColumn(name) {
-    if (!headerToIndex.has(name)) {
-      headerToIndex.set(name, unionHeaders.length);
-      unionHeaders.push(name);
-    }
-    return headerToIndex.get(name);
-  }
-
-  const perFileHeaderRow = parsed.map((f) => (f.allRows.length ? f.allRows[0].map((c) => c.trim()) : []));
-  const perFileLocalToUnion = perFileHeaderRow.map((headerRow) =>
-    headerRow.map((name) => ensureColumn(name === '' ? '(blank)' : name))
-  );
+  const columnAt = new Map();
+  const perFileColumns = parsed.map((f) => {
+    const names = (f.allRows[0] || []).map((c) => c.trim());
+    // Values past the last header get a column of their own instead of being lost.
+    f.allRows.slice(1).forEach((r) => {
+      let width = r.length;
+      while (width > names.length && r[width - 1].trim() === '') width -= 1;
+      while (names.length < width) names.push('');
+    });
+    const seen = new Map();
+    return names.map((raw) => {
+      const name = raw === '' ? '(blank)' : raw;
+      const nth = (seen.get(name) || 0) + 1;
+      seen.set(name, nth);
+      const key = `${nth} ${name}`;
+      if (!columnAt.has(key)) {
+        columnAt.set(key, unionHeaders.length);
+        unionHeaders.push(name);
+      }
+      return columnAt.get(key);
+    });
+  });
 
   const rows = [];
   parsed.forEach((f, fi) => {
-    const localToUnion = perFileLocalToUnion[fi];
-    const body = f.allRows.slice(1);
-    body.forEach((r) => {
+    const columns = perFileColumns[fi];
+    f.allRows.slice(1).forEach((r) => {
       if (isBlankRow(r)) return;
       const out = new Array(unionHeaders.length).fill('');
-      r.forEach((val, li) => {
-        // A body row wider than the file's own header row has extra fields
-        // with no column to land in -- dropped, disclosed on the FAQ as a
-        // ragged-row limitation, same treatment sortLines.mjs gives a
-        // ragged CSV.
-        if (li < localToUnion.length) out[localToUnion[li]] = val;
-      });
+      r.forEach((val, li) => { if (li < columns.length) out[columns[li]] = val; });
       rows.push(includeSourceColumn ? [f.name, ...out] : out);
     });
   });
 
+  const earlier = new Set();
   const perFile = parsed.map((f, fi) => {
-    const headerRow = perFileHeaderRow[fi];
-    const nameSet = new Set(headerRow.map((n) => (n === '' ? '(blank)' : n)));
-    const missingColumns = unionHeaders.filter((h) => !nameSet.has(h));
-
-    const earlierNames = new Set();
-    for (let j = 0; j < fi; j += 1) {
-      perFileHeaderRow[j].forEach((n) => earlierNames.add(n === '' ? '(blank)' : n));
-    }
-    const newColumns = headerRow
-      .map((n) => (n === '' ? '(blank)' : n))
-      .filter((n) => !earlierNames.has(n));
-
+    const mine = new Set(perFileColumns[fi]);
+    const newColumns = [...mine].filter((c) => !earlier.has(c)).map((c) => unionHeaders[c]);
+    mine.forEach((c) => earlier.add(c));
     return {
       name: f.name,
       rowCount: f.allRows.slice(1).filter((r) => !isBlankRow(r)).length,
-      columnCount: headerRow.length,
+      columnCount: perFileColumns[fi].length,
       newColumns,
-      missingColumns,
+      missingColumns: unionHeaders.filter((_, c) => !mine.has(c)),
     };
   });
 

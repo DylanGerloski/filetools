@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-23',
   navLabel: 'SQL Formatter',
-  h1: 'Format and Minify SQL',
-  title: 'SQL Formatter and Beautifier Online | filetools',
-  metaDescription: 'Paste a SQL query or drop a .sql file and get both a beautified (indented, readable) and a minified version instantly, free and in your browser.',
-  deck: 'Paste any SQL query, or drop a .sql file, and see the beautified and minified versions side by side, updated instantly.',
+  h1: 'SQL Formatter',
+  title: 'SQL Formatter: Beautify or Minify a Query',
+  metaDescription: 'Paste a one-line SQL query and get it back indented and readable, or squeeze it onto one line for your code. Your query never leaves your computer.',
+  deck: 'Paste a SQL query, or drop a .sql file, and see it laid out for reading and squeezed onto one line, side by side.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Make a query readable again',
+  rank: 8,
   clientEntry: 'sqlFormatter',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -31,30 +34,30 @@ module.exports = {
     buttonLabel: 'Format pasted SQL',
   },
   howSteps: [
-    'Drop or choose a .sql file, or paste a query directly into the text box.',
-    'The beautified (readable, indented) and minified (single-line) versions both render immediately.',
-    'Pick a dialect if you need MySQL backticks, SQL Server brackets, or standard double-quoted identifiers recognized correctly. Copy or download whichever result you need.',
+    'Paste a query, or drop a .sql file.',
+    'You get a readable version and a one-line version.',
+    'Check that the menu above the result names the right database.',
   ],
   faqs: [
     {
-      q: 'Is my SQL sent anywhere?',
-      answerHtml: 'No. Pasted SQL and uploaded files are both read and reformatted entirely on your device, and nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Does formatting change what the query does?',
+      answerHtml: 'No. It changes spaces and line breaks, and writes keywords in capitals. Nothing else is touched: names, values, text in quotes, and placeholders such as <code>$1</code>, <code>:id</code> and <code>{{ name }}</code> come out letter for letter.',
     },
     {
-      q: 'Does this fully understand every SQL dialect (MySQL, PostgreSQL, T-SQL, SQLite, BigQuery, Snowflake)?',
-      answerHtml: 'Honestly, not as a full grammar - this tool reformats based on recognized keywords and structure rather than parsing SQL as a complete, dialect-specific language (writing a correct parser for even one of these dialects, let alone six, is a genuinely large undertaking, and a subtly wrong parser would be worse than an honest reformatter). What the dialect selector actually changes: which characters are recognized as a quoted identifier - backticks for MySQL/BigQuery, square brackets for SQL Server, double quotes for the rest - so <code>[Order Date]</code> or <code>`user id`</code> is never mistaken for stray punctuation. It does not validate that your SQL is correct, and it does not know about dialect-specific statement forms.',
+      q: 'Does it check my SQL for mistakes?',
+      answerHtml: 'No. It doesn’t know if a table exists or a comma is missing. It will tidy a broken query as neatly as a good one.',
     },
     {
-      q: 'Does the beautified version change what my query does?',
-      answerHtml: 'No. Every keyword, identifier, string, number, and comment is preserved exactly - only whitespace changes (line breaks, indentation, and spacing), plus keywords are uppercased for readability. A string literal like <code>\'Some, text (here)\'</code> is never touched even though it contains characters that look like SQL punctuation.',
+      q: 'Which databases does it work for?',
+      answerHtml: 'Any of them, since it only moves things around. The menu matters for two details. In MySQL and BigQuery, <code>#</code> starts a comment and a backslash inside quotes protects the next character. Elsewhere they usually mean something else. The page guesses from your query, and you can change it.',
     },
     {
-      q: 'Why does a function call like COUNT(id) stay on one line instead of being indented like a subquery?',
-      answerHtml: 'This tool tells the two apart by what immediately follows the opening parenthesis: a real subquery starts with <code>SELECT</code> or <code>WITH</code> and gets its own indented block, while anything else - a function call, a column list, a <code>VALUES</code> list - stays on the same line it started on. That matches how a person would actually want a query laid out: <code>COUNT(id)</code> reads better inline than broken across three lines.',
+      q: 'What happens to comments?',
+      answerHtml: 'The readable version keeps them. The one-line version leaves them out, because a <code>--</code> comment would swallow everything after it. Optimizer hints such as <code>/*+ INDEX(t) */</code> stay in both.',
     },
     {
-      q: 'What happens to comments in my query?',
-      answerHtml: 'The beautified version keeps both <code>-- line</code> comments and <code>/* block */</code> comments exactly where they were. The minified version removes all comments, the same way any other code minifier does, since a minified query is meant for a machine to run, not a person to read.',
+      q: 'Is it safe to paste a query from work?',
+      answerHtml: 'It stays on your computer. Do check your own company’s rules, since they may not care how a tool works.',
     },
   ],
   relatedSlugs: ['json-minify-beautify', 'csv-to-sql-insert', 'text-case-converter'],

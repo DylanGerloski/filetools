@@ -9,15 +9,15 @@ test('renderFooter carries the portfolio-wide credit line naming the operator an
   assert.match(footer, /<a href="https:\/\/lol-practice-system\.com"[^>]*>Solo Queue Practice<\/a>/);
 });
 
-test('renderFooter links the social handle to the shared X profile with rel="noopener noreferrer"', () => {
+test('renderFooter links the social handle to the X profile with rel="noopener noreferrer"', () => {
   const footer = renderFooter();
-  assert.match(footer, /<a class="footer-social" href="https:\/\/x\.com\/builtittheycome" rel="noopener noreferrer">/);
-  assert.match(footer, /Follow @builtittheycome/);
+  assert.match(footer, /<a class="footer-social" href="https:\/\/x\.com\/AnnealKiln" rel="noopener noreferrer">/);
+  assert.match(footer, /Follow @AnnealKiln/);
 });
 
-test('renderFooter carries exactly one social icon/link, not two, for the shared X/Bluesky handle', () => {
+test('renderFooter carries exactly one social icon/link, not two, for the X handle', () => {
   const footer = renderFooter();
-  const matches = footer.match(/href="https:\/\/x\.com\/builtittheycome"/g) || [];
+  const matches = footer.match(/href="https:\/\/x\.com\/AnnealKiln"/g) || [];
   assert.equal(matches.length, 1);
   assert.doesNotMatch(footer, /bsky\.app/);
 });

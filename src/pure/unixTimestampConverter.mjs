@@ -6,26 +6,32 @@
 // under `node --test` (same convention src/pure/uuidGenerator.mjs's
 // header comment states).
 
-// Real-world epoch SECONDS values (1970-2286, the range Date can even
-// represent as a 32-bit-friendly year) never reach 12 digits (the current
-// epoch second, ~1.77 billion, is 10 digits; it does not reach 11 digits
-// until 2286). Real-world epoch MILLISECONDS values have been 13 digits
-// since 2001 and won't drop to 12 until the year analog of 1970 in
-// milliseconds, i.e. never in practice. 1e11 sits cleanly between "the
-// largest remotely plausible seconds value" and "the smallest remotely
-// plausible milliseconds value" for any date within a few centuries of
-// today, which is the entire realistic input range for this tool.
-const AUTO_DETECT_THRESHOLD = 1e11;
-
 /**
- * @param {number} numericValue
- * @returns {'seconds'|'milliseconds'} a best-guess unit by magnitude --
- *   see AUTO_DETECT_THRESHOLD's own comment for why this heuristic holds
- *   for any realistic input. Exposed separately (not just used internally
- *   by epochToDate) so the UI can show the visitor which guess it made.
+ * The units a timestamp comes in, by how many make a millisecond and by the
+ * largest value that is still plausible. Seconds have ten digits until the
+ * year 2286, and each step down adds three more, so size alone tells them
+ * apart for any date within a few thousand years of now.
  */
-export function detectUnit(numericValue) {
-  return Math.abs(numericValue) >= AUTO_DETECT_THRESHOLD ? 'milliseconds' : 'seconds';
+export const UNITS = {
+  seconds: { perMs: 1 / 1000, below: 1e11 },
+  milliseconds: { perMs: 1, below: 1e14 },
+  microseconds: { perMs: 1000, below: 1e17 },
+  nanoseconds: { perMs: 1e6, below: Infinity },
+};
+
+/** @param {number} value @returns {'seconds'|'milliseconds'|'microseconds'|'nanoseconds'} */
+export function detectUnit(value) {
+  return Object.keys(UNITS).find((unit) => Math.abs(value) < UNITS[unit].below) || 'nanoseconds';
+}
+
+const STEPS = [['year', 31557600], ['month', 2629800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+
+/** @returns {string} "3 days ago", "in 2 years", "just now". */
+export function relativeTo(ms, nowMs) {
+  const seconds = Math.round((ms - nowMs) / 1000);
+  const [unit, size] = STEPS.find(([, s]) => Math.abs(seconds) >= s) || ['second', 1];
+  if (Math.abs(seconds) < 5) return 'just now';
+  return new Intl.RelativeTimeFormat('en', { numeric: 'always' }).format(Math.round(seconds / size), unit);
 }
 
 function pad(n, width = 2) {
@@ -54,14 +60,14 @@ function localTimeZoneName() {
 
 /**
  * @param {number} value the raw epoch number as typed.
- * @param {'seconds'|'milliseconds'} unit
- * @returns {{ok: true, epochSeconds: number, epochMilliseconds: number, utcLabel: string, localLabel: string, localTimeZone: string, isoUtc: string} | {ok: false, error: string}}
+ * @param {'seconds'|'milliseconds'|'microseconds'|'nanoseconds'} unit
+ * @returns {{ok: true, epochSeconds: number, epochMilliseconds: number, utcLabel: string, localLabel: string, localTimeZone: string, isoUtc: string, weekday: string} | {ok: false, error: string}}
  */
 export function epochToDate(value, unit) {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return { ok: false, error: 'Enter a number.' };
   }
-  const ms = unit === 'seconds' ? value * 1000 : value;
+  const ms = unit === 'seconds' ? value * 1000 : value / UNITS[unit].perMs;
   const date = new Date(ms);
   if (Number.isNaN(date.getTime())) {
     return { ok: false, error: 'That number is outside the range JavaScript can represent as a date.' };
@@ -74,6 +80,7 @@ export function epochToDate(value, unit) {
     localLabel: formatLocal(date),
     localTimeZone: localTimeZoneName(),
     isoUtc: date.toISOString(),
+    weekday: date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }),
   };
 }
 

@@ -24,7 +24,7 @@ export const slug = 'pdf-to-csv';
 
 export const ariaLabel = 'A small order table found on a PDF page, extracted into a real 3-column grid';
 
-export const note = 'A 3-row order table, found by its column alignment and extracted into a CSV-ready grid.';
+export const note = 'A PDF has no real tables, only words at positions. The tool finds the columns by what lines up.';
 
 function item(str, x, y, w, fontName) {
   return { str, x, y, width: w, height: 12, fontName };

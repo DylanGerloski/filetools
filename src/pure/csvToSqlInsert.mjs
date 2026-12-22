@@ -3,103 +3,30 @@
  * "CSV to SQL INSERT" tool. Pure data in, pure data out -- no DOM --
  * directly unit-testable in Node (test/csvToSqlInsert.test.mjs) and loaded
  * client-side the same way every other src/pure/*.mjs module is.
- *
- * parseCsv() is a duplicate of ../pure/splitCsv.mjs's own RFC 4180 state
- * machine, not an import of it -- this directory's own established
- * convention (see that file's header comment: "no pure module here
- * imports another") keeps each module self-contained for the browser's
- * dynamic-import-per-tool loading, the same "accepted duplication" shape
- * src/examples/index.mjs's header comment documents for escapeHtml
- * between src/shell.js and that file.
  */
+
+import { parseCsv } from './readCsv.mjs';
+
+export { parseCsv };
+
+const quoteText = (value) => `'${value.replace(/'/g, "''")}'`;
 
 /**
- * @param {string} text raw CSV file text, any line-ending convention.
- * @returns {string[][]} every row as an array of field strings, quotes and
- *   doubled-quote escaping removed. An entirely empty `text` returns [].
+ * Where the four databases differ:
+ *   quoteIdent  how a table or column name is quoted.
+ *   text        how a string is written. MySQL reads \ as an escape, so it is
+ *               doubled there. SQL Server turns characters outside its code
+ *               page into ? unless the string starts with N.
+ *   maxRows     how many rows one INSERT may carry. SQL Server stops at 1,000.
+ *               Oracle took only one until version 23ai.
+ * @type {Record<string, {label:string, quoteIdent:(name:string)=>string,
+ *   text:(value:string)=>string, maxRows:number}>}
  */
-export function parseCsv(text) {
-  const src = String(text == null ? '' : text);
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  let i = 0;
-  const len = src.length;
-  let rowHasContent = false;
-
-  function pushField() {
-    row.push(field);
-    field = '';
-  }
-  function pushRow() {
-    pushField();
-    rows.push(row);
-    row = [];
-    rowHasContent = false;
-  }
-
-  while (i < len) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"' && field === '') {
-      inQuotes = true;
-      rowHasContent = true;
-      i += 1;
-      continue;
-    }
-    if (ch === ',') {
-      rowHasContent = true;
-      pushField();
-      i += 1;
-      continue;
-    }
-    if (ch === '\r') {
-      if (src[i + 1] === '\n') i += 1;
-      pushRow();
-      i += 1;
-      continue;
-    }
-    if (ch === '\n') {
-      pushRow();
-      i += 1;
-      continue;
-    }
-    field += ch;
-    rowHasContent = true;
-    i += 1;
-  }
-  if (field !== '' || row.length > 0 || rowHasContent) {
-    pushRow();
-  }
-
-  return rows;
-}
-
-/** @type {Record<string, {quoteIdent:(name:string)=>string, label:string}>}
- *  each dialect's only real effect: how a column/table identifier is
- *  quoted in the generated SQL. Value literals (strings, numbers, NULL)
- *  are formatted identically across all four -- standard SQL string/
- *  numeric literal syntax is shared by every one of these engines. */
 export const DIALECTS = {
-  mysql: { quoteIdent: (name) => `\`${name.replace(/`/g, '``')}\``, label: 'MySQL' },
-  postgres: { quoteIdent: (name) => `"${name.replace(/"/g, '""')}"`, label: 'PostgreSQL' },
-  sqlserver: { quoteIdent: (name) => `[${name.replace(/]/g, ']]')}]`, label: 'SQL Server' },
-  oracle: { quoteIdent: (name) => `"${name.replace(/"/g, '""')}"`, label: 'Oracle' },
+  mysql: { label: 'MySQL', quoteIdent: (name) => `\`${name.replace(/`/g, '``')}\``, text: (v) => quoteText(v.replace(/\\/g, '\\\\')), maxRows: Infinity },
+  postgres: { label: 'PostgreSQL', quoteIdent: (name) => `"${name.replace(/"/g, '""')}"`, text: quoteText, maxRows: Infinity },
+  sqlserver: { label: 'SQL Server', quoteIdent: (name) => `[${name.replace(/]/g, ']]')}]`, text: (v) => (/[^\x00-\x7f]/.test(v) ? 'N' : '') + quoteText(v), maxRows: 1000 },
+  oracle: { label: 'Oracle', quoteIdent: (name) => `"${name.replace(/"/g, '""')}"`, text: quoteText, maxRows: 1 },
 };
 
 // Integer part is either a bare "0" or a non-zero digit followed by more
@@ -126,37 +53,28 @@ export function detectColumnType(values) {
 }
 
 /**
- * @param {string} value
- * @returns {string} a single-quoted SQL string literal with every
- *   embedded single quote doubled (the standard SQL escape -- the same
- *   convention ../pure/sqlFormatter.mjs's tokenizer already reads).
- */
-export function escapeStringLiteral(value) {
-  return `'${value.replace(/'/g, "''")}'`;
-}
-
-/**
  * @param {string} value the raw CSV cell text.
  * @param {'number'|'text'} columnType from detectColumnType().
+ * @param {string} [dialect] a key of DIALECTS.
  * @returns {string} the SQL literal for this one cell: NULL (unquoted) for
  *   an empty cell regardless of column type, the raw digits for a number-
  *   typed column, or an escaped string literal for a text-typed column.
  */
-export function formatValue(value, columnType) {
+export function formatValue(value, columnType, dialect = 'postgres') {
   if (value === '') return 'NULL';
-  return columnType === 'number' ? value : escapeStringLiteral(value);
+  return columnType === 'number' ? value : DIALECTS[dialect].text(value);
 }
 
 /**
  * @param {string} name a visitor-supplied or CSV-derived table name.
- * @returns {string} a safe SQL identifier: non-alphanumeric characters
- *   become underscores, a leading digit gets prefixed, empty input falls
+ * @returns {string} a safe SQL identifier: anything but letters (of any
+ *   alphabet), digits and _ becomes an underscore, a leading digit gets prefixed, empty input falls
  *   back to a plain default -- table/column names are never taken as
  *   literal SQL text the way string values are, so this sanitizes rather
  *   than escapes.
  */
 export function sanitizeIdentifier(name, fallback = 'table_name') {
-  const cleaned = String(name || '').trim().replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+|_+$/g, '');
+  const cleaned = String(name || '').trim().replace(/[^\p{L}\p{M}\p{N}_]/gu, '_').replace(/^_+|_+$/g, '');
   if (!cleaned) return fallback;
   return /^[0-9]/.test(cleaned) ? `t_${cleaned}` : cleaned;
 }
@@ -172,27 +90,54 @@ export function generateInsertStatements(rows, opts = {}) {
   const dialectDef = DIALECTS[dialect] || DIALECTS.mysql;
 
   if (!rows.length) {
-    return { ok: false, error: 'That’s empty - there’s no data to convert.' };
+    return { ok: false, error: 'That’s empty. There’s no data to convert.' };
   }
-  const [header, ...dataRows] = rows;
+  const [names, ...dataRows] = rows;
   const realDataRows = dataRows.filter((r) => r.some((cell) => cell !== ''));
+  // Values past the last header get a column too, rather than being left out.
+  let width = names.length;
+  for (const r of realDataRows) {
+    let used = r.length;
+    while (used > width && r[used - 1] === '') used -= 1;
+    width = Math.max(width, used);
+  }
+  const header = Array.from({ length: width }, (_, i) => names[i] ?? '');
   if (!realDataRows.length) {
-    return { ok: false, error: 'That has a header row but no data rows - there’s nothing to insert.' };
+    return { ok: false, error: 'That has a header row but no data rows. There’s nothing to insert.' };
   }
 
   const columnTypes = header.map((_, colIndex) => detectColumnType(realDataRows.map((r) => r[colIndex] ?? '')));
-  const quotedTable = dialectDef.quoteIdent(sanitizeIdentifier(tableName));
-  const quotedColumns = header.map((h, i) => dialectDef.quoteIdent(sanitizeIdentifier(h, `column_${i + 1}`)));
+  // dbo.orders is a table inside a schema, so each part is quoted by itself.
+  const parts = String(tableName || '').split('.').filter((part) => part.trim());
+  const quotedTable = (parts.length ? parts : ['']).map((part) => dialectDef.quoteIdent(sanitizeIdentifier(part))).join('.');
+  // "First Name" and "first-name" both clean up to the same column name.
+  const taken = new Set();
+  const quotedColumns = header.map((h, i) => {
+    const base = sanitizeIdentifier(h, `column_${i + 1}`);
+    let name = base;
+    for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${base}_${n}`;
+    taken.add(name.toLowerCase());
+    return dialectDef.quoteIdent(name);
+  });
   const columnList = quotedColumns.join(', ');
 
   const valueTuples = realDataRows.map((row) => {
-    const values = header.map((_, i) => formatValue(row[i] ?? '', columnTypes[i]));
+    const values = header.map((_, i) => formatValue(row[i] ?? '', columnTypes[i], DIALECTS[dialect] ? dialect : 'mysql'));
     return `(${values.join(', ')})`;
   });
 
-  const sql = oneStatementPerRow
-    ? valueTuples.map((tuple) => `INSERT INTO ${quotedTable} (${columnList}) VALUES ${tuple};`).join('\n')
-    : `INSERT INTO ${quotedTable} (${columnList}) VALUES\n${valueTuples.map((t) => `  ${t}`).join(',\n')};`;
+  const insert = `INSERT INTO ${quotedTable} (${columnList}) VALUES`;
+  const perStatement = oneStatementPerRow ? 1 : dialectDef.maxRows;
+  const statements = [];
+  if (perStatement === 1) {
+    valueTuples.forEach((tuple) => statements.push(`${insert} ${tuple};`));
+  } else {
+    for (let i = 0; i < valueTuples.length; i += perStatement) {
+      statements.push(`${insert}\n${valueTuples.slice(i, i + perStatement).map((t) => `  ${t}`).join(',\n')};`);
+      if (perStatement === Infinity) break;
+    }
+  }
+  const sql = statements.join(perStatement === 1 ? '\n' : '\n\n');
 
   return { ok: true, sql, rowCount: realDataRows.length, columns: header };
 }

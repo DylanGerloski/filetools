@@ -55,7 +55,7 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-test('404: real noindex meta, "~ / not found" path bar, and h1 "File not found"', async () => {
+test('404: real noindex meta, "~ / not found" path bar, and h1 "There is no file here"', async () => {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}404.html`, { waitUntil: 'networkidle' });
   const robotsContent = await page.locator('meta[name="robots"]').getAttribute('content');
@@ -63,7 +63,7 @@ test('404: real noindex meta, "~ / not found" path bar, and h1 "File not found"'
   const segments = await page.$$eval('.breadcrumb > *:not(.sep)', (els) => els.map((e) => e.textContent.trim()));
   assert.deepEqual(segments, ['~', 'not found']);
   const h1 = await page.locator('h1').textContent();
-  assert.equal(h1.trim(), 'File not found');
+  assert.equal(h1.trim(), 'There is no file here');
   await page.close();
 });
 
@@ -73,7 +73,7 @@ test('404: the window lists all six folders as rows, and the status bar names th
   const labels = await page.$$eval('.window-sidebar-row .window-sidebar-label', (els) => els.map((e) => e.textContent.trim()));
   assert.deepEqual(labels, ['PDF', 'CSV & Spreadsheets', 'JSON & Data Formats', 'Text', 'Developer', 'Image']);
   const statusText = await page.locator('[data-window-status]').textContent();
-  assert.match(statusText, /^0 of \d+ files at this path$/);
+  assert.match(statusText, /^\d+ tools in 6 folders, none of them at this address$/);
   await page.close();
 });
 

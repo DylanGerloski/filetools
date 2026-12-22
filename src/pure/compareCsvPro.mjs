@@ -161,5 +161,5 @@ export function interpretLicenseResponse(json) {
   if (json && json.success === false && typeof json.message === 'string' && json.message.trim()) {
     return { ok: false, error: json.message.trim() };
   }
-  return { ok: false, error: 'That didn’t look like a valid response from the license server - try again in a moment.' };
+  return { ok: false, error: 'That didn’t look like a valid response from the license server. Try again in a moment.' };
 }

@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-16',
   navLabel: 'Transpose CSV',
-  h1: 'Transpose CSV Rows and Columns',
-  title: 'Transpose CSV Rows to Columns - In Your Browser | filetools',
-  metaDescription: 'Paste CSV text or drop a .csv file and flip every row into a column and every column into a row, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste CSV text, or drop a .csv file, and download it back with every row turned into a column and every column turned into a row.',
+  h1: 'Transpose a CSV: Swap Rows and Columns',
+  title: 'Transpose CSV Online: Swap Rows and Columns',
+  metaDescription: 'Flip a CSV so its rows become columns and its columns become rows. Paste it or drop a file, check the preview, download the result. Nothing is uploaded.',
+  deck: 'Paste CSV, or drop a .csv file, and get it back with every row turned into a column and every column into a row.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Swap the rows and the columns',
+  rank: 7,
   clientEntry: 'transposeCsv',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,34 +32,34 @@ module.exports = {
     buttonLabel: 'Transpose',
   },
   howSteps: [
-    'Drop or choose a .csv file, or paste CSV text directly into the text box.',
-    'Review the preview: every original row is now a column, and every original column is now a row.',
-    'Download the result as a CSV file, ready to open in Excel, Sheets, or any spreadsheet.',
+    'Choose or drop a CSV, or paste one.',
+    'Check the preview. Every row is now a column, and every column a row.',
+    'Download the CSV.',
   ],
   faqs: [
     {
-      q: 'Is my CSV sent anywhere?',
-      answerHtml: 'No. Pasted text and uploaded files are both read and transposed entirely on your device; nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'What does transpose mean?',
+      answerHtml: 'It turns the table on its side. The first row becomes the first column, the second row becomes the second column. A table with 3 rows and 5 columns comes back with 5 rows and 3 columns.',
     },
     {
-      q: 'What does "transpose" actually mean here?',
-      answerHtml: 'Every row in your file becomes one column in the output, and every column becomes one row - the same operation as a spreadsheet’s "Paste Special &gt; Transpose". A 3-row, 5-column table comes back as a 5-row, 3-column table, with the same values, just flipped along the diagonal.',
+      q: 'Can I paste cells straight from Excel?',
+      answerHtml: 'Yes. Copy them, paste them into the box, and you get a CSV back.',
     },
     {
-      q: 'What happens if rows have different numbers of columns (a ragged CSV)?',
-      answerHtml: 'Short rows are padded with blank cells up to the width of the widest row before transposing, so the result is always a clean rectangle. Nothing shifts out of place just because one row happened to have fewer fields than another.',
+      q: 'What if some rows are shorter than others?',
+      answerHtml: 'They are filled up with empty cells first, so nothing slides out of place.',
     },
     {
-      q: 'What happens to blank lines?',
-      answerHtml: 'A completely blank line (no content in any of its cells) is skipped rather than turned into an entirely empty output column. If you need a strict, literal transpose that keeps blank lines as-is, turn off "Skip blank rows" once your file is loaded.',
+      q: 'What about blank lines?',
+      answerHtml: 'They are skipped, because each one would become an empty column. Turn off “Skip blank rows” if you want to keep them.',
     },
     {
-      q: 'Does this handle quoted fields with commas or line breaks inside them?',
-      answerHtml: 'Yes. This tool reads the whole file with a full CSV parser, so a quoted field like <code>"Smith, John"</code> or a quoted field containing its own line break is kept as one field, correctly, before transposing.',
+      q: 'Is the CSV safe to open in Excel?',
+      answerHtml: 'Yes. A cell that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> and could run as a formula gets an apostrophe in front. Excel then shows it as text, apostrophe included. Negative numbers, phone numbers and @handles are left alone.',
     },
     {
-      q: 'Is the downloaded CSV safe to open in Excel or Sheets?',
-      answerHtml: 'Yes. Any cell value that would otherwise be interpreted as a spreadsheet formula (starting with <code>=</code>, <code>+</code>, <code>@</code>, or a tab) is automatically neutralized with a leading quote before download, the same protection used across every CSV export on this site.',
+      q: 'My file uses semicolons or tabs. Does that work?',
+      answerHtml: 'Yes. Excel writes semicolons in countries where the comma is the decimal point, and cells copied from a spreadsheet arrive with tabs. The separator is worked out from the file. If it came with semicolons it goes back with semicolons, so your Excel still opens it properly.',
     },
   ],
   relatedSlugs: ['merge-csv', 'split-csv', 'sort-lines'],

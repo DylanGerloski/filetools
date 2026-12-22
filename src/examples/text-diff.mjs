@@ -22,7 +22,7 @@ export const slug = 'text-diff';
 
 export const ariaLabel = 'Example comparison of two short paragraphs showing a changed word, an unchanged line, a removed line, and an added line';
 
-export const note = 'One word changed, one line removed and replaced, two lines unchanged - a small sample of every status this tool reports.';
+export const note = 'One word changed, one line replaced, and two lines are the same in both.';
 
 export const FIXTURE_TEXT_A = 'The quick brown fox jumps over the lazy dog.\nThis line stays the same.\nThis line will be removed.\nA shared line at the end.';
 export const FIXTURE_TEXT_B = 'The quick brown fox leaps over the lazy dog.\nThis line stays the same.\nA brand new line goes here.\nA shared line at the end.';

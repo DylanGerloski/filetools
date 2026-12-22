@@ -1,65 +1,91 @@
 /**
- * JSON minify/beautify -- the shared logic behind the "JSON Minify and
- * Beautify" tool. Pure data in, pure data out -- no DOM -- directly
- * unit-testable in Node (test/jsonMinifyBeautify.test.mjs) and loaded
- * client-side the same way every other src/pure/*.mjs module is.
- *
- * Both directions need the SAME successful JSON.parse first (unlike
- * ../pure/urlEncode.mjs's encode/decode, which are independent and can
- * each fail on their own) -- parseJsonSafe() is the one gate both
- * minifyJson() and beautifyJson() sit behind, so a caller only ever
- * catches one parse error, not two.
+ * Makes JSON smaller or easier to read by changing the spaces and nothing
+ * else. The text is checked with JSON.parse and then rewritten from the
+ * original characters, never from the parsed value: parsing turns
+ * 12345678901234567890 into 12345678901234567000, 1.50 into 1.5, moves keys
+ * that look like numbers to the front and drops a repeated key.
  */
 
+import { explainJsonMistake } from './jsonMistake.mjs';
+
 /**
- * @param {string} text raw text to parse as JSON.
- * @returns {{ok:true, value:*} | {ok:false, error:string}} the parsed
- *   value, or a friendly error if the text isn't valid JSON.
+ * @param {string} text
+ * @returns {{ok:true, value:*} | {ok:false, error:string}}
  */
 export function parseJsonSafe(text) {
   try {
     return { ok: true, value: JSON.parse(text) };
-  } catch (err) {
-    return { ok: false, error: formatJsonParseError(err) };
+  } catch {
+    return { ok: false, error: `That isn’t valid JSON. ${explainJsonMistake(text)}` };
   }
 }
 
-/**
- * @param {Error} err a caught SyntaxError from JSON.parse.
- * @returns {string} a one-line, plain-English message. V8's own
- *   SyntaxError.message (e.g. "Unexpected token } in JSON at position 12")
- *   already names the real problem, so it's reused as the detail rather
- *   than replaced -- same "reuse the engine's own reason" shape
- *   ../pure/yamlToJson.mjs's formatYamlError uses for js-yaml.
- */
-export function formatJsonParseError(err) {
-  const raw = err && typeof err.message === 'string' ? err.message : '';
-  const reason = raw.trim() || 'the syntax couldn’t be parsed';
-  return `That isn’t valid JSON - ${reason}. Check the syntax and try again.`;
-}
+const PLAIN = /[^\s"{}[\],:]+/y;
 
 /**
- * @param {*} value a JSON.parse()'d value.
- * @returns {string} the same value re-serialized with no whitespace at
- *   all -- the smallest valid JSON text for that value.
+ * In valid JSON everything is a string, a bracket, a comma, a colon, or a run
+ * of anything else (a number, true, false, null). Strings are scanned by hand:
+ * a pattern for them overflows the stack on a string a few megabytes long.
  */
-export function minifyJson(value) {
-  return JSON.stringify(value);
+export function tokensOf(text) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '"') {
+      let end = i + 1;
+      while (end < text.length && text[end] !== '"') end += text[end] === '\\' ? 2 : 1;
+      out.push(text.slice(i, end + 1));
+      i = end + 1;
+    } else if ('{}[],:'.includes(ch)) {
+      out.push(ch);
+      i += 1;
+    } else {
+      PLAIN.lastIndex = i;
+      const run = PLAIN.exec(text);
+      if (run) out.push(run[0]);
+      i += run ? run[0].length : 1; // no match means whitespace
+    }
+  }
+  return out;
 }
 
-/** @type {Record<string, string|number>} the three indent choices the tool
- *  page's <select> offers, keyed by their <option value>. */
+/** The three choices on the page, by <option> value. */
 export const INDENT_OPTIONS = { '2': 2, '4': 4, tab: '\t' };
 
+/** @param {string} text valid JSON. @returns {string} the same JSON on one line, without spaces. */
+export function minifyJson(text) {
+  return tokensOf(text).join('');
+}
+
 /**
- * @param {*} value a JSON.parse()'d value.
- * @param {string|number} [indent] a key of INDENT_OPTIONS ('2'/'4'/'tab'),
- *   or a raw indent value (number of spaces, or a literal string) passed
- *   straight through to JSON.stringify. Defaults to 2 spaces.
- * @returns {string} the same value re-serialized with one value/key pair
- *   per line, indented for readability.
+ * @param {string} text valid JSON.
+ * @param {string|number} [indent] a key of INDENT_OPTIONS, a number of
+ *   spaces, or the characters to indent with.
+ * @returns {string} the same JSON with one item per line.
  */
-export function beautifyJson(value, indent = 2) {
-  const resolved = Object.prototype.hasOwnProperty.call(INDENT_OPTIONS, indent) ? INDENT_OPTIONS[indent] : indent;
-  return JSON.stringify(value, null, resolved);
+export function beautifyJson(text, indent = 2) {
+  const chosen = Object.hasOwn(INDENT_OPTIONS, indent) ? INDENT_OPTIONS[indent] : indent;
+  const step = typeof chosen === 'number' ? ' '.repeat(chosen) : chosen;
+  const tokens = tokensOf(text);
+  const out = [];
+  let depth = 0;
+  const newLine = () => out.push('\n', step.repeat(depth));
+  tokens.forEach((token, i) => {
+    if (token === '{' || token === '[') {
+      out.push(token);
+      const empty = tokens[i + 1] === '}' || tokens[i + 1] === ']';
+      if (!empty) { depth += 1; newLine(); }
+    } else if (token === '}' || token === ']') {
+      const empty = tokens[i - 1] === '{' || tokens[i - 1] === '[';
+      if (!empty) { depth -= 1; newLine(); }
+      out.push(token);
+    } else if (token === ',') {
+      out.push(token);
+      newLine();
+    } else {
+      out.push(token === ':' ? ': ' : token);
+    }
+  });
+  return out.join('');
 }

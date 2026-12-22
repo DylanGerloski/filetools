@@ -91,23 +91,17 @@ test('sql-formatter: pasting SQL shows both the beautified and minified panels, 
 test('sql-formatter: changing the dialect select re-renders both panels live without re-clicking convert', async () => {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}data/sql-formatter/`, { waitUntil: 'networkidle' });
-  await page.fill('#paste-textarea', 'SELECT `id` FROM `users`');
+  await page.fill('#paste-textarea', 'select a # b\nfrom t');
   await page.locator('#paste-convert').click();
   await page.waitForSelector('.dual-result-row .table-block .json-preview');
 
   const beautifiedPanel = page.locator('.dual-result-row .table-block .json-preview').first();
-  // Default dialect (ansi) does not recognize backticks as identifier
-  // quotes, so they tokenize as stray operator characters -- still
-  // reflowed, just not preserved as one identifier token.
-  const ansiText = await beautifiedPanel.textContent();
-  assert.ok(ansiText.includes('id'), `expected id somewhere in ansi output, got: ${ansiText}`);
-
+  // A # starts a comment in MySQL and is part of a name in SQL Server.
+  await page.locator('.result select').selectOption('tsql');
+  await page.waitForFunction(() => /# b FROM/.test(document.querySelectorAll('.dual-result-row .table-block .json-preview')[1].textContent));
   await page.locator('.result select').selectOption('mysql');
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.dual-result-row .table-block .json-preview');
-    return el && el.textContent.includes('`id`');
-  });
-  assert.ok((await beautifiedPanel.textContent()).includes('`id`'));
+  await page.waitForFunction(() => /# b\n/.test(document.querySelector('.dual-result-row .table-block .json-preview').textContent));
+  assert.match(await beautifiedPanel.textContent(), /# b\nFROM t/);
   await page.close();
 });
 

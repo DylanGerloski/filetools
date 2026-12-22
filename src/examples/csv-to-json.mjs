@@ -14,7 +14,7 @@ export const slug = 'csv-to-json';
 
 export const ariaLabel = 'Example conversion of a small CSV table into a JSON array';
 
-export const note = 'A 3-row CSV converted into a 3-object JSON array. Every value stays a string.';
+export const note = 'Three rows become three objects. Every value stays text, so nothing gets rounded or loses a zero.';
 
 // 4 lines -- comfortably inside the 6-8 line hard cap.
 export const FIXTURE_TEXT = `sku,name,price

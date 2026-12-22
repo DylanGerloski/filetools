@@ -164,11 +164,10 @@ test('sortLines: type:"alpha" override forces alphabetic sort on an all-numeric-
   assert.deepEqual(result.sorted, ['00501', '02139', '90210']);
 });
 
-test('sortLines: a mixed numeric/text column falls back to alpha and sorts lexicographically', () => {
-  const rows = ['10', '2', 'N/A'];
-  const result = sortLines(rows);
+test('sortLines: text sorts the way a person counts, item 9 before item 10', () => {
+  const result = sortLines(['item 10', 'item 9', 'N/A', '2']);
   assert.equal(result.resolvedType, 'alpha');
-  assert.deepEqual(result.sorted, ['10', '2', 'N/A']);
+  assert.deepEqual(result.sorted, ['2', 'item 9', 'item 10', 'N/A']);
 });
 
 test('sortLines: non-numeric values under a forced numeric sort are pushed to the end, in both directions', () => {
@@ -179,11 +178,11 @@ test('sortLines: non-numeric values under a forced numeric sort are pushed to th
   assert.deepEqual(desc.sorted, ['a,3', 'c,1', 'b,N/A']);
 });
 
-test('sortLines: a row shorter than the chosen column sorts as if that cell were empty, not throwing', () => {
+test('sortLines: a row shorter than the chosen column goes last, as an empty cell does', () => {
   const rows = ['a,1,x', 'b', 'c,3,z'];
   const result = sortLines(rows, { column: 2 });
-  // 'b' has no field at index 2 -> treated as '' -> sorts first alphabetically.
-  assert.deepEqual(result.sorted, ['b', 'a,1,x', 'c,3,z']);
+  assert.deepEqual(result.sorted, ['a,1,x', 'c,3,z', 'b']);
+  assert.deepEqual(sortLines(rows, { column: 2, order: 'desc' }).sorted, ['c,3,z', 'a,1,x', 'b']);
 });
 
 test('sortLines: quoted CSV fields containing commas are treated as one field for column selection', () => {
@@ -201,4 +200,39 @@ test('sortLines: empty input returns an empty sorted array', () => {
 test('sortLines: single-line input returns that line unchanged', () => {
   const result = sortLines(['only-line']);
   assert.deepEqual(result.sorted, ['only-line']);
+});
+
+test('sortLines: money, percentages and dates sort by what they mean', () => {
+  assert.deepEqual(sortLines(['a;"$1,200.00"', 'b;$90.50', 'c;-$5'], { column: 1 }).sorted, ['c;-$5', 'b;$90.50', 'a;"$1,200.00"']);
+  const us = sortLines(['12/31/2025', '1/2/2026', '3/15/2024']);
+  assert.equal(us.resolvedType, 'mdy');
+  assert.deepEqual(us.sorted, ['3/15/2024', '12/31/2025', '1/2/2026']);
+  const eu = sortLines(['31/12/2025', '1/2/2026'], { order: 'desc' });
+  assert.equal(eu.resolvedType, 'dmy');
+  assert.deepEqual(eu.sorted, ['1/2/2026', '31/12/2025']);
+  assert.deepEqual(sortLines(['1/2/2026', '2/1/2026'], { type: 'dmy' }).sorted, ['2/1/2026', '1/2/2026']);
+});
+
+test('sortLines: a cell with a line break in it stays in its row', () => {
+  const lines = splitLines('b,"two\nlines"\na,one\n');
+  assert.deepEqual(sortLines(lines).sorted, ['a,one', 'b,"two\nlines"']);
+});
+
+test('sortLines: a list of written-out dates is one column, comma and all', () => {
+  const plain = sortLines(['March 15, 2026', 'January 2, 2025', 'Dec 31, 2025']);
+  assert.equal(plain.columnCount, 1);
+  assert.deepEqual(plain.sorted, ['January 2, 2025', 'Dec 31, 2025', 'March 15, 2026']);
+  const timed = sortLines(['3/15/2026, 1:05 PM', '3/15/2026, 10:00 AM', '1/2/2026, 11:59 PM']);
+  assert.deepEqual(timed.sorted, ['1/2/2026, 11:59 PM', '3/15/2026, 10:00 AM', '3/15/2026, 1:05 PM']);
+  const headed = sortLines(['Due', 'March 15, 2026', 'January 2, 2025'], { hasHeader: true });
+  assert.deepEqual(headed.sorted, ['Due', 'January 2, 2025', 'March 15, 2026']);
+  // Something after the date is a second column, and so is a name before it.
+  assert.equal(sortLines(['3/15/2026,rent', '1/2/2026,tea']).columnCount, 2);
+  assert.equal(sortLines(['Smith, John', 'Doe, Ann']).columnCount, 2);
+});
+
+test('sortLines: an AM or PM after a 2026-03-15 date is read, not compared as text', () => {
+  const lines = ['2026-03-15 2:05 PM', '2026-03-15 10:00 AM', '2026-03-14 11:00 PM', '2026-03-15 12:30 AM'];
+  assert.deepEqual(sortLines(lines).sorted, ['2026-03-14 11:00 PM', '2026-03-15 12:30 AM', '2026-03-15 10:00 AM', '2026-03-15 2:05 PM']);
+  assert.equal(sortLines(['2026-03-15T10:00:00.250', '2026-03-15T10:00:00.125']).resolvedType, 'alpha');
 });

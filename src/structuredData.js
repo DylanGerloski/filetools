@@ -7,6 +7,7 @@
  */
 
 const { SITE_NAME, absoluteUrl } = require('./site.js');
+const { CONTACT_EMAIL, X_URL } = require('./links.js');
 
 function jsonLdScript(obj) {
   const json = JSON.stringify(obj).replace(/</g, '\\u003c');
@@ -41,23 +42,46 @@ function breadcrumbJsonLd(crumbs) {
   });
 }
 
+/** Who stands behind the site. One object, reused, so the graph agrees with itself. */
+const MAKER = {
+  '@type': 'Person',
+  '@id': absoluteUrl('#maker'),
+  name: 'Dylan',
+  url: absoluteUrl(),
+  email: `mailto:${CONTACT_EMAIL}`,
+  sameAs: ['https://github.com/DylanGerloski', X_URL, 'https://builtittheycome.substack.com'],
+};
+
 /**
- * @param {{name:string, description:string, url:string}} opts
+ * @param {{name:string, description:string, url:string, image?:string,
+ *   datePublished?:string, dateModified?:string, features?:string[]}} app
  */
-function softwareApplicationJsonLd({ name, description, url }) {
+function softwareApplicationJsonLd({
+  name, description, url, image, datePublished, dateModified, features,
+}) {
   return jsonLdScript({
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
+    '@type': 'WebApplication',
     name,
     description,
     url,
     applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Any (web browser)',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires a current web browser with JavaScript.',
+    isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    ...(image ? { image } : {}),
+    ...(datePublished ? { datePublished } : {}),
+    ...(dateModified ? { dateModified } : {}),
+    ...(features && features.length ? { featureList: features } : {}),
+    isPartOf: { '@type': 'WebSite', '@id': absoluteUrl('#website') },
+    creator: MAKER,
   });
 }
 
 /**
+ * Google stopped showing FAQ rich results in 2026. The markup stays because it
+ * is still a clean, machine-readable copy of what the page says.
  * @param {Array<{q:string, answerHtml:string}>} faqs
  */
 function faqPageJsonLd(faqs) {
@@ -72,38 +96,50 @@ function faqPageJsonLd(faqs) {
   });
 }
 
-/**
- * @param {{name:string, description:string, url:string, items: Array<{name:string, url:string}>}} opts
- * @returns {string} a CollectionPage carrying an ItemList of the folder's
- *   tools -- one per folder page (site-wide navigation/IA redesign, see
- *   the folder taxonomy/nav spec section 3.4), alongside that page's own
- *   breadcrumbJsonLd() call.
- */
-function collectionPageJsonLd({ name, description, url, items }) {
+function itemList(items) {
+  return {
+    '@type': 'ItemList',
+    numberOfItems: items.length,
+    itemListElement: items.map((item, i) => ({
+      '@type': 'ListItem', position: i + 1, name: item.name, url: item.url,
+    })),
+  };
+}
+
+/** @param {{name:string, description:string, url:string, items:Array<{name:string, url:string}>}} page */
+function collectionPageJsonLd({
+  name, description, url, items,
+}) {
   return jsonLdScript({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name,
     description,
     url,
-    mainEntity: {
-      '@type': 'ItemList',
-      itemListElement: items.map((item, i) => ({
-        '@type': 'ListItem',
-        position: i + 1,
-        name: item.name,
-        url: item.url,
-      })),
-    },
+    isPartOf: { '@type': 'WebSite', '@id': absoluteUrl('#website') },
+    mainEntity: itemList(items),
   });
 }
 
+/** Tells search engines what to call the site. People type the name both ways. */
 function websiteJsonLd() {
   return jsonLdScript({
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': absoluteUrl('#website'),
     name: SITE_NAME,
+    alternateName: ['File Tools', 'usefiletools', 'usefiletools.com'],
     url: absoluteUrl(),
+    inLanguage: 'en',
+    publisher: MAKER,
+  });
+}
+
+/** Every tool, for the home page. @param {object[]} tools the TOOLS registry. */
+function toolListJsonLd(tools) {
+  return jsonLdScript({
+    '@context': 'https://schema.org',
+    ...itemList(tools.map((t) => ({ name: t.h1, url: absoluteUrl(`${t.category}/${t.slug}/`) }))),
   });
 }
 
@@ -115,4 +151,5 @@ module.exports = {
   faqPageJsonLd,
   collectionPageJsonLd,
   websiteJsonLd,
+  toolListJsonLd,
 };

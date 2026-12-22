@@ -37,9 +37,7 @@ export function parsePageRange(input, pageCount) {
       let start = parseInt(rangeMatch[1], 10);
       let end = parseInt(rangeMatch[2], 10);
       if (start > end) [start, end] = [end, start];
-      for (let n = start; n <= end; n += 1) {
-        if (n >= 1 && n <= pageCount) seen.add(n - 1);
-      }
+      for (let n = Math.max(1, start); n <= Math.min(end, pageCount); n += 1) seen.add(n - 1);
     } else if (singleMatch) {
       matchedAny = true;
       const n = parseInt(singleMatch[1], 10);
@@ -55,4 +53,18 @@ export function parsePageRange(input, pageCount) {
   }
 
   return Array.from(seen).sort((a, b) => a - b);
+}
+
+/**
+ * The other way round: what somebody would have typed for these pages.
+ * @param {Iterable<number>} indices zero-based.
+ * @returns {string} e.g. "1-3, 7".
+ */
+export function formatPageRange(indices) {
+  const runs = [];
+  for (const i of [...indices].sort((a, b) => a - b)) {
+    const last = runs[runs.length - 1];
+    if (last && last[1] === i - 1) last[1] = i; else runs.push([i, i]);
+  }
+  return runs.map(([from, to]) => (from === to ? `${from + 1}` : `${from + 1}-${to + 1}`)).join(', ');
 }

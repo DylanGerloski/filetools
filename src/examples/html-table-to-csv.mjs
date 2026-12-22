@@ -23,7 +23,7 @@ export const slug = 'html-table-to-csv';
 
 export const ariaLabel = 'Example conversion of a small HTML table into a CSV-ready grid';
 
-export const note = 'A 3-row HTML <table> converted into a 2-column grid, header row detected automatically.';
+export const note = 'The markup of a small web table, and the rows you get from it.';
 
 // 5 lines -- inside the 6-8 line hard cap.
 export const FIXTURE_HTML = `<table>

@@ -15,7 +15,7 @@ export const slug = 'jpg-png-to-pdf';
 
 export const ariaLabel = 'Two separate JPG/PNG images becoming pages of one PDF';
 
-export const note = 'Two or more images become the pages of one PDF, in the order you set. Nothing is re-compressed.';
+export const note = 'Each picture becomes one page, in the order you choose. No quality is lost.';
 
 export function render() {
   const inner = `

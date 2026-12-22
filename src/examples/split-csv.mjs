@@ -21,7 +21,7 @@ export const slug = 'split-csv';
 
 export const ariaLabel = 'Example split of a 5-row CSV file into two smaller files, 3 rows then 2';
 
-export const note = 'One file split into smaller ones by row count. The header row repeats in every output file.';
+export const note = 'Five rows, cut after the third. Both files get the header.';
 
 const INPUT_NAME = 'orders';
 const INPUT_CSV = `id,name,amount

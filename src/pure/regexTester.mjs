@@ -86,7 +86,7 @@ export function compileRegex(pattern, flags) {
   }
   const badFlag = [...flags].find((f) => !ALLOWED_FLAGS.has(f));
   if (badFlag) {
-    return { ok: false, error: `Unsupported flag "${badFlag}" - supported flags are g, i, m, s, u.` };
+    return { ok: false, error: `Unsupported flag "${badFlag}". Supported flags are g, i, m, s, u.` };
   }
   try {
     return { ok: true, regex: new RegExp(pattern, flags) };

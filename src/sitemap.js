@@ -7,7 +7,7 @@
  * page, never a real destination).
  */
 
-const { absoluteUrl, BUILD_DATE } = require('./site.js');
+const { absoluteUrl } = require('./site.js');
 const { FOLDERS } = require('./folders.js');
 
 /**
@@ -27,6 +27,7 @@ function sitemapPathsFor(tools) {
     '',
     'how-this-works/',
     'privacy/',
+    'pipes/',
     ...FOLDERS.map((f) => `${f.slug}/`),
     ...tools.map((t) => `${t.category}/${t.slug}/`),
   ];
@@ -35,15 +36,16 @@ function sitemapPathsFor(tools) {
 /**
  * @param {string[]} paths root-relative directory paths as written to
  *   dist/ (e.g. '', 'pdf/merge-pdf/', 'privacy/'). '404.html' is filtered.
- * @returns {Array<{path:string, loc:string, lastmod:string}>} sorted for
+ * @param {Record<string, string>} [dates] path -> YYYY-MM-DD, see src/lastmod.js.
+ * @returns {Array<{path:string, loc:string, lastmod?:string}>} sorted for
  *   deterministic output.
  */
-function buildSitemapEntries(paths) {
+function buildSitemapEntries(paths, dates = {}) {
   return paths
     .filter((p) => p !== '404.html')
     .slice()
     .sort()
-    .map((p) => ({ path: p, loc: absoluteUrl(p), lastmod: BUILD_DATE }));
+    .map((p) => ({ path: p, loc: absoluteUrl(p), lastmod: dates[p] }));
 }
 
 function escapeXml(str) {
@@ -55,13 +57,14 @@ function escapeXml(str) {
 
 /**
  * @param {string[]} paths see buildSitemapEntries.
+ * @param {Record<string, string>} [dates]
  * @returns {string} sitemaps.org 0.9 schema. No priority/changefreq --
  *   Google ignores both.
  */
-function renderSitemapXml(paths) {
-  const entries = buildSitemapEntries(paths);
+function renderSitemapXml(paths, dates) {
+  const entries = buildSitemapEntries(paths, dates);
   const urls = entries
-    .map((e) => `  <url>\n    <loc>${escapeXml(e.loc)}</loc>\n    <lastmod>${e.lastmod}</lastmod>\n  </url>`)
+    .map((e) => `  <url>\n    <loc>${escapeXml(e.loc)}</loc>${e.lastmod ? `\n    <lastmod>${e.lastmod}</lastmod>` : ''}\n  </url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }

@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-15',
   navLabel: 'Excel to JSON',
   h1: 'Convert Excel (XLSX) to JSON',
-  title: 'Convert Excel XLSX to JSON - In Your Browser | filetools',
-  metaDescription: 'Drop an .xlsx file and get JSON back - every sheet becomes its own array of records, free and in your browser. No upload, no sign-up.',
-  deck: 'Drop an Excel (.xlsx) file and download it as JSON. Every sheet in the workbook becomes its own array of records; nothing is sent anywhere.',
+  title: 'Excel to JSON Converter: XLSX Sheets to JSON Arrays',
+  metaDescription: 'Turn an Excel .xlsx file into JSON. Each sheet becomes its own array of records. No Excel needed, no account, and nothing is uploaded.',
+  deck: 'Drop an Excel .xlsx file and download it as JSON. Every sheet becomes its own array of records.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Every sheet as an array of records',
+  rank: 6.5,
   clientEntry: 'xlsxToJson',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,34 +32,30 @@ module.exports = {
     files: [{ filename: 'sample.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }],
   },
   howSteps: [
-    'Drop or choose an .xlsx file.',
-    'Review the preview of each sheet and toggle whether its first row is a header, if the guess looks wrong.',
-    'Download the JSON for one sheet, or all sheets at once as a single file keyed by sheet name.',
+    'Choose or drop an .xlsx file.',
+    'Check each sheet, and switch the header row off if the first row isn’t one.',
+    'Download one sheet as JSON, or all of them in one file.',
   ],
   faqs: [
     {
-      q: 'Is my spreadsheet sent anywhere?',
-      answerHtml: 'No. The file is read and converted entirely on your device - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'What does the JSON look like?',
+      answerHtml: 'Each row becomes an object, with the header row as its keys. If a sheet has no header, turn the switch off and the keys become <code>column_1</code>, <code>column_2</code> and so on. A heading that is a whole number, such as 2024, comes first in each object. JSON gives the order no meaning, so programs don’t mind.',
     },
     {
-      q: 'What does a converted sheet look like?',
-      answerHtml: 'By default, the first row becomes each record’s field names and every row after it becomes one JSON object, the same shape <code>json-to-csv</code>’s output has in reverse. If a sheet’s first row isn’t really a header, turn the toggle off and every column instead gets a name like <code>column_1</code>, <code>column_2</code>.',
+      q: 'Are numbers and dates kept as they are?',
+      answerHtml: 'Numbers become JSON numbers, and TRUE and FALSE become <code>true</code> and <code>false</code>. Dates become text such as <code>2026-08-15</code>, because JSON has no date type.',
     },
     {
-      q: 'Does it keep numbers and dates as their real types, or turn everything into text?',
-      answerHtml: 'Real types. A numeric cell becomes a JSON number, a checkbox/boolean cell becomes <code>true</code>/<code>false</code>, and a date cell becomes an ISO 8601 date string (e.g. <code>2026-08-15T00:00:00.000Z</code>) rather than whatever display format Excel happened to show.',
+      q: 'How do several sheets fit in one file?',
+      answerHtml: 'Each sheet is a list under its own name. You can also download them one by one. Hidden sheets are left out.',
     },
     {
       q: 'What about formulas and merged cells?',
-      answerHtml: 'A formula cell exports its last-calculated result, not the formula text itself - open the file in Excel first if you need it recalculated. A merged cell’s value is only present in its top-left cell; the other cells the merge covers export as empty, matching how the file stores them.',
+      answerHtml: 'A formula gives its last result. A merged cell’s value is repeated in every cell it covered.',
     },
     {
-      q: 'Does this handle every sheet in the workbook?',
-      answerHtml: 'Yes. Every visible sheet converts, each into its own array of records; hidden sheets are skipped. With more than one sheet, you can download each one separately or all of them together as one JSON file, keyed by sheet name.',
-    },
-    {
-      q: 'Is there a file size limit?',
-      answerHtml: 'Files up to 20MB. A compressed .xlsx unpacks into much more verbose XML in memory, so a very large workbook can be slow or use a lot of memory in the tab; this cap keeps that from freezing your browser.',
+      q: 'How big can the file be?',
+      answerHtml: 'Up to 20 MB. A workbook is compressed, so it takes far more memory once it’s open.',
     },
   ],
   relatedSlugs: ['json-to-csv', 'html-table-to-csv', 'xlsx-to-csv'],

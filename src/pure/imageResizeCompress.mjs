@@ -46,17 +46,14 @@ export function clampDimension(n) {
 }
 
 /**
- * @param {number} srcWidth the source image's natural width.
- * @param {number} srcHeight the source image's natural height.
- * @param {number} value the dimension the visitor just edited.
- * @param {'width'|'height'} axis which dimension `value` is.
- * @returns {number} the OTHER dimension, scaled to preserve the source
- *   image's own aspect ratio, clamped/rounded via clampDimension().
+ * Both sides after one of them was typed, in the photo's own proportions. A
+ * side that would pass the limit pulls the other one down with it.
+ * @returns {{width:number, height:number}}
  */
-export function lockedCounterpart(srcWidth, srcHeight, value, axis) {
-  const ratio = srcHeight / srcWidth;
-  const v = clampDimension(value);
-  return axis === 'width' ? clampDimension(v * ratio) : clampDimension(v / ratio);
+export function lockedSize(srcWidth, srcHeight, value, axis) {
+  const typed = clampDimension(value) / (axis === 'width' ? srcWidth : srcHeight);
+  const scale = Math.min(typed, MAX_DIMENSION_PX / Math.max(srcWidth, srcHeight));
+  return { width: clampDimension(srcWidth * scale), height: clampDimension(srcHeight * scale) };
 }
 
 /**

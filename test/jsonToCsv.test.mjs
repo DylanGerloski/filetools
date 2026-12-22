@@ -94,10 +94,22 @@ test('parseJsonArray: malformed JSON is a friendly error, not a raw SyntaxError'
   assert.match(result.error, /valid json/i);
 });
 
-test('parseJsonArray: a top-level object (not array) is rejected with a specific message', () => {
-  const result = parseJsonArray('{"a":1}');
-  assert.equal(result.ok, false);
-  assert.match(result.error, /array/i);
+test('parseJsonArray: an object that wraps one list gives that list and says where it was', () => {
+  assert.deepEqual(parseJsonArray('{"ok":true,"data":[{"a":1},{"a":2}],"tags":["x"]}'), { ok: true, records: [{ a: 1 }, { a: 2 }], from: 'data' });
+});
+
+test('parseJsonArray: any other single object is one record', () => {
+  assert.deepEqual(parseJsonArray('{"name":"Coffee"}'), { ok: true, records: [{ name: 'Coffee' }] });
+  const two = { a: [{ x: 1 }], b: [{ y: 1 }] };
+  assert.deepEqual(parseJsonArray(JSON.stringify(two)), { ok: true, records: [two] });
+});
+
+test('parseJsonArray: a bare value has no rows in it', () => {
+  assert.match(parseJsonArray('42').error, /single value/);
+});
+
+test('two values that want the same column both keep a column', () => {
+  assert.deepEqual(flattenRecord({ 'a.b': 1, a: { b: 2 } }), { 'a.b': '1', 'a.b (2)': '2' });
 });
 
 test('parseJsonArray: an empty array is rejected as nothing to convert', () => {

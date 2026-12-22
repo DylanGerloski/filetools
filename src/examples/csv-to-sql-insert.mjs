@@ -13,7 +13,7 @@ export const slug = 'csv-to-sql-insert';
 
 export const ariaLabel = 'Example of two CSV rows converted into a batched SQL INSERT statement';
 
-export const note = 'Two rows of product data, converted into a single batched INSERT statement for MySQL.';
+export const note = 'Two products, written as one INSERT statement for MySQL.';
 
 export const FIXTURE_TEXT = 'id,name,price\n1,Widget,9.99\n2,Gadget,14.50';
 

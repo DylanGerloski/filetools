@@ -104,7 +104,7 @@ export function validateEncodableText(text) {
     return { ok: false, error: 'Enter some text, a URL, or fill in the Wi-Fi fields to generate a QR code.' };
   }
   if (text.length > MAX_INPUT_LENGTH) {
-    return { ok: false, error: `That’s ${text.length} characters - QR codes top out well below that (this tool’s own cap is ${MAX_INPUT_LENGTH}). Try shorter text, or a shortened URL.` };
+    return { ok: false, error: `That’s ${text.length.toLocaleString('en-US')} characters. This tool stops at ${MAX_INPUT_LENGTH.toLocaleString('en-US')}, because a fuller code is hard to scan. Try shorter text, or a shortened URL.` };
   }
   return { ok: true };
 }

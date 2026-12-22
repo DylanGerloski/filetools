@@ -14,6 +14,9 @@
  * there is no analogous combining step here.
  */
 
+import { parseExact } from './exactJson.mjs';
+import { explainJsonMistake } from './jsonMistake.mjs';
+
 /**
  * @param {string} text raw pasted/uploaded JSON text.
  * @returns {{ok:true, value:*} | {ok:false, error:string}} a friendly,
@@ -23,13 +26,13 @@
 export function parseJsonInput(text) {
   const trimmed = String(text == null ? '' : text).trim();
   if (!trimmed) {
-    return { ok: false, error: 'That’s empty - paste or drop some JSON first.' };
+    return { ok: false, error: 'That’s empty. Paste or drop some JSON first.' };
   }
   let value;
   try {
-    value = JSON.parse(trimmed);
-  } catch (err) {
-    return { ok: false, error: 'That isn’t valid JSON - check for a missing comma, bracket, or quote and try again.' };
+    value = parseExact(trimmed);
+  } catch {
+    return { ok: false, error: `That isn’t valid JSON. ${explainJsonMistake(text)}` };
   }
   return { ok: true, value };
 }

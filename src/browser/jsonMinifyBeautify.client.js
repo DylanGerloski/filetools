@@ -18,16 +18,9 @@
 
 const PREVIEW_CHAR_LIMIT = 200000;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 function jsonBlob(text) {
   return new Blob([text], { type: 'application/json;charset=utf-8' });
@@ -59,7 +52,7 @@ function makeCopyButton(getText, label, primary) {
       await navigator.clipboard.writeText(getText());
       btn.textContent = 'Copied';
     } catch (err) {
-      btn.textContent = 'Couldn’t copy - select the text and copy manually';
+      btn.textContent = 'Couldn’t copy. Select the text and copy manually';
     }
     resetTimer = setTimeout(() => { btn.textContent = label; }, 2000);
   });
@@ -85,7 +78,7 @@ function renderPanel(title, text, downloadName, primary) {
   const badge = document.createElement('span');
   badge.className = 'page-badge';
   const charCount = text.length;
-  badge.textContent = `${title} - ${charCount.toLocaleString()} character${charCount === 1 ? '' : 's'}`;
+  badge.textContent = `${title}, ${charCount.toLocaleString()} character${charCount === 1 ? '' : 's'}`;
   head.appendChild(badge);
   block.appendChild(head);
 
@@ -121,12 +114,12 @@ function renderPanel(title, text, downloadName, primary) {
  * ../browser/urlEncode.client.js's renderResult.
  *
  * @param {HTMLElement} resultEl
- * @param {*} parsed the JSON.parse()'d value.
+ * @param {string} text the JSON as it was pasted, already checked.
  * @param {{indent: string}} optionState
  * @param {Function} minifyJson from ../pure/jsonMinifyBeautify.mjs.
  * @param {Function} beautifyJson from ../pure/jsonMinifyBeautify.mjs.
  */
-function renderResult(resultEl, parsed, optionState, minifyJson, beautifyJson) {
+function renderResult(resultEl, text, optionState, minifyJson, beautifyJson) {
   resultEl.innerHTML = '';
 
   const optionsRow = document.createElement('div');
@@ -143,7 +136,7 @@ function renderResult(resultEl, parsed, optionState, minifyJson, beautifyJson) {
   });
   select.addEventListener('change', () => {
     optionState.indent = select.value;
-    renderResult(resultEl, parsed, optionState, minifyJson, beautifyJson);
+    renderResult(resultEl, text, optionState, minifyJson, beautifyJson);
   });
   label.appendChild(select);
   optionsRow.appendChild(label);
@@ -152,21 +145,15 @@ function renderResult(resultEl, parsed, optionState, minifyJson, beautifyJson) {
   const panelsRow = document.createElement('div');
   panelsRow.className = 'dual-result-row';
 
-  const minified = minifyJson(parsed);
+  const minified = minifyJson(text);
   panelsRow.appendChild(renderPanel('Minified', minified, 'minified.json', true));
 
-  const beautified = beautifyJson(parsed, optionState.indent);
+  const beautified = beautifyJson(text, optionState.indent);
   panelsRow.appendChild(renderPanel('Beautified', beautified, 'beautified.json', false));
 
   resultEl.appendChild(panelsRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  resultEl.appendChild(supportNote);
+  appendSupportNote(resultEl);
 
   resultEl.hidden = false;
 }
@@ -184,7 +171,7 @@ export async function run(ctx) {
     import('../pure/jsonMinifyBeautify.mjs'),
   ]);
 
-  const text = await file.text();
+  const text = await readText(file);
 
   resultEl.innerHTML = '';
 
@@ -192,11 +179,11 @@ export async function run(ctx) {
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = 'That’s empty - paste or drop some JSON first.';
+    msg.textContent = 'That’s empty. Paste or drop some JSON first.';
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('error');
-    setStatus('That’s empty - paste or drop some JSON first.', 'error');
+    setStatus('That’s empty. Paste or drop some JSON first.', 'error');
     return;
   }
 
@@ -209,12 +196,12 @@ export async function run(ctx) {
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');
-    setStatus('Finished reading - that wasn’t valid JSON.', 'error');
+    setStatus('That wasn’t valid JSON.', 'error');
     return;
   }
 
   const optionState = { indent: '2' };
-  renderResult(resultEl, parsed.value, optionState, minifyJson, beautifyJson);
+  renderResult(resultEl, text, optionState, minifyJson, beautifyJson);
 
   setState('done');
   setStatus('Minified and beautified below. Copy or download whichever one you need.', 'success');

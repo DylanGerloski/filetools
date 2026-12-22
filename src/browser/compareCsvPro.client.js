@@ -86,37 +86,10 @@ function setUnlocked() {
   }
 }
 
-let excelJsPromise = null;
-function loadExcelJS() {
-  if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
-  if (!excelJsPromise) {
-    excelJsPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = new URL('../vendor/exceljs/exceljs.min.js', import.meta.url).href;
-      script.onload = () => {
-        if (window.ExcelJS) resolve(window.ExcelJS);
-        else reject(new Error('The spreadsheet writer loaded but didn’t initialize correctly.'));
-      };
-      script.onerror = () => reject(new Error('The tool’s code hasn’t finished downloading yet - reconnect for a moment, then try again.'));
-      document.head.appendChild(script);
-    }).catch((err) => {
-      excelJsPromise = null;
-      throw err;
-    });
-  }
-  return excelJsPromise;
-}
+import { readText } from '../pure/decodeText.mjs';
+import { loadExcelJS } from './excel.js';
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { downloadBlob } from './download.js';
 
 /**
  * @param {object} outcome a ../pure/csvDiff.mjs diffCsvFiles() result.
@@ -191,14 +164,14 @@ async function buildCombinedWorkbook(results) {
 }
 
 function readFilesAsText(fileList) {
-  return Promise.all(Array.from(fileList).map(async (file) => ({ name: file.name, text: await file.text() })));
+  return Promise.all(Array.from(fileList).map(async (file) => ({ name: file.name, text: await readText(file) })));
 }
 
 function renderLockedView(root, config) {
   root.innerHTML = '';
 
   const desc = document.createElement('p');
-  desc.textContent = `Compare-CSV Pro adds batch mode (compare many file pairs at once, matched by filename) and a combined Excel report with changed/added/removed rows highlighted - a one-time ${PRICE_LABEL} unlock. The free comparison above is unaffected either way.`;
+  desc.textContent = `Compare-CSV Pro adds batch mode (compare many file pairs at once, matched by filename) and a combined Excel report with changed/added/removed rows highlighted. A one-time ${PRICE_LABEL} unlock. The free comparison above is unaffected either way.`;
   root.appendChild(desc);
 
   if (config.buyUrl) {
@@ -209,14 +182,14 @@ function renderLockedView(root, config) {
     buyLink.href = config.buyUrl;
     buyLink.target = '_blank';
     buyLink.rel = 'noopener noreferrer';
-    buyLink.textContent = `Buy Pro - ${PRICE_LABEL}`;
+    buyLink.textContent = `Buy Pro: ${PRICE_LABEL}`;
     buyRow.appendChild(buyLink);
     root.appendChild(buyRow);
   } else {
     const comingSoon = document.createElement('div');
     comingSoon.className = 'alert alert-warn';
     comingSoon.setAttribute('role', 'status');
-    comingSoon.textContent = 'Not listed for sale yet - coming soon.';
+    comingSoon.textContent = 'Not listed for sale yet. Coming soon.';
     root.appendChild(comingSoon);
   }
 
@@ -279,7 +252,7 @@ function renderLockedView(root, config) {
           statusEl.appendChild(alert);
         }
       } catch {
-        statusEl.innerHTML = '<div class="alert alert-danger" role="alert">Couldn’t reach the license server - check your connection and try again.</div>';
+        statusEl.innerHTML = '<div class="alert alert-danger" role="alert">Couldn’t reach the license server. Check your connection and try again.</div>';
       } finally {
         unlockBtn.disabled = false;
         unlockBtn.textContent = 'Unlock';
@@ -342,7 +315,7 @@ function renderUnlockedView(root, config) {
       const msg = document.createElement('div');
       msg.className = 'alert alert-danger';
       msg.setAttribute('role', 'alert');
-      msg.textContent = `Too large (over 20MB): ${oversized.map((f) => f.name).join(', ')}. Nothing was read - use smaller files.`;
+      msg.textContent = `Too large (over 20MB): ${oversized.map((f) => f.name).join(', ')}. Nothing was read. Use smaller files.`;
       outEl.appendChild(msg);
       return;
     }
@@ -361,7 +334,7 @@ function renderUnlockedView(root, config) {
       const { pairs, unmatchedA, unmatchedB } = pairFilesByStem(namesA, namesB);
 
       if (pairs.length === 0) {
-        outEl.innerHTML = '<div class="alert alert-warn" role="alert">No filenames matched between Batch A and Batch B - name each pair the same (e.g. report.csv in both batches) so they can be paired.</div>';
+        outEl.innerHTML = '<div class="alert alert-warn" role="alert">No filenames matched between Batch A and Batch B. Name each pair the same (e.g. report.csv in both batches) so they can be paired.</div>';
         return;
       }
 
@@ -431,7 +404,7 @@ function renderUnlockedView(root, config) {
 
       outEl.appendChild(block);
     } catch {
-      outEl.innerHTML = '<div class="alert alert-danger" role="alert">Something went wrong reading or comparing those files - try again.</div>';
+      outEl.innerHTML = '<div class="alert alert-danger" role="alert">Something went wrong reading or comparing those files. Try again.</div>';
     } finally {
       compareBtn.disabled = false;
       compareBtn.textContent = 'Compare batch';

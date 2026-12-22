@@ -30,7 +30,7 @@ export const slug = 'merge-csv';
 
 export const ariaLabel = 'Example merge of two small CSV files with different columns into one reconciled table';
 
-export const note = 'Two files with different columns, combined into one table. A missing column becomes a blank cell, not a misaligned row.';
+export const note = 'The two files don’t have the same columns. Where a file has no value, the cell stays blank and nothing slides over.';
 
 const FILE_A_NAME = 'store-east.csv';
 const FILE_A = `sku,qty

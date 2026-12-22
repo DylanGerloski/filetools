@@ -146,7 +146,7 @@ export function decodeJwt(token, now = Date.now()) {
 
   const parts = trimmed.split('.');
   if (parts.length !== 3) {
-    return { ok: false, error: `A JWT has exactly three dot-separated parts (header.payload.signature) - this has ${parts.length}.` };
+    return { ok: false, error: `A JWT has exactly three dot-separated parts (header.payload.signature). This has ${parts.length}.` };
   }
   const [headerPart, payloadPart, signaturePart] = parts;
 

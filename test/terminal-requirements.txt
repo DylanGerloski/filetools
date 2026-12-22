@@ -1,0 +1,14 @@
+# What the commands in src/terminal/ need, at the versions they were checked with.
+img2pdf==0.6.3
+lxml==6.2.1
+openpyxl==3.1.5
+pandas==3.1.2
+pdfplumber==0.11.11
+pillow==13.0.0
+pillow_heif==1.9.0
+pypdf==7.4.2
+pypdfium2==5.16.0
+PyYAML==6.0.5
+qrcode==8.3.1
+sqlparse==0.6.1
+xmltodict==1.1.1

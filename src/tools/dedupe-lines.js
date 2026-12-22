@@ -7,10 +7,13 @@ module.exports = {
   // set it.
   launchDate: '2026-08-14',
   navLabel: 'Remove Duplicate Lines/Rows',
-  h1: 'Remove Duplicate Lines from a List or CSV',
-  title: 'Remove Duplicate Lines or CSV Rows | filetools',
-  metaDescription: 'Paste a list or drop a .txt/.csv file and get it back with duplicate lines removed, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste a list, or drop a .txt or .csv file, and download it back with every duplicate line removed.',
+  h1: 'Remove Duplicate Lines or CSV Rows',
+  title: 'Remove Duplicate Lines or CSV Rows Online',
+  metaDescription: 'Paste a list or drop a CSV and get it back without duplicates, in the same order, with a count of what was removed. Ignore case or spaces if you like.',
+  deck: 'Paste a list, or drop a .txt or .csv file, and get it back with every repeated line removed and the order kept.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Repeated lines or rows gone, order kept',
+  rank: 3,
   clientEntry: 'dedupeLines',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,30 +32,34 @@ module.exports = {
     buttonLabel: 'Remove duplicates',
   },
   howSteps: [
-    'Drop or choose a .txt or .csv file, or paste a list directly into the text box.',
-    'Turn on “ignore case”, “ignore surrounding whitespace”, or “skip blank lines” if you need them - the preview and the counts update immediately.',
-    'Review the count of duplicates removed and the preview, then download the result.',
+    'Choose or drop a .txt or .csv file, or paste your list.',
+    'Turn on the options you need: ignore capitals, ignore spaces around a line, skip blank lines.',
+    'Check how many were removed, then download the result.',
   ],
   faqs: [
     {
-      q: 'Is my list or file sent anywhere?',
-      answerHtml: 'No. Pasted text and uploaded files are both read entirely on your device - nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'How do I remove duplicate rows from a CSV?',
+      answerHtml: 'Drop the file here. A row goes only if every cell in it matches an earlier row.',
     },
     {
-      q: 'How does it decide two lines are duplicates?',
-      answerHtml: 'By exact text match, line by line - not a fuzzy or “looks similar” match. <code>foo</code> and <code>&nbsp;foo</code> (with a leading space) count as different lines unless you turn on “ignore surrounding whitespace”, and <code>Apple</code> and <code>apple</code> count as different unless you turn on “ignore case”. This is deliberate: silently treating visually different lines as identical would be a surprising thing for a dedup tool to do without being asked.',
+      q: 'Can I remove duplicates by one column, like email?',
+      answerHtml: 'Yes, in <a href="/pipes/">Pipes</a>. Drop the file there and use the step <code>dedupe --by email</code>, with your own column’s name.',
     },
     {
-      q: 'Does this work on a CSV file, not just a plain list?',
-      answerHtml: 'Yes - each row of a CSV is compared as one line of text, so a row that exactly repeats (every column, in order) is removed the same way a repeated plain-text line is. The one case this does not specially parse is a quoted CSV field that itself contains a line break; a row like that is treated as more than one line, the same way a plain text editor would show it.',
+      q: 'How do I see the duplicates instead of removing them?',
+      answerHtml: 'In <a href="/pipes/">Pipes</a>, <code>count --by email | filter --in count --above 1</code> lists every value that turns up more than once, and how often.',
     },
     {
-      q: 'Which occurrence of a duplicate is kept?',
-      answerHtml: 'The first one. Everything after the first occurrence of an exact-match duplicate is removed; the file’s original row order is otherwise preserved.',
+      q: 'Which copy is kept?',
+      answerHtml: 'The first one. Everything else stays in its original order.',
     },
     {
-      q: 'What happens to blank lines?',
-      answerHtml: 'By default, blank lines are deduped like any other line - five blank lines in a row become one. Turn on “skip blank lines” to remove all of them from the output instead.',
+      q: 'Two lines look the same, but both were kept.',
+      answerHtml: 'There is probably a space at the end of one, or a difference in capitals. Turn on “Ignore surrounding whitespace” and “Ignore case”.',
+    },
+    {
+      q: 'What about blank lines?',
+      answerHtml: 'They count as copies of each other, so one is kept. Turn on “Skip blank lines” to drop them all.',
     },
   ],
   relatedSlugs: ['html-table-to-csv', 'pdf-to-csv', 'bank-statement-to-csv', 'url-encode-decode'],

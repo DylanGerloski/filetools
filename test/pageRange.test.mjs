@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePageRange } from '../src/pure/pageRange.mjs';
+import { formatPageRange, parsePageRange } from '../src/pure/pageRange.mjs';
 
 test('single page numbers', () => {
   assert.deepEqual(parsePageRange('1, 3, 5', 10), [0, 2, 4]);
@@ -45,4 +45,14 @@ test('a range that is entirely out of bounds still throws (matched numbers, but 
   // parse error, so the caller can show a more specific "no pages in range"
   // message instead of a generic parse-failure one.
   assert.deepEqual(parsePageRange('500-600', 10), []);
+});
+
+test('a range far past the last page is quick', () => {
+  assert.deepEqual(parsePageRange('2-99999999999', 3), [1, 2]);
+});
+
+test('formatPageRange writes what somebody would have typed', () => {
+  assert.equal(formatPageRange([0, 1, 2, 6, 8, 9]), '1-3, 7, 9-10');
+  assert.equal(formatPageRange([]), '');
+  assert.deepEqual(parsePageRange(formatPageRange(new Set([4, 0, 2, 3])), 9), [0, 2, 3, 4]);
 });

@@ -105,7 +105,7 @@ test('heic-to-jpg-png: clicking "Try sample photo" loads the real bundled fixtur
   // test file's own testsrc.heic (see scripts/generate-sample-assets.js's
   // writeHeicSample() and test/fixtures/README.md for its provenance), so
   // this only passes if the click actually fetched it and ran it through
-  // the same real heic2any decode path a drop takes.
+  // the same decode path a drop takes.
   const page = await browser.newPage({ acceptDownloads: true });
   const errors = collectPageErrors(page);
 
@@ -204,5 +204,36 @@ test('heic-to-jpg-png: a corrupt/invalid HEIC file gets a clear error naming the
   await page.waitForFunction(() => (document.querySelector('.dz-status')?.textContent || '').includes('not-a-real-photo.heic'), { timeout: 20000 });
   const msg = await page.locator('.dz-status').textContent();
   assert.match(msg, /doesn.t look like a valid HEIC\/HEIF photo/);
+  await page.close();
+});
+
+/** Converts one fixture on the page and reads the color in the middle of the new file. */
+async function colorAfter(page, fixture) {
+  await page.goto(`${baseUrl}data/heic-to-jpg-png/`, { waitUntil: 'networkidle' });
+  await page.locator('#file-input').setInputFiles(path.join(path.dirname(FIXTURE), fixture));
+  await page.waitForFunction(() => /ready/.test(document.querySelector('.dz-status').textContent));
+  await page.locator('input[value="image/png"]').check();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Convert', exact: true }).click()]);
+  const png = fs.readFileSync(await download.path()).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const ctx = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    return [image.width, image.height, ...ctx.getImageData(image.width >> 1, image.height >> 1, 1, 1).data];
+  }, png);
+}
+
+test('heic-to-jpg-png: reads the kind of file newer iPhones write, which older decoders refuse', async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  assert.deepEqual(await colorAfter(page, 'shared-picture.heic'), [64, 48, 254, 0, 0, 255]);
+  await page.close();
+});
+
+test('heic-to-jpg-png: Display P3 colors are converted, so they look the same everywhere', async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  const got = await colorAfter(page, 'display-p3.heic');
+  [64, 64, 217, 42, 52, 255].forEach((want, i) => assert.ok(Math.abs(got[i] - want) <= 3, got.join()));
   await page.close();
 });

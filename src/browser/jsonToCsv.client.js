@@ -23,16 +23,9 @@
 
 const PREVIEW_LIMIT = 500;
 
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+import { appendSupportNote } from './supportNote.js';
+import { readText } from '../pure/decodeText.mjs';
+import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding. */
 function csvBlob(csvText) {
@@ -60,7 +53,7 @@ function renderResult(resultEl, columns, dataRows, rowsToCsv) {
   head.className = 'table-block-head';
   const badge = document.createElement('span');
   badge.className = 'page-badge';
-  badge.textContent = `${dataRows.length} row${dataRows.length === 1 ? '' : 's'} - ${columns.length} column${columns.length === 1 ? '' : 's'}`;
+  badge.textContent = `${dataRows.length} row${dataRows.length === 1 ? '' : 's'}, ${columns.length} column${columns.length === 1 ? '' : 's'}`;
   head.appendChild(badge);
   block.appendChild(head);
 
@@ -114,13 +107,7 @@ function renderResult(resultEl, columns, dataRows, rowsToCsv) {
   btnRow.appendChild(downloadBtn);
   block.appendChild(btnRow);
 
-  const supportNote = document.createElement('p');
-  supportNote.className = 'support-note';
-  supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-    + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-    + ' &middot; '
-    + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-  block.appendChild(supportNote);
+  appendSupportNote(block);
 
   resultEl.appendChild(block);
   resultEl.hidden = false;
@@ -140,7 +127,7 @@ export async function run(ctx) {
     import('../pure/csv.mjs'),
   ]);
 
-  const text = await file.text();
+  const text = await readText(file);
   const parsed = parseJsonArray(text);
 
   resultEl.innerHTML = '';
@@ -161,5 +148,5 @@ export async function run(ctx) {
   renderResult(resultEl, columns, dataRows, rowsToCsv);
 
   setState('done');
-  setStatus(`Converted ${dataRows.length} record${dataRows.length === 1 ? '' : 's'} into ${columns.length} column${columns.length === 1 ? '' : 's'}. Review below, then download.`, 'success');
+  setStatus(`Converted ${dataRows.length} record${dataRows.length === 1 ? '' : 's'} into ${columns.length} column${columns.length === 1 ? '' : 's'}${parsed.from ? `, from the list inside “${parsed.from}”` : ''}. Review below, then download.`, 'success');
 }

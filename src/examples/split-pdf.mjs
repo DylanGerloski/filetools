@@ -15,7 +15,7 @@ export const slug = 'split-pdf';
 
 export const ariaLabel = 'One PDF splitting into two separate files';
 
-export const note = 'One file separates into two independent files at the page you choose.';
+export const note = 'One PDF becomes two. The pages are copied as they are.';
 
 export function render() {
   const inner = `

@@ -89,7 +89,7 @@ if (toolSection) {
       const note = noteByKey[c.key](c.isPast);
       const badge = document.createElement('span');
       badge.className = 'page-badge';
-      badge.textContent = note ? `${c.label} (${c.key}): ${c.iso} - ${note}` : `${c.label} (${c.key}): ${c.iso}`;
+      badge.textContent = note ? `${c.label} (${c.key}): ${c.iso}, ${note}` : `${c.label} (${c.key}): ${c.iso}`;
       row.appendChild(badge);
     });
     return row;
@@ -110,7 +110,7 @@ if (toolSection) {
       return;
     }
 
-    statusEl.textContent = 'Decoded - nothing was sent anywhere.';
+    statusEl.textContent = 'Decoded. Nothing was sent anywhere.';
     statusEl.dataset.tone = 'success';
 
     outputContainer.appendChild(labeledBlock('Header', jsonPreview(result.header)));
@@ -125,7 +125,7 @@ if (toolSection) {
     signaturePre.textContent = result.signature;
     const signatureNote = document.createElement('p');
     signatureNote.className = 'caption';
-    signatureNote.textContent = 'Shown as-is, not verified - this tool has no key to check it against. See the FAQ below.';
+    signatureNote.textContent = 'Shown as-is, not verified. This tool has no key to check it against. See the FAQ below.';
     const signatureWrap = document.createElement('div');
     signatureWrap.append(signaturePre, signatureNote);
     outputContainer.appendChild(labeledBlock('Signature', signatureWrap));

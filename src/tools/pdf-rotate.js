@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-13',
   navLabel: 'Rotate PDF',
   h1: 'Rotate a PDF',
-  title: 'Rotate PDF Pages Free - In Your Browser | filetools',
-  metaDescription: 'Rotate all or individual pages in a PDF, free, with no upload and no sign-up. Your files never leave your device.',
-  deck: 'Rotate every page, or just the ones that need it.',
+  title: 'Rotate PDF Pages and Save: All or Just Some',
+  metaDescription: 'Turn sideways or upside-down PDF pages the right way up and save the file that way. Rotate every page or only the ones that need it. No upload.',
+  deck: 'Rotate every page, or just the ones that need it, and save the PDF that way.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Fix sideways scans for good',
+  rank: 3,
   clientEntry: 'pdfPages',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -28,30 +31,26 @@ module.exports = {
     files: [{ filename: 'sample.pdf', mimeType: 'application/pdf' }],
   },
   howSteps: [
-    'Choose or drop one PDF file.',
-    'Rotate individual pages left or right, or use “Rotate all” to turn every page at once.',
-    'Select “Save rotated PDF” and the file downloads to your device.',
+    'Choose or drop one PDF.',
+    'Turn single pages left or right, or use “Rotate all left” or “Rotate all right”.',
+    'Click “Save rotated PDF”.',
   ],
   faqs: [
     {
-      q: 'Can I rotate just one page instead of the whole document?',
-      answerHtml: 'Yes. Each page has its own rotate-left/rotate-right buttons, so you can fix a single sideways page without touching the rest.',
+      q: 'Does the rotation stay when I open the PDF somewhere else?',
+      answerHtml: 'Yes. It is saved in the file, so the page opens the right way up in any PDF reader. Turning the view in a PDF reader often isn’t saved, which is why the page is sideways again the next time.',
     },
     {
-      q: 'Is the rotation permanent, or just a display setting?',
-      answerHtml: 'It’s written into the downloaded file itself, so it opens right-side-up in any PDF viewer - not just in this browser tab.',
+      q: 'Can I rotate just one page?',
+      answerHtml: 'Yes. Every page has its own left and right buttons, so you can fix one sideways scan and leave the rest alone.',
     },
     {
-      q: 'Do you upload my file anywhere?',
-      answerHtml: 'No. The rotation happens entirely on your device. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Does rotating lower the quality?',
+      answerHtml: 'No. Only the page’s direction changes. The content is not touched.',
     },
     {
-      q: 'Does rotating reduce quality?',
-      answerHtml: 'No. Only the page orientation metadata changes - nothing is re-rendered or re-compressed.',
-    },
-    {
-      q: 'What if my PDF is password-protected?',
-      answerHtml: 'A password-protected file can’t be read in the browser without its password. Remove the password first, then rotate.',
+      q: 'What about a password-protected PDF?',
+      answerHtml: 'A locked PDF can’t be read without its password, so you’ll get a message instead of a broken file. If you know the password, open the PDF in your browser, print it to a new PDF, and rotate that one.',
     },
   ],
   relatedSlugs: ['merge-pdf', 'split-pdf', 'pdf-to-jpg-png'],

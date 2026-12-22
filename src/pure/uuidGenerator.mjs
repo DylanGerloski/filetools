@@ -143,5 +143,7 @@ export async function generateBatch({ version, count, namespace, name }) {
   const generator = version === 'v1' ? generateV1 : version === 'v7' ? generateV7 : generateV4;
   const uuids = [];
   for (let i = 0; i < count; i += 1) uuids.push(generator());
+  // Made in the same millisecond, they differ only by chance after the time.
+  if (version === 'v7') uuids.sort();
   return { ok: true, uuids };
 }

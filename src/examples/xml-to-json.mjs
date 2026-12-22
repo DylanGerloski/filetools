@@ -22,7 +22,7 @@ export const slug = 'xml-to-json';
 
 export const ariaLabel = 'Example conversion of a small XML document into JSON';
 
-export const note = 'An attribute becomes an "@" key; child elements become their own keys.';
+export const note = 'An attribute gets an @ in front of its name. Everything else keeps the name it had.';
 
 // 5 lines -- inside the 6-8 line hard cap.
 export const FIXTURE_XML = `<order id="1">
@@ -36,8 +36,8 @@ export const FIXTURE_XML = `<order id="1">
  * FIXTURE_XML shows above -- see this module's header comment for why
  * this can't be derived from FIXTURE_XML directly in this build step. The
  * whitespace-only text nodes between <item> and <price> mirror exactly
- * what a real DOMParser would hand ../browser/xmlToJson.client.js's
- * domElementToPlainNode() for this indented source text.
+ * what a real DOMParser would hand xmlToValue()
+ * in ../browser/xml.js for this indented source text.
  */
 const FIXTURE_ROOT_NODE = {
   tag: 'order',

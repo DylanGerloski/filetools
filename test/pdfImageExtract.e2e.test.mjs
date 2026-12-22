@@ -128,7 +128,7 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-test('extract-images-from-pdf: a PDF with one embedded image downloads a zip with one real PNG', async () => {
+test('extract-images-from-pdf: a PDF with one embedded image downloads as that one real PNG, not a zip', async () => {
   const page = await browser.newPage({ acceptDownloads: true });
   const errors = collectPageErrors(page);
 
@@ -140,15 +140,8 @@ test('extract-images-from-pdf: a PDF with one embedded image downloads a zip wit
     page.waitForEvent('download', { timeout: 15000 }),
     page.locator('button:has-text("Download")').click(),
   ]);
-  assert.equal(download.suggestedFilename(), 'with-image-images.zip');
-  const zipPath = await download.path();
-  const entries = unzipSync(new Uint8Array(fs.readFileSync(zipPath)));
-  const names = Object.keys(entries);
-  assert.equal(names.length, 1);
-  assert.match(names[0], /^with-image-page-1-image-01\.png$/);
-
-  // Real PNG signature, not just a non-empty file.
-  assert.deepEqual([...entries[names[0]].subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  assert.equal(download.suggestedFilename(), 'with-image-page-1-image-01.png');
+  assert.deepEqual([...fs.readFileSync(await download.path()).subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -242,7 +235,7 @@ test('extract-images-from-pdf: a PDF with no embedded images shows a plain "none
   await page.close();
 });
 
-test('extract-images-from-pdf: unchecking one image excludes it from the real downloaded zip, and every remaining thumbnail is a real image of its own extracted PNG', async () => {
+test('extract-images-from-pdf: unchecking one image excludes it from the download, and every remaining thumbnail is a real image of its own extracted PNG', async () => {
   const page = await browser.newPage({ acceptDownloads: true });
   const errors = collectPageErrors(page);
   await page.goto(`${baseUrl}pdf/extract-images-from-pdf/`, { waitUntil: 'networkidle' });
@@ -263,9 +256,7 @@ test('extract-images-from-pdf: unchecking one image excludes it from the real do
     page.waitForEvent('download', { timeout: 15000 }),
     page.locator('button:has-text("Download 1 selected image")').click(),
   ]);
-  const zipPath = await download.path();
-  const entries = unzipSync(new Uint8Array(fs.readFileSync(zipPath)));
-  assert.deepEqual(Object.keys(entries), ['two-pages-with-images-page-2-image-01.png']);
+  assert.equal(download.suggestedFilename(), 'two-pages-with-images-page-2-image-01.png');
   assert.deepEqual(errors, []);
   await page.close();
 });

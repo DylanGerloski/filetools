@@ -8,9 +8,12 @@ module.exports = {
   launchDate: '2026-08-15',
   navLabel: 'YAML to JSON',
   h1: 'Convert YAML to JSON',
-  title: 'Convert YAML to JSON - In Your Browser | filetools',
-  metaDescription: 'Paste a YAML document or drop a .yaml/.yml file and get JSON back, free and in your browser. No upload, no sign-up.',
-  deck: 'Paste YAML, or drop a .yaml/.yml file, and download it as pretty-printed JSON.',
+  title: 'YAML to JSON Converter: See What Your YAML Really Says',
+  metaDescription: 'Paste YAML and get the JSON it really means. It is a quick way to spot an indent that put a key in the wrong place. Runs in your browser, no upload.',
+  deck: 'Paste YAML, or drop a .yaml or .yml file, and download it as JSON.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'See what your YAML really says',
+  rank: 5,
   clientEntry: 'yamlToJson',
   // Registration fragment -- see pdf-merge.js's comment above its own
   // `family` field for what these mean and how they're assembled.
@@ -29,30 +32,34 @@ module.exports = {
     buttonLabel: 'Convert pasted YAML',
   },
   howSteps: [
-    'Drop or choose a .yaml/.yml file, or paste YAML directly into the text box.',
-    'Review the pretty-printed JSON preview.',
-    'Download the result as a .json file.',
+    'Paste your YAML, or drop a .yaml or .yml file.',
+    'Check the JSON.',
+    'Download it as a .json file.',
   ],
   faqs: [
     {
-      q: 'Is my YAML sent anywhere?',
-      answerHtml: 'No. Pasted YAML and uploaded files are both read and converted entirely on your device, and nothing is sent to a server. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Why did my value change?',
+      answerHtml: 'YAML guesses types when there are no quotes. <code>version: 1.10</code> is read as the number 1.1, and <code>0123</code> as 123. This is a good way to spot the values that need quotes. Put them around anything that has to stay text.',
     },
     {
-      q: 'What YAML features are supported?',
-      answerHtml: 'Standard YAML 1.1/1.2 scalars, mappings, sequences, comments, multi-line strings, anchors/aliases, and timestamps (converted to ISO 8601 date strings, the same choice this site’s Excel-to-JSON tool makes for a date cell). Custom application-specific tags aren’t evaluated as code - only plain data comes out, never executable content.',
+      q: 'What if the file has several documents, separated by ---?',
+      answerHtml: 'Each one is converted, and you get them together in one list, in order.',
     },
     {
-      q: 'What if my YAML file has more than one document (separated by ---)?',
-      answerHtml: 'Each document is converted, then combined into a single JSON array in the order they appear. A file with just one document (the common case) converts straight to that document’s own JSON value at the top level, not wrapped in an array.',
+      q: 'Are anchors and aliases supported?',
+      answerHtml: 'Yes. <code>&amp;name</code> and <code>*name</code> are filled in, so the JSON has the full value in each place.',
     },
     {
-      q: 'What happens to YAML’s special numbers like .inf or .nan?',
-      answerHtml: 'JSON itself has no way to represent infinity or “not a number” - most converters silently turn these into <code>null</code>, quietly losing the original value. This tool writes them out as the visible JSON strings <code>"Infinity"</code>, <code>"-Infinity"</code>, and <code>"NaN"</code> instead, so nothing disappears without a trace.',
+      q: 'Are comments kept?',
+      answerHtml: 'No. JSON has no comments, so they are dropped.',
     },
     {
-      q: 'What if my YAML has a syntax error?',
-      answerHtml: 'You’ll get a plain-English error naming the problem and its line and column instead of a converted file. Fix the indentation or syntax at that spot and try again.',
+      q: 'What happens to .inf and .nan?',
+      answerHtml: 'JSON has no way to write them. They come out as the text <code>"Infinity"</code> and <code>"NaN"</code>, so you can see they were there.',
+    },
+    {
+      q: 'It says my YAML isn’t valid.',
+      answerHtml: 'The message gives the line and column. Most often it’s a tab used for indenting, which YAML doesn’t allow, or a missing space after a colon.',
     },
   ],
   relatedSlugs: ['json-to-yaml', 'json-to-csv', 'flatten-json', 'xlsx-to-json'],

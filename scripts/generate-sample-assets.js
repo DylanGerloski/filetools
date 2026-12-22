@@ -3,7 +3,7 @@
 /**
  * Local, one-off generator for the per-tool "try a sample" fixture files
  * (the Squoosh sample-input pattern -- see src/pages/toolPage.js's
- * `sampleInput` field). Same shape as scripts/build-og-image.js: NOT part
+ * `sampleInput` field). Same shape as scripts/build-images.js: NOT part
  * of `npm run build` (the main static build must not depend on pdf-lib
  * doc-building or a browser being available at build time), run by hand
  * whenever a sample fixture needs to change, then commit the files it
@@ -236,7 +236,7 @@ async function writeJpgPngToPdfSamples(browser) {
 /** Copies the already-vetted real HEIC fixture (see test/fixtures/README.md
  * for its provenance/license) rather than generating a new one -- there is
  * no practical way to encode a real HEIC file from Node or a browser (this
- * repo's one HEIC-capable library, heic2any, only decodes). */
+ * repo's one HEIC-capable library, libheif-js, only decodes). */
 async function writeHeicSample() {
   const dir = path.join(ASSETS_DIR, 'heic-to-jpg-png');
   fs.mkdirSync(dir, { recursive: true });

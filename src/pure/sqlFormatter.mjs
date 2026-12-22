@@ -1,37 +1,20 @@
 /**
- * SQL formatting -- the shared logic behind the "SQL Formatter" tool.
- * Pure data in, pure data out -- no DOM -- directly unit-testable in Node
- * (test/sqlFormatter.test.mjs) and loaded client-side the same way every
- * other src/pure/*.mjs module is.
+ * Lays a SQL query out for reading, or puts it on one line. No DOM.
  *
- * SCOPE NOTE (also stated in the tool page's own FAQ copy): this is a
- * token-based reformatter, not a full SQL parser with a grammar per
- * dialect -- writing a correct, complete grammar for even one of MySQL/
- * PostgreSQL/T-SQL/SQLite/BigQuery/Snowflake is a genuinely large
- * undertaking (each has its own reserved-word set, operator quirks, and
- * statement forms), and a subtly wrong parser is worse than an honest
- * reformatter. This tokenizes the query correctly (string literals,
- * comments, and every dialect's own identifier-quoting style are never
- * misread as SQL structure), then applies one consistent, disclosed set of
- * layout rules: uppercase reserved keywords, a new line before each major
- * clause, one column per line under SELECT, and indentation that tracks
- * parenthesis depth. It does not validate that the SQL is correct, and it
- * does not understand dialect-specific grammar beyond identifier quoting
- * and a shared, broad reserved-word list covering ANSI SQL plus the
- * common keywords across all six listed dialects.
+ * This is not a SQL parser. It knows no database's full grammar, so it makes
+ * one promise and keeps it for text it has never seen before: apart from
+ * spaces, line breaks and the capitals of keywords, nothing changes. Two
+ * things that touched in the query still touch afterwards ($1, ->>, N'x',
+ * :id, @id, {{ name }}), unless a space between them is known to be harmless.
+ * Quoted text, comments and dollar-quoted blocks are copied letter for letter.
  */
 
-/** @type {Record<string, {quote:string[], label:string}>} the dialect
- *  selector's only real effect: which characters this tokenizer treats as
- *  a quoted-identifier delimiter (T-SQL's square brackets and MySQL's
- *  backticks are otherwise indistinguishable from stray punctuation).
- *  Double quotes are accepted as identifier quotes in every dialect here
- *  (the ANSI SQL standard form, and valid in all six by default or under
- *  a compatibility setting), so they're listed for all of them. */
+/** What the menu changes: how # and a backslash in a string are read. Names in
+ *  backticks and square brackets are recognized whichever one is picked. */
 export const DIALECTS = {
-  ansi: { quote: ['"'], label: 'ANSI SQL / PostgreSQL / SQLite / Snowflake' },
-  mysql: { quote: ['"', '`'], label: 'MySQL / BigQuery' },
-  tsql: { quote: ['"', '['], label: 'SQL Server (T-SQL)' },
+  ansi: { label: 'PostgreSQL, SQLite, Snowflake, Oracle' },
+  mysql: { label: 'MySQL, MariaDB, BigQuery' },
+  tsql: { label: 'SQL Server' },
 };
 
 const KEYWORDS = new Set([
@@ -50,9 +33,43 @@ const KEYWORDS = new Set([
   'true', 'false', 'cast', 'convert', 'returning',
 ]);
 
-// Clause keywords each start a fresh line at the current indent depth.
-// Multi-word entries are matched greedily (longest first) so e.g. "group
-// by" starts one new line, not two.
+// Words that are just as often the name of a column. Each is a keyword only
+// next to the words given here: `before` it, or `after` it. '#' stands for a
+// number, '?' for a placeholder, 'word' and 'string' for any name or text.
+const OBJECT = ['create', 'drop', 'alter', 'replace', 'unique', 'temporary', 'temp', 'materialized', 'truncate'];
+const SOMETIMES = {
+  first: { before: ['nulls', 'fetch'] },
+  last: { before: ['nulls'] },
+  next: { before: ['fetch'] },
+  only: { before: ['row', 'rows'] },
+  key: { before: ['primary', 'foreign', 'unique', 'duplicate'] },
+  row: { before: ['current', '#'], after: ['only'] },
+  left: { after: ['join', 'outer', 'semi', 'anti'] },
+  right: { after: ['join', 'outer', 'semi', 'anti'] },
+  full: { after: ['join', 'outer'] },
+  inner: { after: ['join'] },
+  cross: { after: ['join', 'apply'] },
+  primary: { after: ['key'] },
+  foreign: { after: ['key'] },
+  check: { after: ['('] },
+  rows: { before: ['#'], after: ['between', 'unbounded', 'current', 'only', '#'] },
+  range: { after: ['between', 'unbounded', 'current'] },
+  current: { after: ['row'] },
+  top: { after: ['#', '(', '@', ':', '?'] },
+  column: { before: ['add', 'drop', 'alter', 'rename', 'modify', 'change'] },
+  view: { before: OBJECT },
+  index: { before: OBJECT },
+  database: { before: OBJECT },
+  schema: { before: OBJECT },
+  transaction: { before: ['begin', 'commit', 'rollback', 'start'] },
+  partition: { after: ['by'] },
+  offset: { after: ['#', '?', '$', ':', '@', '('] },
+  window: { before: [')', 'word', 'string', '#'] },
+  convert: { after: ['('] },
+  cast: { after: ['('] },
+};
+
+// Each of these starts a new line. Longest first, so "group by" is one start.
 const CLAUSE_STARTS = [
   'union all', 'union', 'intersect', 'except',
   'left outer join', 'right outer join', 'full outer join',
@@ -61,328 +78,379 @@ const CLAUSE_STARTS = [
   'select', 'from', 'where', 'having', 'limit', 'offset', 'set', 'values',
   'insert into', 'update', 'delete from', 'with',
   'on',
-].sort((a, b) => b.split(' ').length - a.split(' ').length || b.length - a.length);
+].map((p) => p.split(' ')).sort((a, b) => b.length - a.length);
 
-const INDENT = '  ';
+// Longest first. An operator missing here is still safe: its characters are
+// read one by one and stay as close together as they were.
+const OPERATORS = [
+  '!~~*', '->>', '#>>', '<=>', '!~~', '~~*', '!~*', '@@@', '||/', '<->', '<#>',
+  '->', '#>', '#-', '>>', '<<', '&&', '::', '!=', '<>', '<=', '>=', '^=', '||', ':=', '=>', '<@', '@>', '?|', '?&', '!~', '~*', '~~', '@@', '|/',
+  '+=', '-=', '*=', '/=', '%=',
+];
+// These read better with a space on each side, and never mind one.
+const SPACED = new Set(['=', '<', '>', '<=', '>=', '<>', '!=', '||', '<=>', '+=', '-=', '*=', '/=', '%=']);
+
+const WORD = /[\p{L}\p{Nl}_][\p{L}\p{M}\p{N}_$]*/uy;
+const NUMBER = /(?:0[xX][0-9a-fA-F]+|(?:\d[\d_]*(?:\.(?!\.)[\d_]*)?|\.\d+)(?:[eE][+-]?\d+)?)/y;
+const DOLLAR_QUOTE = /\$(?:[A-Za-z_]\w*)?\$/y;
+// What a program fills in before the query runs: {{ x }}, {% if %}, ${x},
+// <%= x %>, %(x)s and SQLCMD's $(x). Copied whole, because it is not SQL.
+const TEMPLATE = /\{\{[^]*?\}\}|\{%[^]*?%\}|\{#[^]*?#\}|\$\{[^}]*\}|<%[^]*?%>|%\(\w+\)[a-z]|\$\(\w+\)/y;
+const PERCENT_S = /%s(?!\w)/y;
+const BRACKET_NAME = /\[[\p{L}_#@][^\]\n'"]*\]/uy;
+// Lines that other programs read on their own: batch separators for SQL Server
+// tools and the MySQL client.
+const LINE_COMMAND = /(?:GO(?:[ \t]+\d+)?|DELIMITER[ \t]+\S+)[ \t]*(?=\r?\n|$|--)/iy;
+
+const matchAt = (re, text, i) => { re.lastIndex = i; const m = re.exec(text); return m ? m[0] : ''; };
+
+/** @returns {{end:number, closed:boolean}} where a quoted run that starts at i stops. */
+function quotedRun(src, i, quote, backslash) {
+  for (let j = i + 1; j < src.length; j += 1) {
+    if (backslash && src[j] === '\\') { j += 1; continue; }
+    if (src[j] !== quote) continue;
+    if (src[j + 1] === quote) { j += 1; continue; }
+    return { end: j + 1, closed: true };
+  }
+  return { end: src.length, closed: false };
+}
+
+function read(src, dialect, backslashes) {
+  const tokens = [];
+  const n = src.length;
+  let i = 0;
+  let open = false; // a quote that never closes
+  let lineStart = true;
+  const push = (type, end) => { tokens.push({ type, value: src.slice(i, end) }); i = end; lineStart = false; };
+  const lineEnd = (from) => { const j = src.indexOf('\n', from); const e = j === -1 ? n : j; return src[e - 1] === '\r' ? e - 1 : e; };
+
+  while (i < n) {
+    const ch = src[i];
+    const two = src.slice(i, i + 2);
+
+    if (/\s/.test(ch)) {
+      let j = i + 1;
+      while (j < n && /\s/.test(src[j])) j += 1;
+      const wasStart = lineStart;
+      const value = src.slice(i, j);
+      push('ws', j);
+      lineStart = wasStart || value.includes('\n');
+      continue;
+    }
+    if (lineStart) {
+      const command = matchAt(LINE_COMMAND, src, i);
+      if (command) { push('line', i + command.trimEnd().length); continue; }
+    }
+
+    if (two === '--') {
+      // MySQL wants a space after the dashes, or 5--3 is a subtraction there.
+      // Such a line is kept as it is, which is right either way.
+      const sure = dialect !== 'mysql' || i + 2 >= n || /\s/.test(src[i + 2]);
+      push(sure && src[i + 2] !== '+' ? 'comment' : 'line-rest', lineEnd(i));
+      continue;
+    }
+    if (ch === '#' && dialect === 'mysql') { push('comment', lineEnd(i)); continue; }
+    // Elsewhere it may be a MySQL comment, or a #temp table from SQL Server,
+    // under the wrong setting. Left alone to the end of its line, both work.
+    if (ch === '#' && dialect === 'ansi' && !/[>=#-]/.test(src[i + 1] || '')) { push('line-rest', lineEnd(i)); continue; }
+    if (two === '/*') {
+      let j = src.indexOf('*/', i + 2);
+      j = j === -1 ? n : j + 2;
+      // Optimizer hints and MySQL's conditional code are instructions.
+      push(/[+!]/.test(src[i + 2] || '') ? 'hint' : 'comment', j);
+      continue;
+    }
+
+    if ('{$<%'.includes(ch)) {
+      const template = matchAt(TEMPLATE, src, i) || (/[\s(,=]/.test(src[i - 1] || '') && matchAt(PERCENT_S, src, i));
+      if (template) { push('template', i + template.length); continue; }
+    }
+    if (ch === '$' && !/[\w$]/.test(src[i - 1] || '')) {
+      const tag = matchAt(DOLLAR_QUOTE, src, i);
+      const close = tag ? src.indexOf(tag, i + tag.length) : -1;
+      if (close !== -1) { push('string', close + tag.length); continue; }
+    }
+    if (ch === "'" || ch === '"') {
+      const triple = ch.repeat(3);
+      if (dialect === 'mysql' && src.startsWith(triple, i)) {
+        const close = src.indexOf(triple, i + 3);
+        if (close !== -1) { push('string', close + 3); continue; }
+      }
+      const escaped = ch === "'"
+        ? backslashes || (/[eE]/.test(src[i - 1] || '') && !/[\p{L}\p{N}_]/u.test(src[i - 2] || ''))
+        : backslashes && dialect === 'mysql';
+      const run = quotedRun(src, i, ch, escaped);
+      open = open || !run.closed;
+      push(ch === "'" ? 'string' : 'quoted-ident', run.end);
+      continue;
+    }
+    if (ch === '`') { push('quoted-ident', quotedRun(src, i, '`', false).end); continue; }
+    if (ch === '[' && (dialect === 'tsql' || !/[\p{L}\p{N}_\])]/u.test(src[i - 1] || ''))) {
+      if (dialect === 'tsql') {
+        const j = src.indexOf(']', i);
+        push('quoted-ident', j === -1 ? n : j + 1);
+        continue;
+      }
+      const name = matchAt(BRACKET_NAME, src, i);
+      if (name) { push('quoted-ident', i + name.length); continue; }
+    }
+
+    if (/[0-9.]/.test(ch)) {
+      const number = matchAt(NUMBER, src, i);
+      if (number) { push('number', i + number.length); continue; }
+    }
+    const word = matchAt(WORD, src, i);
+    if (word) { push('word', i + word.length); continue; }
+
+    if (',();.'.includes(ch)) { push('punct', i + 1); continue; }
+    const operator = OPERATORS.find((o) => src.startsWith(o, i));
+    push('op', i + (operator ? operator.length : String.fromCodePoint(src.codePointAt(i)).length));
+  }
+  return { tokens, open };
+}
 
 /**
  * @param {string} sql
  * @param {string} dialectKey a key of DIALECTS.
- * @returns {Array<{type:string, value:string}>} type is one of 'keyword',
- *   'string', 'quoted-ident', 'comment', 'punct', 'op', 'word', 'number',
- *   'ws'.
+ * @returns {Array<{type:string, value:string}>} joined together, the values
+ *   are the query again. Types: keyword, word, string, quoted-ident, number,
+ *   template, comment, hint, line, line-rest, punct, op, ws.
  */
 export function tokenize(sql, dialectKey = 'ansi') {
-  const dialect = DIALECTS[dialectKey] || DIALECTS.ansi;
   const src = String(sql == null ? '' : sql);
-  const tokens = [];
-  let i = 0;
-  const n = src.length;
-
-  const closeFor = { '[': ']' };
-
-  while (i < n) {
-    const ch = src[i];
-
-    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
-      let j = i + 1;
-      while (j < n && /\s/.test(src[j])) j++;
-      tokens.push({ type: 'ws', value: src.slice(i, j) });
-      i = j;
-      continue;
-    }
-
-    if (ch === '-' && src[i + 1] === '-') {
-      let j = i + 2;
-      while (j < n && src[j] !== '\n') j++;
-      tokens.push({ type: 'comment', value: src.slice(i, j) });
-      i = j;
-      continue;
-    }
-
-    if (ch === '/' && src[i + 1] === '*') {
-      let j = src.indexOf('*/', i + 2);
-      j = j === -1 ? n : j + 2;
-      tokens.push({ type: 'comment', value: src.slice(i, j) });
-      i = j;
-      continue;
-    }
-
-    if (ch === "'") {
-      let j = i + 1;
-      while (j < n) {
-        if (src[j] === "'" && src[j + 1] === "'") { j += 2; continue; }
-        if (src[j] === "'") { j += 1; break; }
-        j += 1;
-      }
-      tokens.push({ type: 'string', value: src.slice(i, j) });
-      i = j;
-      continue;
-    }
-
-    if (dialect.quote.includes(ch)) {
-      const close = closeFor[ch] || ch;
-      let j = i + 1;
-      while (j < n) {
-        if (close !== ch && src[j] === close) { j += 1; break; }
-        if (close === ch && src[j] === ch && src[j + 1] === ch) { j += 2; continue; }
-        if (close === ch && src[j] === ch) { j += 1; break; }
-        j += 1;
-      }
-      tokens.push({ type: 'quoted-ident', value: src.slice(i, j) });
-      i = j;
-      continue;
-    }
-
-    if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(src[i + 1] || ''))) {
-      let j = i + 1;
-      while (j < n && /[0-9.eE+-]/.test(src[j]) && !(/[+-]/.test(src[j]) && !/[eE]/.test(src[j - 1]))) j++;
-      tokens.push({ type: 'number', value: src.slice(i, j) });
-      i = j;
-      continue;
-    }
-
-    if (/[A-Za-z_]/.test(ch)) {
-      let j = i + 1;
-      while (j < n && /[A-Za-z0-9_$]/.test(src[j])) j++;
-      const word = src.slice(i, j);
-      tokens.push({ type: KEYWORDS.has(word.toLowerCase()) ? 'keyword' : 'word', value: word });
-      i = j;
-      continue;
-    }
-
-    const twoChar = src.slice(i, i + 2);
-    if (['<=', '>=', '<>', '!=', '||', '::'].includes(twoChar)) {
-      tokens.push({ type: 'op', value: twoChar });
-      i += 2;
-      continue;
-    }
-
-    if (',();.'.includes(ch)) {
-      tokens.push({ type: 'punct', value: ch });
-      i += 1;
-      continue;
-    }
-
-    tokens.push({ type: 'op', value: ch });
-    i += 1;
+  const dialect = DIALECTS[dialectKey] ? dialectKey : 'ansi';
+  let { tokens, open } = read(src, dialect, dialect === 'mysql');
+  // 'it\'s' ends early where a backslash means nothing. A letter right after
+  // that, or a quote left open at the end, says it was meant as an escape.
+  if (src.includes('\\') && (open || (dialect !== 'mysql' && /\\'[\p{L}\p{N}]/u.test(src)))) {
+    const other = read(src, dialect, dialect !== 'mysql');
+    if (!other.open) ({ tokens } = other);
   }
-
+  markKeywords(tokens);
   return tokens;
 }
 
+function markKeywords(tokens) {
+  const solid = tokens.map((t, k) => k).filter((k) => !['ws', 'comment', 'hint'].includes(tokens[k].type));
+  const sign = (t) => {
+    if (!t) return [];
+    if (t.type === 'number') return ['#'];
+    if (t.type === 'word') return [t.value.toLowerCase(), 'word'];
+    if (t.type === 'keyword') return [t.value.toLowerCase()];
+    if (t.type === 'template') return ['?'];
+    if (t.type === 'quoted-ident') return ['word'];
+    return t.type === 'string' ? ['string'] : [t.value];
+  };
+  solid.forEach((k, at) => {
+    const t = tokens[k];
+    const word = t.value.toLowerCase();
+    if (t.type !== 'word' || !KEYWORDS.has(word)) return;
+    // t.order, :order, @key, arr[offset]
+    const touching = tokens[k - 1]?.type === 'ws' ? '' : tokens[k - 1]?.value.slice(-1) || '';
+    if (/[.:@#$%\\{&?[]/.test(touching) || tokens[k + 1]?.value === '.') return;
+    const before = tokens[solid[at - 1]];
+    const after = tokens[solid[at + 1]];
+    const rule = SOMETIMES[word];
+    if (rule) {
+      const ok = sign(before).some((s) => rule.before?.includes(s)) || sign(after).some((s) => rule.after?.includes(s));
+      if (!ok) return;
+    }
+    t.type = 'keyword';
+  });
+}
+
 /**
- * @param {Array<{type:string, value:string}>} tokens from tokenize(),
- *   still carrying 'ws' tokens.
- * @returns {Array<{type:string, value:string}>} the same tokens with
- *   every 'ws' entry removed and every keyword's value uppercased --
- *   the two normalizations both beautify() and minify() start from.
+ * Drops the white space, writes keywords in capitals, and leaves on each token
+ * what the white space said: `gap` (there was some, or a comment) and `fresh`
+ * (it was the first thing on its line).
  */
-function significantTokens(tokens) {
-  return tokens
-    .filter((t) => t.type !== 'ws')
-    .map((t) => (t.type === 'keyword' ? { ...t, value: t.value.toUpperCase() } : t));
+function significantTokens(sql, dialectKey, { comments }) {
+  const out = [];
+  let gap = false;
+  let fresh = true;
+  for (const t of tokenize(sql, dialectKey)) {
+    if (t.type === 'ws') { gap = true; fresh = fresh || t.value.includes('\n'); continue; }
+    if (t.type === 'comment' && !comments) { gap = true; continue; }
+    out.push({ ...t, value: t.type === 'keyword' ? t.value.toUpperCase() : t.value, gap, fresh });
+    gap = false;
+    fresh = false;
+  }
+  return out;
+}
+
+const is = (t, value) => !!t && t.type === 'punct' && t.value === value;
+const isName = (t) => ['word', 'keyword', 'quoted-ident'].includes(t.type);
+const isWhole = (t) => ['word', 'keyword', 'number', 'string', 'quoted-ident', 'template'].includes(t.type);
+
+/** Whether a space goes between two neighbors. `tableName` is true when `a` names a table, not a function. */
+function spaceBetween(a, b, { tableName, generic }) {
+  if (!a) return false;
+  if (is(b, ',') || is(b, ';') || is(b, ')') || is(a, '(')) return false;
+  // Only names close up around a dot.
+  if ((is(a, '.') && (isName(b) || b.value === '*')) || (is(b, '.') && isName(a))) return false;
+  if (is(b, '(')) {
+    if (a.type === 'word') return tableName;
+    if (a.type === 'keyword') return !['CAST', 'CONVERT'].includes(a.value);
+    if (a.type === 'quoted-ident') return b.gap || tableName;
+  }
+  if (is(a, ',') || is(a, ';') || b.gap) return true;
+  if (generic && (/^[<>]/.test(a.value) || /^[<>]/.test(b.value))) return false;
+  // The source had them touching. Part them only where that is known to be safe.
+  if (b.type === 'op' && SPACED.has(b.value)) return isWhole(a) || is(a, ')') || a.value === ']';
+  if (a.type === 'op' && SPACED.has(a.value)) return isWhole(b) || is(b, '(') || '-+@:$?'.includes(b.value[0]);
+  if (a.type === 'keyword') return !['::', '.', '['].includes(b.value);
+  if (b.type === 'keyword') return true;
+  if (a.type === 'comment' || b.type === 'comment' || a.type === 'hint' || b.type === 'hint') return true;
+  return is(a, ')') && isWhole(b);
 }
 
 function clauseStartAt(tokens, index) {
-  for (const phrase of CLAUSE_STARTS) {
-    const words = phrase.split(' ');
-    if (index + words.length > tokens.length) continue;
-    const slice = tokens.slice(index, index + words.length);
-    if (slice.every((t) => t.type === 'keyword') && slice.map((t) => t.value.toLowerCase()).join(' ') === phrase) {
-      return words.length;
-    }
-  }
-  return 0;
+  if (tokens[index].type !== 'keyword') return 0;
+  // a IS DISTINCT FROM b
+  if (tokens[index].value === 'FROM' && tokens[index - 1]?.value === 'DISTINCT') return 0;
+  const found = CLAUSE_STARTS.find((words) => words.every((w, k) => {
+    const t = tokens[index + k];
+    return t && t.type === 'keyword' && t.value.toLowerCase() === w;
+  }));
+  return found ? found.length : 0;
+}
+
+const NAMES_A_TABLE = new Set(['INTO', 'TABLE', 'UPDATE']);
+const hasGenerics = (sql) => /\b(?:array|struct)\s*</i.test(sql);
+const INDENT = '  ';
+
+/** @param {string} sql @returns {string} the key of DIALECTS this most looks like. */
+export function guessDialect(sql) {
+  const src = String(sql == null ? '' : sql);
+  if (/^[ \t]*GO[ \t]*$/im.test(src) || /(?:^|[\s,.(])\[[A-Za-z_][\w ]*\]/.test(src) || /\b(?:from|join|into|table|update)\s+#\w/i.test(src)) return 'tsql';
+  if (src.includes('`') || /^[ \t]*#/m.test(src) || /\\'[\p{L}\p{N}]/u.test(src)) return 'mysql';
+  return 'ansi';
 }
 
 /**
  * @param {string} sql
- * @param {string} [dialectKey] a key of DIALECTS. Defaults to 'ansi'.
- * @returns {string} the query reformatted: uppercase keywords, a new line
- *   before each major clause, one SELECT column per line, indentation
- *   tracking parenthesis depth.
+ * @param {string} [dialectKey] a key of DIALECTS.
+ * @returns {string} a new line for each clause, one SELECT column per line,
+ *   and subqueries indented.
  */
 export function beautify(sql, dialectKey = 'ansi') {
-  const tokens = significantTokens(tokenize(sql, dialectKey));
-  if (!tokens.length) return '';
+  const tokens = significantTokens(sql, dialectKey, { comments: true });
+  const generic = hasGenerics(sql);
 
   const lines = [];
   let current = '';
-  let depth = 0;
-  // The last real token appended to the still-open `current` line (null
-  // right after a flush) -- spacing before '(' and ')' depends on it: no
-  // space between a function name and its call, e.g. COUNT(x), but a space
-  // after a keyword, e.g. "IN (" or "VALUES (".
-  let lastTok = null;
-  // True while the word (or dotted schema.table chain) currently being
-  // built is a DDL/DML object name -- the table in INSERT INTO/CREATE
-  // TABLE/ALTER TABLE -- rather than a function name. A table name's own
-  // column-list paren still gets its usual space ("users (name, email)"),
-  // even though it's syntactically identical (a word immediately followed
-  // by '(') to a function call, which must not.
-  let inObjectNamePosition = false;
-  // Only a paren immediately followed by SELECT/WITH (a real subquery) gets
-  // its own indented lines; a plain function-call paren (COUNT(x), SUM(x))
-  // stays inline at the surrounding line's depth. One boolean per currently
-  // -open paren, so a nested subquery-inside-a-function-call (or vice
-  // versa) unwinds correctly on its matching close.
-  const parenIsSubquery = [];
-  // Which depths are currently inside a SELECT column list -- a comma at
-  // that exact depth starts a new column line; a comma inside a function
-  // call's argument list (a different, deeper or inline, context) does not.
-  const selectListAtDepth = {};
+  let last = null; // the token `current` ends with
+  let tableName = false;
+  let base = 0; // how far the clauses of this query are indented
+  let inClause = false;
+  let inSelectList = false;
+  let indent = null; // of `current`, when it isn't the usual
+  // One entry per open paren: what to go back to after a subquery, or null
+  // for a plain one, where everything stays on the line.
+  const parens = [];
+  let afterNotes = -1; // the first token after the run of comments we are in
 
+  const indentNow = () => indent ?? base + (inClause ? 1 : 0);
   function flush() {
-    const trimmed = current.trim();
-    if (trimmed) {
-      // A SELECT column list's own first line ("SELECT id,") stays at the
-      // clause's own indent; every later column line for that same list
-      // (comma-broken, or the trailing column just before the next clause)
-      // sits one level deeper, whichever token triggered this flush.
-      const isClauseOpeningLine = trimmed.toUpperCase().startsWith('SELECT');
-      const extra = selectListAtDepth[depth] && !isClauseOpeningLine ? 1 : 0;
-      lines.push(INDENT.repeat(depth + extra) + trimmed);
-    }
+    if (current) lines.push(INDENT.repeat(indentNow()) + current);
     current = '';
-    lastTok = null;
-    inObjectNamePosition = false;
+    last = null;
+    indent = null;
+  }
+  function append(t) {
+    current += (last && spaceBetween(last, t, { tableName, generic }) ? ' ' : '') + t.value;
+    last = t;
   }
 
-  function append(text, { spaceBefore = true } = {}) {
-    const needsSpace = spaceBefore && current.length > 0 && !current.endsWith('.') && !current.endsWith('(');
-    current += (needsSpace ? ' ' : '') + text;
-  }
-
-  let i = 0;
-  while (i < tokens.length) {
+  for (let i = 0; i < tokens.length; i += 1) {
     const t = tokens[i];
+    const inline = parens.at(-1) === null;
 
-    // A clause keyword (ORDER BY, GROUP BY, ...) only starts a fresh
-    // page-level line when it's a real top-level (or subquery-top-level)
-    // clause. Inside a non-subquery paren -- a function call's argument
-    // list, most importantly a window function's OVER (...) spec -- the
-    // same keywords are part of that inline argument list (PARTITION BY
-    // ..., ORDER BY ... inside OVER (...)) and must stay on the current
-    // line, not force a page-level flush/newline.
-    const insideNonSubqueryParen = depth > 0 && parenIsSubquery.at(-1) === false;
-    const clauseLen = insideNonSubqueryParen ? 0 : clauseStartAt(tokens, i);
-    if (clauseLen) {
+    if (t.type === 'line') {
       flush();
-      const phrase = tokens.slice(i, i + clauseLen).map((tok) => tok.value).join(' ');
-      current = phrase;
-      selectListAtDepth[depth] = tokens[i].value === 'SELECT';
-      lastTok = tokens[i + clauseLen - 1];
-      // "INSERT INTO" and "UPDATE" are immediately followed by the target
-      // table's own (possibly dotted) name -- that name's column-list
-      // paren must keep its space, unlike a function call.
-      const lastWord = phrase.split(' ').pop();
-      inObjectNamePosition = lastWord === 'INTO' || phrase === 'UPDATE';
-      i += clauseLen;
+      lines.push(t.value);
+      inClause = false;
+      continue;
+    }
+    if (t.type === 'comment' || t.type === 'line-rest') {
+      const ownLine = t.fresh && t.type === 'comment';
+      if (ownLine) {
+        flush();
+        if (afterNotes < i) for (afterNotes = i; tokens[afterNotes]?.type === 'comment';) afterNotes += 1;
+        if (!tokens[afterNotes] || (!inline && clauseStartAt(tokens, afterNotes))) indent = base;
+      }
+      // A note behind a comma belongs to the line the comma ended.
+      if (!current && !t.fresh && lines.length) lines[lines.length - 1] += ` ${t.value}`;
+      else append(t);
+      if (current && (ownLine || !t.value.startsWith('/*'))) flush();
       continue;
     }
 
-    if (t.type === 'punct' && t.value === '(') {
+    // Inside a function call or OVER (...), ORDER BY stays where it is.
+    const words = inline ? 0 : clauseStartAt(tokens, i);
+    if (words) {
+      flush();
+      const phrase = tokens.slice(i, i + words);
+      current = phrase.map((w) => w.value).join(' ');
+      last = phrase.at(-1);
+      indent = base;
+      inClause = true;
+      inSelectList = t.value === 'SELECT';
+      tableName = NAMES_A_TABLE.has(last.value);
+      i += words - 1;
+      continue;
+    }
+
+    if (is(t, '(')) {
+      append(t);
+      tableName = false;
       const next = tokens[i + 1];
-      const isSubquery = !!next && next.type === 'keyword' && (next.value === 'SELECT' || next.value === 'WITH');
-      // No space between an identifier and its call paren -- COUNT(x), not
-      // COUNT (x) -- unless that identifier is a table/object name rather
-      // than a function name (INSERT INTO users (...), CREATE TABLE foo
-      // (...)), which keeps its usual space. A keyword like IN/VALUES/OVER
-      // always keeps its usual space before the paren regardless.
-      const isCallParen = lastTok && lastTok.type === 'word' && !inObjectNamePosition;
-      append('(', { spaceBefore: !isCallParen });
-      inObjectNamePosition = false;
-      lastTok = t;
-      if (isSubquery) flush();
-      depth += 1;
-      parenIsSubquery.push(isSubquery);
-      i += 1;
+      if (next && next.type === 'keyword' && (next.value === 'SELECT' || next.value === 'WITH')) {
+        const at = indentNow();
+        parens.push({ base, inClause, inSelectList, at });
+        flush();
+        base = at + 1;
+        inClause = false;
+        inSelectList = false;
+      } else parens.push(null);
       continue;
     }
-    if (t.type === 'punct' && t.value === ')') {
-      const wasSubquery = parenIsSubquery.pop();
-      if (wasSubquery) flush();
-      depth = Math.max(0, depth - 1);
-      delete selectListAtDepth[depth + 1];
-      append(')', { spaceBefore: false });
-      lastTok = t;
-      i += 1;
+    if (is(t, ')') && parens.length) {
+      const back = parens.pop();
+      if (back) {
+        flush();
+        ({ base, inClause, inSelectList, at: indent } = back);
+      }
+      append(t);
       continue;
     }
-    if (t.type === 'punct' && t.value === ',') {
-      current += ',';
-      if (selectListAtDepth[depth]) flush();
-      i += 1;
-      continue;
-    }
-    if (t.type === 'punct' && t.value === ';') {
-      current += ';';
-      flush();
-      i += 1;
-      continue;
-    }
-    if (t.type === 'punct' && t.value === '.') {
-      current += '.';
-      lastTok = t;
-      i += 1;
-      continue;
-    }
-
-    // CREATE TABLE / ALTER TABLE: the word right after TABLE is the target
-    // table's own name, same object-name-position exception as INSERT
-    // INTO/UPDATE above. Any other keyword ends whatever object-name
-    // position was in effect (e.g. AS, a real column-list has ended).
-    if (t.type === 'keyword' && t.value === 'TABLE') {
-      inObjectNamePosition = true;
-    } else if (t.type === 'keyword') {
-      inObjectNamePosition = false;
-    }
-
-    append(t.value);
-    lastTok = t;
-    i += 1;
+    append(t);
+    if (is(t, ',') && inSelectList && !inline) flush();
+    else if (is(t, ';')) { flush(); inClause = false; inSelectList = false; }
+    else if (t.type === 'keyword') tableName = NAMES_A_TABLE.has(t.value);
   }
   flush();
-
   return lines.join('\n');
 }
 
 /**
  * @param {string} sql
- * @param {string} [dialectKey] a key of DIALECTS. Defaults to 'ansi'.
- * @returns {string} the query on one line: comments stripped, all
- *   whitespace collapsed to single spaces (none at all around `(` `)` `,`
- *   `.`), keywords uppercased.
+ * @param {string} [dialectKey] a key of DIALECTS.
+ * @returns {string} the query on one line, without its comments. A line that
+ *   has to stand alone (GO, or text that may be a comment) keeps its line break.
  */
 export function minify(sql, dialectKey = 'ansi') {
-  const tokens = significantTokens(tokenize(sql, dialectKey)).filter((t) => t.type !== 'comment');
+  const generic = hasGenerics(sql);
   let out = '';
-  let lastTok = null;
-  // Same object-name exception as beautify: INSERT INTO/UPDATE/CREATE
-  // TABLE/ALTER TABLE's own target table name keeps its usual space
-  // before a column-list paren, even though it's otherwise a word
-  // immediately followed by '(' just like a function call.
-  let inObjectNamePosition = false;
-  for (const t of tokens) {
-    if (t.type === 'punct' && (t.value === ')' || t.value === ',' || t.value === ';' || t.value === '.')) {
-      out += t.value;
-      lastTok = t;
-      continue;
-    }
-    // No space between an identifier and its call paren -- COUNT(x), not
-    // COUNT (x) -- unless it's a table/object name, per above.
-    const isCallParen = t.type === 'punct' && t.value === '(' && lastTok && lastTok.type === 'word' && !inObjectNamePosition;
-    const needsSpace = out.length > 0 && !isCallParen && !/[\s(.]$/.test(out);
-    out += (needsSpace ? ' ' : '') + t.value;
-    if (t.type === 'punct' && t.value === '(') {
-      inObjectNamePosition = false;
-    } else if (t.type === 'keyword' && (t.value === 'INTO' || t.value === 'TABLE' || t.value === 'UPDATE')) {
-      inObjectNamePosition = true;
-    } else if (t.type === 'keyword') {
-      inObjectNamePosition = false;
-    }
-    lastTok = t;
+  let last = null;
+  let tableName = false;
+  for (const t of significantTokens(sql, dialectKey, { comments: false })) {
+    if (t.type === 'line' && out && !out.endsWith('\n')) { out += '\n'; last = null; }
+    out += (last && spaceBetween(last, t, { tableName, generic }) ? ' ' : '') + t.value;
+    last = t;
+    if (t.type === 'line' || t.type === 'line-rest') { out += '\n'; last = null; }
+    if (is(t, '(')) tableName = false;
+    else if (t.type === 'keyword') tableName = NAMES_A_TABLE.has(t.value);
   }
-  return out;
+  return out.replace(/\n$/, '');
 }

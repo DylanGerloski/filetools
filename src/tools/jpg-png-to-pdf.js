@@ -5,10 +5,13 @@ module.exports = {
   category: 'pdf',
   launchDate: '2026-08-25',
   navLabel: 'JPG/PNG to PDF',
-  h1: 'Convert JPG/PNG to PDF',
-  title: 'Convert JPG/PNG to PDF Free - In Your Browser | filetools',
-  metaDescription: 'Combine JPG and PNG images into a single PDF, free, with no upload and no sign-up. Reorder images before converting. Your files never leave your device.',
-  deck: 'Choose or drop one or more JPG/PNG images, put them in order, and download a single PDF - one page per image.',
+  h1: 'Convert JPG or PNG to PDF',
+  title: 'JPG to PDF and PNG to PDF: Combine Images in Order',
+  metaDescription: 'Put JPG and PNG images into one PDF, one page each, in the order you choose. Handy for scans and receipts. Your files never leave your computer.',
+  deck: 'Drop one or more JPG or PNG images, put them in order, and download a single PDF with one page per image.',
+  // One short line for lists, and the place in its folder (lowest first).
+  blurb: 'Scans and photos into one PDF',
+  rank: 4,
   clientEntry: 'imagesToPdf',
   // Registration fragment -- see src/tools/pdf-merge.js's comment above
   // its own `family` field for what these mean.
@@ -24,6 +27,7 @@ module.exports = {
   fileTypeLabel: 'JPG or PNG image',
   accepts: 'image/jpeg,image/png,.jpg,.jpeg,.png',
   multiple: true,
+  gathers: Infinity, // files added later join the ones already there
   // sampleInput: see src/tools/pdf-merge.js's comment above its own
   // `family` field. One of each format on purpose, per this tool's own
   // "can I mix JPG and PNG" FAQ.
@@ -35,30 +39,34 @@ module.exports = {
     ],
   },
   howSteps: [
-    'Choose or drop one or more JPG/PNG images.',
-    'Drag the images (or use the up/down buttons) to set the order they should appear as pages.',
-    'Select “Convert to PDF” and the combined file downloads straight to your device.',
+    'Choose or drop your JPG and PNG images. You can keep adding more, a few at a time.',
+    'Use the up and down arrows to set the page order.',
+    'Click “Convert to PDF”.',
   ],
   faqs: [
     {
-      q: 'Do you upload my images anywhere?',
-      answerHtml: 'No. Every image is read and drawn into the PDF entirely on your device using your browser’s own processing power. Turn off your Wi-Fi after the page loads and it still works.',
+      q: 'Can I mix JPG and PNG in one PDF?',
+      answerHtml: 'Yes. Each image becomes a page, in the order you set.',
     },
     {
-      q: 'Can I mix JPG and PNG files in the same PDF?',
-      answerHtml: 'Yes. Choose or drop any mix of .jpg and .png files - each becomes its own page, in the order you set, regardless of which format it started as.',
+      q: 'What size are the pages?',
+      answerHtml: 'Each page takes the shape of its own image, at 144 pixels to the inch. Nothing is cropped, stretched or given white borders, and a portrait photo gets a portrait page.',
     },
     {
-      q: 'What page size does each image get?',
-      answerHtml: 'Each PDF page matches its own image’s aspect ratio exactly, sized at 144 DPI (144 image pixels per inch of page), so nothing is cropped, stretched, or padded with blank margins - a portrait photo gets a portrait page, a landscape photo gets a landscape page, sized reasonably for printing or viewing at actual size.',
+      q: 'Will my phone photos come out sideways?',
+      answerHtml: 'They shouldn’t. Phones often save a photo lying down with a note saying which way is up. This tool reads that note and turns the page.',
     },
     {
-      q: 'Is there a limit on how many images I can convert?',
-      answerHtml: 'No hard limit from this tool - since everything runs in your browser rather than on a server, the only real limit is your device’s own memory. Each individual image is capped at 20MB.',
+      q: 'Does it lower the image quality?',
+      answerHtml: 'No. A JPG goes in exactly as it is, and a PNG keeps every pixel.',
     },
     {
-      q: 'Does converting reduce image quality?',
-      answerHtml: 'No. Each image’s original pixel data is embedded in the PDF as-is - nothing is re-compressed or re-encoded, so the result looks identical to the source images.',
+      q: 'How many images can I add?',
+      answerHtml: 'As many as your computer’s memory allows. Each one can be up to 20 MB.',
+    },
+    {
+      q: 'My iPhone photos are HEIC files. What now?',
+      answerHtml: 'Convert them with <a href="/data/heic-to-jpg-png/">HEIC to JPG or PNG</a> first. It has a button that sends the result here.',
     },
   ],
   relatedSlugs: ['pdf-to-jpg-png', 'heic-to-jpg-png', 'merge-pdf', 'split-pdf'],

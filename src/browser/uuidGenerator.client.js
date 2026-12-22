@@ -11,6 +11,7 @@
 // already uses (see ./csvToSqlInsert.client.js's renderResult for the
 // closest sibling of this pattern).
 
+import { appendSupportNote } from './supportNote.js';
 import { generateBatch, NAMESPACES } from '../pure/uuidGenerator.mjs';
 
 const MAX_COUNT = 1000;
@@ -23,16 +24,7 @@ const NAMESPACE_OPTIONS = [
   { value: 'custom', label: 'Custom namespace UUID' },
 ];
 
-function downloadBlob(blob, filename) {
-  const objectUrl = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = objectUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
-}
+import { downloadBlob } from './download.js';
 
 function makeCopyButton(getText, label) {
   const btn = document.createElement('button');
@@ -47,7 +39,7 @@ function makeCopyButton(getText, label) {
       await navigator.clipboard.writeText(getText());
       btn.textContent = 'Copied';
     } catch (err) {
-      btn.textContent = 'Couldn’t copy - select the text and copy manually';
+      btn.textContent = 'Couldn’t copy. Select the text and copy manually';
     }
     resetTimer = setTimeout(() => { btn.textContent = label; }, 2000);
   });
@@ -81,10 +73,10 @@ function render(resultEl, state, restoreFocus) {
   versionLabel.appendChild(document.createTextNode('Version: '));
   const versionSelect = document.createElement('select');
   [
-    ['v4', 'v4 - random'],
-    ['v7', 'v7 - time-ordered (recommended for new IDs)'],
-    ['v1', 'v1 - time-based'],
-    ['v5', 'v5 - name-based (SHA-1)'],
+    ['v4', 'v4, random'],
+    ['v7', 'v7, in time order (good for database keys)'],
+    ['v1', 'v1, time-based'],
+    ['v5', 'v5, from a name (SHA-1)'],
   ].forEach(([value, label]) => {
     const opt = document.createElement('option');
     opt.value = value;
@@ -234,13 +226,7 @@ function render(resultEl, state, restoreFocus) {
 
     resultEl.appendChild(block);
 
-    const supportNote = document.createElement('p');
-    supportNote.className = 'support-note';
-    supportNote.innerHTML = 'That ran entirely on your machine - no servers, no cost to run. If it saved you time, you can buy me a coffee: '
-      + '<a href="https://ko-fi.com/flavaa" target="_blank" rel="noopener noreferrer">Ko-fi</a>'
-      + ' &middot; '
-      + '<a href="https://buymeacoffee.com/dylanger254" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>.';
-    resultEl.appendChild(supportNote);
+    appendSupportNote(resultEl);
 
     resultEl.hidden = false;
   });

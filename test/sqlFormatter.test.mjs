@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tokenize, beautify, minify, DIALECTS } from '../src/pure/sqlFormatter.mjs';
+import { beautify, DIALECTS, guessDialect, minify, tokenize } from '../src/pure/sqlFormatter.mjs';
 
 // -- tokenize -------------------------------------------------------------
 
@@ -30,12 +30,11 @@ test('tokenize: double quotes are a quoted identifier in every dialect', () => {
   }
 });
 
-test('tokenize: backticks are a quoted identifier only for the mysql dialect', () => {
-  const mysqlTokens = tokenize('SELECT `my col` FROM t', 'mysql').filter((t) => t.type !== 'ws');
-  assert.equal(mysqlTokens.find((t) => t.type === 'quoted-ident')?.value, '`my col`');
-
-  const ansiTokens = tokenize('SELECT `x`', 'ansi').filter((t) => t.type !== 'ws');
-  assert.equal(ansiTokens.find((t) => t.type === 'quoted-ident'), undefined);
+test('tokenize: a name in backticks is one token whatever the setting, since a backtick means nothing else', () => {
+  for (const dialect of Object.keys(DIALECTS)) {
+    const tokens = tokenize('SELECT `my col` FROM t', dialect).filter((t) => t.type !== 'ws');
+    assert.equal(tokens.find((t) => t.type === 'quoted-ident')?.value, '`my col`', dialect);
+  }
 });
 
 test('tokenize: square brackets are a quoted identifier only for the tsql dialect', () => {
@@ -257,4 +256,68 @@ test('beautify then minify then beautify again is stable (idempotent up to white
   const once = beautify(original);
   const twice = beautify(minify(once));
   assert.equal(once, twice);
+});
+
+// -- nothing but spacing and capitals changes ------------------------------
+
+const both = (sql, dialect) => [beautify(sql, dialect), minify(sql, dialect)];
+
+test('placeholders, casts, prefixes and operators stay in one piece', () => {
+  const pieces = ["data->>'name'", 'id::text', '$1', ':id', ':order', '@id', '@@rowcount', "N'abc'", "E'it\\'s  ok'", '%(key)s', '{{ a or b }}', "a#>>'{b,c}'", 'arr[1]', 'prénom', 'u.first', 'u.key', 'x!~*y', '-1', '1e-5', '0xFF', '1.5'];
+  for (const piece of pieces) {
+    for (const out of both(`select ${piece} from t where a = 1`)) assert.ok(out.includes(piece), `${piece} came out as: ${out}`);
+  }
+});
+
+test('a comment to the end of the line never swallows what came after it', () => {
+  const out = beautify('select a, b -- second\n, c\nfrom t\nwhere x = 1 -- only one\nand y = 2');
+  assert.equal(out, 'SELECT a,\n  b -- second\n  ,\n  c\nFROM t\nWHERE x = 1 -- only one\n  AND y = 2');
+});
+
+test('a MySQL # comment is dropped from the one-line version, and kept apart when the setting is wrong', () => {
+  const sql = 'select a from t # keep only paid\nwhere paid = 1';
+  assert.equal(minify(sql, 'mysql'), 'SELECT a FROM t WHERE paid = 1');
+  assert.equal(minify(sql, 'ansi'), 'SELECT a FROM t # keep only paid\nWHERE paid = 1');
+});
+
+test('a backslash before a quote is read as an escape where that is what it must be', () => {
+  for (const dialect of ['ansi', 'mysql']) {
+    for (const out of both("select 'it\\'s  from   here' from t", dialect)) assert.ok(out.includes("'it\\'s  from   here'"), out);
+  }
+  for (const out of both("select 'C:\\', 'from  b' from t")) assert.ok(out.includes("'C:\\',") && out.includes("'from  b'"), out);
+});
+
+test('optimizer hints, dollar-quoted bodies and GO lines survive', () => {
+  assert.equal(minify('select /*+ index(t) */ a from t'), 'SELECT /*+ index(t) */ a FROM t');
+  const body = '$$ begin\n  select   1; -- x\nend $$';
+  for (const out of both(`create function f() returns int as ${body} language plpgsql`)) assert.ok(out.includes(body), out);
+  assert.equal(minify('select 1\nGO\nselect 2', 'tsql'), 'SELECT 1\nGO\nSELECT 2');
+  assert.equal(beautify('select 1\nGO\nselect 2', 'tsql'), 'SELECT 1\nGO\nSELECT 2');
+});
+
+test('a column that shares its name with a keyword keeps its case', () => {
+  assert.equal(minify('select first, key, offset, left from t order by last nulls last limit 10 offset 5'), 'SELECT first, key, offset, left FROM t ORDER BY last NULLS LAST LIMIT 10 OFFSET 5');
+});
+
+test('the first guess at the database follows how names and comments are written', () => {
+  assert.equal(guessDialect('select `a` from t'), 'mysql');
+  assert.equal(guessDialect('select [order date] from t'), 'tsql');
+  assert.equal(guessDialect('select * from #tmp'), 'tsql');
+  assert.equal(guessDialect("select arr[1], data->>'x' from t"), 'ansi');
+});
+
+test('on thousands of jumbled queries, both versions still hold the same pieces in the same order', () => {
+  const parts = ['select', 'from', 'where', 'and', 'left join', 'group by', 'order by', 'insert into', 'update', 'case when', 'end', 'null', 'first', 'key', 'offset', 't', 'u.id', 'prénom', '"My  Col"', '`a  b`', '[a  b]', "'x  -- y'", "'o''k'", "N'z'", '1', '2.5', '1e-3', '.5', '$1', ':id', '@id', '?', '%s', '%(a)s', '{{ x }}', '(', ')', ',', ';', '.', '*', '+', '-', '/', '%', '=', '<', '>', '<=', '<>', '||', '::', '->>', '#>>', '@>', '&&', '!~*', '[1]', '-- note\n', '/* note */', '/*+ hint */', '\nGO\n', '$$ a  b $$'];
+  let seed = 20261222;
+  const random = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
+  const pieces = (sql, dialect, comments) => tokenize(sql, dialect)
+    .filter((t) => t.type !== 'ws' && (comments || t.type !== 'comment'))
+    .map((t) => (t.type === 'keyword' || t.type === 'word' ? t.value.toLowerCase() : t.value));
+  for (let round = 0; round < 6000; round += 1) {
+    const sql = Array.from({ length: 2 + random(14) }, () => parts[random(parts.length)] + ['', ' ', ' ', '\n'][random(4)]).join('');
+    const dialect = Object.keys(DIALECTS)[random(3)];
+    assert.equal(tokenize(sql, dialect).map((t) => t.value).join(''), sql);
+    assert.deepEqual(pieces(beautify(sql, dialect), dialect, true), pieces(sql, dialect, true), `${dialect}, readable: ${JSON.stringify(sql)}`);
+    assert.deepEqual(pieces(minify(sql, dialect), dialect, false), pieces(sql, dialect, false), `${dialect}, one line: ${JSON.stringify(sql)}`);
+  }
 });

@@ -36,12 +36,12 @@ module.exports = {
   howSteps: [
     'Paste a query, or drop a .sql file.',
     'You get a readable version and a one-line version.',
-    'Pick your database if the names use backticks or square brackets.',
+    'Check that the menu above the result names the right database.',
   ],
   faqs: [
     {
       q: 'Does formatting change what the query does?',
-      answerHtml: 'No. It changes line breaks and spaces, and writes keywords in capitals. Names, values and text in quotes aren’t touched.',
+      answerHtml: 'No. It changes spaces and line breaks, and writes keywords in capitals. Nothing else is touched: names, values, text in quotes, and placeholders such as <code>$1</code>, <code>:id</code> and <code>{{ name }}</code> come out letter for letter.',
     },
     {
       q: 'Does it check my SQL for mistakes?',
@@ -49,11 +49,11 @@ module.exports = {
     },
     {
       q: 'Which databases does it work for?',
-      answerHtml: 'The common parts of SQL are the same everywhere. The setting tells it how names are quoted: backticks for MySQL and BigQuery, square brackets for SQL Server, double quotes for the rest.',
+      answerHtml: 'Any of them, since it only moves things around. The menu matters for two details. In MySQL and BigQuery, <code>#</code> starts a comment and a backslash inside quotes protects the next character. Elsewhere they usually mean something else. The page guesses from your query, and you can change it.',
     },
     {
       q: 'What happens to comments?',
-      answerHtml: 'The readable version keeps them. The one-line version leaves them out, because a <code>--</code> comment would swallow everything after it.',
+      answerHtml: 'The readable version keeps them. The one-line version leaves them out, because a <code>--</code> comment would swallow everything after it. Optimizer hints such as <code>/*+ INDEX(t) */</code> stay in both.',
     },
     {
       q: 'Is it safe to paste a query from work?',

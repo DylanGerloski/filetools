@@ -3,6 +3,7 @@
 const { renderPage, HOME_CRUMB } = require('../shell.js');
 const { url, absoluteUrl } = require('../site.js');
 const adConfig = require('../adConfig.js');
+const { CONTACT_EMAIL, SUPPORT_LINKS } = require('../links.js');
 
 const out = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
@@ -35,7 +36,10 @@ function renderPrivacyPage() {
     <p>The site is served by GitHub Pages. Like any web host, GitHub sees the IP address of whoever asks for a page. ${out('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement', 'GitHub’s privacy statement')} covers that.</p>
 
     <h2>Links that support the site</h2>
-    <p>${out('https://ko-fi.com/flavaa', 'Ko-fi')} and ${out('https://buymeacoffee.com/dylanger254', 'Buy Me a Coffee')} are optional. No tool works any differently if you ignore them.</p>
+    <p>${SUPPORT_LINKS.map((l) => out(l.href.replace(/&/g, '&amp;'), l.name)).join(', ').replace(/, (?!.*, )/, ' and ')} are optional. No tool works any differently if you ignore them. Each opens on its own site, which has its own privacy rules.</p>
+
+    <h2>Questions</h2>
+    <p>Write to <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
 `;
 
   return renderPage({

@@ -4,6 +4,7 @@ const { renderPage, escapeHtml } = require('../shell.js');
 const { websiteJsonLd, toolListJsonLd } = require('../structuredData.js');
 const { TOOLS } = require('../tools/index.js');
 const { url, absoluteUrl } = require('../site.js');
+const { CONTACT_EMAIL, REPO_URL } = require('../links.js');
 const { FOLDERS, toolsInFolder } = require('../folders.js');
 const {
   renderToolRow, renderFolderSidebarRow, renderWindowChrome,
@@ -59,7 +60,7 @@ function renderHomePage({ benchHtml = '' } = {}) {
 
     <section class="maker" aria-labelledby="maker-h">
       <h2 id="maker-h">Who makes this</h2>
-      <p>I’m Dylan. The work I did kept needing small tools like these, so I built the set I wanted to have open in a tab. If something here is wrong or missing, <a href="https://x.com/builtittheycome" rel="noopener noreferrer">tell me</a>, or look at <a href="https://github.com/DylanGerloski/filetools" rel="noopener noreferrer">the source</a>.</p>
+      <p>I’m Dylan. The work I did kept needing small tools like these, so I built the set I wanted to have open in a tab. If something here is wrong or missing, <a href="mailto:${CONTACT_EMAIL}">email me</a>, or look at <a href="${REPO_URL}" rel="noopener noreferrer">the source</a>.</p>
     </section>
 
     <script type="module" src="${escapeHtml(url('js/bench.client.js'))}"></script>

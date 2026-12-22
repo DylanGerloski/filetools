@@ -7,6 +7,7 @@
  */
 
 const { SITE_NAME, absoluteUrl } = require('./site.js');
+const { CONTACT_EMAIL, X_URL } = require('./links.js');
 
 function jsonLdScript(obj) {
   const json = JSON.stringify(obj).replace(/</g, '\\u003c');
@@ -47,7 +48,8 @@ const MAKER = {
   '@id': absoluteUrl('#maker'),
   name: 'Dylan',
   url: absoluteUrl(),
-  sameAs: ['https://github.com/DylanGerloski', 'https://x.com/builtittheycome', 'https://builtittheycome.substack.com'],
+  email: `mailto:${CONTACT_EMAIL}`,
+  sameAs: ['https://github.com/DylanGerloski', X_URL, 'https://builtittheycome.substack.com'],
 };
 
 /**

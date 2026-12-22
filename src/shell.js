@@ -16,11 +16,11 @@ const adConfig = require('./adConfig.js');
 const { LIGHT, DARK } = require('./tokens.js');
 const { TOOLS } = require('./tools/index.js');
 const { FOLDERS, FOLDER_BY_KEY, toolsInFolder, folderOf } = require('./folders.js');
+const {
+  CONTACT_EMAIL, REPO_URL, SUPPORT_LINKS, X_HANDLE, X_URL,
+} = require('./links.js');
 
 const COUNTER_ORIGIN = 'https://dg-filetools.goatcounter.com';
-const KOFI_URL = 'https://ko-fi.com/flavaa';
-const BMC_URL = 'https://buymeacoffee.com/dylanger254';
-const REPO_URL = 'https://github.com/DylanGerloski/filetools';
 const OG_DIR = path.join(__dirname, '..', 'assets', 'og');
 
 /** A page's own share image when one has been drawn for it, the site's otherwise. */
@@ -44,7 +44,7 @@ const SOCIAL_ICON_SVG = '<svg width="18" height="18" viewBox="0 0 100 100" xmlns
  * design (this is deliberately shared across the whole portfolio).
  */
 function renderFooterCredit() {
-  return `<p class="footer-credit">Built by Dylan, also making <a href="https://repertoire-builder.com" rel="noopener noreferrer">Repertoire Builder</a> and <a href="https://lol-practice-system.com" rel="noopener noreferrer">Solo Queue Practice</a>. <a class="footer-social" href="https://x.com/builtittheycome" rel="noopener noreferrer">${SOCIAL_ICON_SVG}Follow @builtittheycome</a></p>`;
+  return `<p class="footer-credit">Built by Dylan, also making <a href="https://repertoire-builder.com" rel="noopener noreferrer">Repertoire Builder</a> and <a href="https://lol-practice-system.com" rel="noopener noreferrer">Solo Queue Practice</a>. <a class="footer-social" href="${X_URL}" rel="noopener noreferrer">${SOCIAL_ICON_SVG}Follow @${X_HANDLE}</a></p>`;
 }
 
 /**
@@ -225,8 +225,11 @@ function renderFooter() {
           <a href="${escapeHtml(url('pipes/'))}">Pipes</a>
           <a href="${escapeHtml(url('privacy/'))}">Privacy</a>
           <a href="${escapeHtml(REPO_URL)}" rel="noopener noreferrer">Source on GitHub</a>
-          <a href="${escapeHtml(KOFI_URL)}" target="_blank" rel="noopener noreferrer">Ko-fi</a>
-          <a href="${escapeHtml(BMC_URL)}" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+          <a href="mailto:${CONTACT_EMAIL}">Contact</a>
+        </p>
+        <p class="footer-legal">
+          <span>Chip in:</span>
+          ${SUPPORT_LINKS.map((l) => `<a href="${escapeHtml(l.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.name)}</a>`).join('\n          ')}
         </p>
         <p class="caption">&copy; ${new Date().getFullYear()} ${escapeHtml(SITE_NAME)}</p>
       </div>
@@ -275,8 +278,6 @@ ${mainHtml}
 
 module.exports = {
   SITE_CSS,
-  KOFI_URL,
-  BMC_URL,
   HOME_CRUMB,
   escapeHtml,
   ogImageFor,

@@ -18,7 +18,7 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
 
 import { appendSupportNote } from './supportNote.js';
 import { fileList } from './fileList.js';
-import { PDF_OPTIONS } from './pdfOptions.js';
+import { PDF_OPTIONS, whyNotOpened } from './pdfOptions.js';
 import { downloadAll, downloadBlob } from './download.js';
 
 /**
@@ -32,7 +32,7 @@ async function loadPdfLibDoc(file, PDFLib) {
     return await PDFLib.PDFDocument.load(bytes);
   } catch (err) {
     if (String(err && err.message).toLowerCase().includes('encrypt')) {
-      throw new Error(`"${file.name}" is password-protected. Remove the password and try again.`);
+      throw new Error(`"${file.name}" is protected. It has a password, or whoever made it turned off editing. Save a copy without that, then try again.`);
     }
     throw new Error(`"${file.name}" doesn’t look like a valid PDF.`);
   }
@@ -128,11 +128,12 @@ async function runSplit(ctx) {
     pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
-    setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
+    setStatus(whyNotOpened(err, file), 'error');
     return;
   }
+  await loadPdfLibDoc(file, PDFLib); // one that opens but can't be edited says so now
 
-  const { parsePageRange } = await import('../pure/pageRange.mjs');
+  const { formatPageRange, parsePageRange } = await import('../pure/pageRange.mjs');
   const pageCount = pdfJsDoc.numPages;
   const selected = new Set(Array.from({ length: pageCount }, (_, i) => i));
 
@@ -163,6 +164,7 @@ async function runSplit(ctx) {
     cb.addEventListener('change', () => {
       if (cb.checked) selected.add(i); else selected.delete(i);
       card.dataset.selected = String(cb.checked);
+      rangeInput.value = selected.size === pageCount ? '' : formatPageRange(selected);
     });
     card.appendChild(cb);
     card.appendChild(canvas);
@@ -175,9 +177,8 @@ async function runSplit(ctx) {
 
   const rangeInput = rangeRow.querySelector('#page-range-input');
   rangeInput.addEventListener('change', () => {
-    if (!rangeInput.value.trim()) return;
     try {
-      const indices = new Set(parsePageRange(rangeInput.value, pageCount));
+      const indices = new Set(parsePageRange(rangeInput.value.trim() || `1-${pageCount}`, pageCount));
       selected.clear();
       indices.forEach((i) => selected.add(i));
       Array.from(grid.children).forEach((card, i) => {
@@ -254,9 +255,10 @@ async function runRotate(ctx) {
     pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
-    setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
+    setStatus(whyNotOpened(err, file), 'error');
     return;
   }
+  await loadPdfLibDoc(file, PDFLib); // one that opens but can't be edited says so now
 
   const pageCount = pdfJsDoc.numPages;
   const rotations = new Array(pageCount).fill(0);

@@ -32,7 +32,7 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
 });
 
 import { appendSupportNote } from './supportNote.js';
-import { PDF_OPTIONS } from './pdfOptions.js';
+import { PDF_OPTIONS, whyNotOpened } from './pdfOptions.js';
 import { downloadBlob } from './download.js';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding -- the single most commonly missed detail in CSV exporters. */
@@ -210,11 +210,7 @@ export async function run(ctx) {
     pdfJsDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
-    if (err && String(err.name).toLowerCase().includes('password')) {
-      setStatus(`"${file.name}" is password-protected. Remove the password and try again.`, 'error');
-    } else {
-      setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
-    }
+    setStatus(whyNotOpened(err, file), 'error');
     return;
   }
 

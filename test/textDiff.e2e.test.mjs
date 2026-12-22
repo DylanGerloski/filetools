@@ -213,6 +213,6 @@ test('text-diff: an oversized pair of texts shows a friendly size-limit message 
   await page.waitForFunction(() => document.querySelectorAll('.result .alert-danger').length > 0, { timeout: 10000 });
 
   const alert = await page.locator('.result .alert-danger').textContent();
-  assert.match(alert, /too large to compare/i);
+  assert.match(alert, /too many to line up/i);
   await page.close();
 });

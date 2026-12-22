@@ -121,7 +121,7 @@ function buildUnifiedDiffText(outcome) {
 }
 
 function summaryText(outcome) {
-  if (outcome.overLimit) return `Too many lines to compare (${outcome.totalA} × ${outcome.totalB}). Try shorter texts.`;
+  if (outcome.overLimit) return 'These two are too long and too different to line up. Try shorter texts.';
   if (outcome.stats.changed === 0 && outcome.stats.added === 0 && outcome.stats.removed === 0) {
     return outcome.totalA === 0 && outcome.totalB === 0 ? 'Nothing to compare yet. Paste text into both boxes.' : 'No differences found. The two texts match exactly.';
   }
@@ -246,7 +246,7 @@ if (toolSection) {
       const msg = document.createElement('div');
       msg.className = 'alert alert-danger';
       msg.setAttribute('role', 'alert');
-      msg.textContent = `These texts (${outcome.totalA} and ${outcome.totalB} lines) are too large to compare. Try shorter texts.`;
+      msg.textContent = `These texts (${outcome.totalA} and ${outcome.totalB} lines) differ in more than 4,000 places, which is too many to line up. Try shorter texts.`;
       outputContainer.appendChild(msg);
       return;
     }

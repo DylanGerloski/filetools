@@ -29,7 +29,7 @@ const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => 
 const EXPORT_SCALE = 2;
 const THUMBNAIL_WIDTH = 160;
 
-import { PDF_OPTIONS } from './pdfOptions.js';
+import { PDF_OPTIONS, whyNotOpened } from './pdfOptions.js';
 import { downloadAll } from './download.js';
 
 /**
@@ -78,7 +78,7 @@ export async function run(ctx) {
     pdfDoc = await pdfjs.getDocument({ data: bytes.slice(0), ...PDF_OPTIONS }).promise;
   } catch (err) {
     setState('error');
-    setStatus(`"${file.name}" doesn’t look like a valid PDF.`, 'error');
+    setStatus(whyNotOpened(err, file), 'error');
     return;
   }
 

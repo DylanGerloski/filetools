@@ -22,3 +22,5 @@ supplements, not replaces).
   save in. Made for this repo with pillow_heif. In sRGB the same color is (217, 42, 52).
 - `shared-picture.heic` - one block of details (date, camera) that describes two pictures at once,
   as newer iPhones write it. Versions of libheif before 1.18 refuse such a file. Made for this repo with pillow_heif.
+- `locked.pdf` - one empty page that needs a password to open. Made with pypdf.
+- `no-editing.pdf` - one empty page that opens freely but may not be changed. Made with pypdf.

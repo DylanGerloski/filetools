@@ -6,6 +6,8 @@
  * that look like numbers to the front and drops a repeated key.
  */
 
+import { explainJsonMistake } from './jsonMistake.mjs';
+
 /**
  * @param {string} text
  * @returns {{ok:true, value:*} | {ok:false, error:string}}
@@ -13,16 +15,9 @@
 export function parseJsonSafe(text) {
   try {
     return { ok: true, value: JSON.parse(text) };
-  } catch (err) {
-    return { ok: false, error: formatJsonParseError(err) };
+  } catch {
+    return { ok: false, error: `That isn’t valid JSON. ${explainJsonMistake(text)}` };
   }
-}
-
-/** @returns {string} the browser's own reason, in a sentence. */
-export function formatJsonParseError(err) {
-  const raw = err && typeof err.message === 'string' ? err.message : '';
-  const reason = raw.trim() || 'the syntax couldn’t be parsed';
-  return `That isn’t valid JSON: ${reason}. Check the syntax and try again.`;
 }
 
 const PLAIN = /[^\s"{}[\],:]+/y;

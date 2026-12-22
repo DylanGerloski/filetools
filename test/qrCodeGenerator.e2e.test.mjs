@@ -183,7 +183,7 @@ test('qr-code-generator: text over the size cap shows a friendly refusal instead
   await page.waitForFunction(() => document.querySelectorAll('.result .qr-preview-canvas').length === 0);
 
   const status = await page.locator('.result .dz-status').textContent();
-  assert.match(status, /1500/);
+  assert.match(status, /1,500/);
   await page.close();
 });
 

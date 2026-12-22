@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { realPageJsWeightBytes, realPageJsWeightKbLabel } from '../src/jsWeight.js';
+import { codeWeightSentence, realPageJsWeightBytes } from '../src/jsWeight.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BROWSER_DIR = path.join(__dirname, '..', 'src', 'browser');
@@ -43,9 +43,9 @@ test('realPageJsWeightBytes() ignores a tool with no proFeature field at all (th
   assert.equal(realPageJsWeightBytes({ clientEntry: 'csvDiff' }), realPageJsWeightBytes({ clientEntry: 'csvDiff', proFeature: undefined }));
 });
 
-test('realPageJsWeightKbLabel() rounds to the nearest whole KB with a trailing " KB"', () => {
+test('the sentence rounds to whole KB', () => {
   const bytes = realPageJsWeightBytes({ clientEntry: 'base64' });
-  assert.equal(realPageJsWeightKbLabel({ clientEntry: 'base64' }), `${Math.round(bytes / 1024)} KB`);
+  assert.equal(codeWeightSentence({ clientEntry: 'base64' }), `The page’s own code is ${Math.round(bytes / 1024)} KB.`);
 });
 
 test('the real computed weight for every speed-as-a-feature clientEntry is a small, plausible figure (sanity bound, not a hardcoded expectation)', () => {

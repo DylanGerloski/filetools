@@ -72,11 +72,11 @@ export function toLowerCase(text) {
 
 /** @param {string} text @returns {string} every word capitalized. A line of
  *  words keeps its spacing and punctuation ("it's here, now" -> "It's Here,
- *  Now"). A single identifier is split up ("helloWorld" -> "Hello World"). */
+ *  Now"). A name from code is split up ("helloWorld" -> "Hello World"). */
 export function toTitleCase(text) {
-  return String(text == null ? '' : text).split('\n').map((line) => (/\S\s+\S/.test(line)
-    ? line.replace(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’]*/gu, capitalize)
-    : splitWords(line).map(capitalize).join(' '))).join('\n');
+  return String(text == null ? '' : text).split('\n').map((line) => (/^\s*[\p{L}\p{M}\p{N}_-]+\s*$/u.test(line)
+    ? splitWords(line).map(capitalize).join(' ')
+    : line.replace(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’]*/gu, capitalize))).join('\n');
 }
 
 /** @param {string} text @returns {string} each line's words joined with no

@@ -7,7 +7,6 @@ import {
   diffByKey,
   diffByPosition,
   diffCsvFiles,
-  MAX_POSITION_DIFF_CELLS,
 } from '../src/pure/csvDiff.mjs';
 
 // ---------------------------------------------------------------------------
@@ -128,10 +127,13 @@ test('diffByPosition: identical files report everything unchanged', () => {
   assert.ok(rows.every((r) => r.status === 'unchanged'));
 });
 
-test('diffByPosition: refuses (overLimit) rather than hangs above MAX_POSITION_DIFF_CELLS', () => {
-  const n = Math.ceil(Math.sqrt(MAX_POSITION_DIFF_CELLS)) + 10;
+test('diffByPosition: long files with one change are compared, and two unrelated ones are refused', () => {
+  const long = Array.from({ length: 20000 }, (_, i) => [String(i), 'x']);
+  const edited = long.map((r, i) => (i === 9000 ? ['9000', 'y'] : r));
+  assert.deepEqual(diffByPosition(long, edited, { caseSensitive: true }).rows.filter((r) => r.status !== 'unchanged').map((r) => [r.status, r.aIndex]), [['changed', 9000]]);
+  const n = 6000;
   const bodyA = Array.from({ length: n }, (_, i) => [String(i)]);
-  const bodyB = Array.from({ length: n }, (_, i) => [String(i + 1)]);
+  const bodyB = Array.from({ length: n }, (_, i) => [`b${i}`]);
   const result = diffByPosition(bodyA, bodyB, { caseSensitive: true, ignoreWhitespace: false });
   assert.equal(result.overLimit, true);
   assert.deepEqual(result.rows, []);

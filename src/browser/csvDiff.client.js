@@ -230,7 +230,7 @@ function renderResult(resultEl, fileInputs, optionState, diffCsvFiles, rowsToCsv
     const msg = document.createElement('div');
     msg.className = 'alert alert-danger';
     msg.setAttribute('role', 'alert');
-    msg.textContent = `These files (${outcome.totalA} and ${outcome.totalB} rows) are too large to compare by row position. Pick a unique column above under “Match rows by” (that has no size limit), or use smaller files.`;
+    msg.textContent = `These files (${outcome.totalA} and ${outcome.totalB} rows) are too long and too different to compare by row position. Pick a column with a unique value in every row, above under “Match rows by”. That has no size limit.`;
     block.appendChild(msg);
     resultEl.appendChild(block);
     resultEl.hidden = false;
@@ -393,7 +393,7 @@ export async function run(ctx) {
   }
 
   function summaryText(outcome) {
-    if (outcome.overLimit) return `Too many rows to compare by position (${outcome.totalA} × ${outcome.totalB}). Pick a key column above.`;
+    if (outcome.overLimit) return 'Too many differences to compare by position. Pick a key column above.';
     return `${outcome.stats.changed} changed, ${outcome.stats.added} added, ${outcome.stats.removed} removed, ${outcome.stats.unchanged} unchanged. Review below, then download.`;
   }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseJsonSafe, formatJsonParseError, minifyJson, beautifyJson, INDENT_OPTIONS } from '../src/pure/jsonMinifyBeautify.mjs';
+import { parseJsonSafe, minifyJson, beautifyJson, INDENT_OPTIONS } from '../src/pure/jsonMinifyBeautify.mjs';
 
 // -- parseJsonSafe -------------------------------------------------------------
 
@@ -17,26 +17,13 @@ test('parseJsonSafe: parses a bare top-level primitive (a number, string, or nul
 test('parseJsonSafe: a malformed object is a friendly error, not a throw', () => {
   const result = parseJsonSafe('{"a":1,}');
   assert.equal(result.ok, false);
-  assert.match(result.error, /valid JSON/i);
+  assert.equal(result.error, 'That isn’t valid JSON. Line 1, column 7: there’s nothing after this comma. Take it out.');
 });
 
 test('parseJsonSafe: an empty string is a friendly error, not a throw', () => {
   const result = parseJsonSafe('');
   assert.equal(result.ok, false);
   assert.match(result.error, /valid JSON/i);
-});
-
-// -- formatJsonParseError -------------------------------------------------------------
-
-test('formatJsonParseError: returns a non-empty, plain-English message regardless of the caught error', () => {
-  const msg = formatJsonParseError(new SyntaxError('Unexpected token } in JSON at position 7'));
-  assert.match(msg, /valid JSON/i);
-  assert.match(msg, /Unexpected token/);
-});
-
-test('formatJsonParseError: falls back to a generic reason when the error has no message', () => {
-  const msg = formatJsonParseError({});
-  assert.match(msg, /syntax couldn.t be parsed/i);
 });
 
 // -- minifyJson and beautifyJson ----------------------------------------------

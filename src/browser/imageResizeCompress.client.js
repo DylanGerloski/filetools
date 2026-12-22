@@ -18,7 +18,7 @@
 // instead of it being torn down and rebuilt from scratch.
 
 import {
-  clampDimension, lockedCounterpart, outputMimeType, supportsQuality, outputFilename, MAX_DIMENSION_PX,
+  clampDimension, lockedSize, outputMimeType, supportsQuality, outputFilename, MAX_DIMENSION_PX,
 } from '../pure/imageResizeCompress.mjs';
 
 const DEBOUNCE_MS = 200;
@@ -60,6 +60,7 @@ export async function run(ctx) {
 
   const srcWidth = bitmap.width;
   const srcHeight = bitmap.height;
+  const fullSize = lockedSize(srcWidth, srcHeight, srcWidth, 'width'); // smaller than the photo only past the limit
 
   resultEl.innerHTML = '';
 
@@ -77,7 +78,7 @@ export async function run(ctx) {
   widthInput.id = 'resize-width';
   widthInput.min = '1';
   widthInput.max = String(MAX_DIMENSION_PX);
-  widthInput.value = String(clampDimension(srcWidth));
+  widthInput.value = String(fullSize.width);
   widthInput.setAttribute('aria-label', 'Width in pixels');
   widthLabel.appendChild(widthInput);
   dimensionRow.appendChild(widthLabel);
@@ -89,7 +90,7 @@ export async function run(ctx) {
   heightInput.id = 'resize-height';
   heightInput.min = '1';
   heightInput.max = String(MAX_DIMENSION_PX);
-  heightInput.value = String(clampDimension(srcHeight));
+  heightInput.value = String(fullSize.height);
   heightInput.setAttribute('aria-label', 'Height in pixels');
   heightLabel.appendChild(heightInput);
   dimensionRow.appendChild(heightLabel);
@@ -192,7 +193,11 @@ export async function run(ctx) {
     canvas.width = width;
     canvas.height = height;
     const drawCtx = canvas.getContext('2d');
-    drawCtx.clearRect(0, 0, width, height);
+    drawCtx.imageSmoothingQuality = 'high';
+    if (mime === 'image/jpeg') { // JPG has no see-through parts, and they would turn black
+      drawCtx.fillStyle = '#ffffff';
+      drawCtx.fillRect(0, 0, width, height);
+    }
     drawCtx.drawImage(bitmap, 0, 0, width, height);
 
     const blob = await new Promise((resolve) => {
@@ -207,7 +212,8 @@ export async function run(ctx) {
       return;
     }
 
-    const filename = outputFilename(file.name, mime);
+    // Safari can open WebP but not write it, and hands back a PNG.
+    const filename = outputFilename(file.name, blob.type);
     downloadBtn.disabled = false;
     downloadBtn.onclick = () => downloadBlob(blob, filename);
 
@@ -235,6 +241,7 @@ export async function run(ctx) {
       setState('done');
       setStatus('Ready. Adjust the settings above, then download.');
     }
+    if (blob.type !== mime) setStatus('This browser can’t write WebP, so the new file is a PNG. For a smaller file, choose JPG.');
   }
 
   let debounceHandle = null;
@@ -244,29 +251,24 @@ export async function run(ctx) {
     debounceHandle = setTimeout(render, DEBOUNCE_MS);
   }
 
-  widthInput.addEventListener('input', () => {
-    if (lockCheckbox.checked) {
-      heightInput.value = String(lockedCounterpart(srcWidth, srcHeight, widthInput.value, 'width'));
-    }
-    scheduleRender();
-  });
-  heightInput.addEventListener('input', () => {
-    if (lockCheckbox.checked) {
-      widthInput.value = String(lockedCounterpart(srcWidth, srcHeight, heightInput.value, 'height'));
-    }
-    scheduleRender();
-  });
+  function keepShape(axis) {
+    if (!lockCheckbox.checked) return;
+    const typed = axis === 'width' ? widthInput : heightInput;
+    const size = lockedSize(srcWidth, srcHeight, typed.value, axis);
+    // The box being typed in is only changed when its number is not possible.
+    if (axis === 'height' || size.width < clampDimension(typed.value)) widthInput.value = String(size.width);
+    if (axis === 'width' || size.height < clampDimension(typed.value)) heightInput.value = String(size.height);
+  }
+  widthInput.addEventListener('input', () => { keepShape('width'); scheduleRender(); });
+  heightInput.addEventListener('input', () => { keepShape('height'); scheduleRender(); });
   lockCheckbox.addEventListener('change', () => {
-    if (lockCheckbox.checked) {
-      heightInput.value = String(lockedCounterpart(srcWidth, srcHeight, widthInput.value, 'width'));
-      render();
-    }
+    if (lockCheckbox.checked) { keepShape('width'); render(); }
   });
   formatSelect.addEventListener('change', render);
   qualityInput.addEventListener('input', scheduleRender);
   resetBtn.addEventListener('click', () => {
-    widthInput.value = String(clampDimension(srcWidth));
-    heightInput.value = String(clampDimension(srcHeight));
+    widthInput.value = String(fullSize.width);
+    heightInput.value = String(fullSize.height);
     render();
   });
 

@@ -15,6 +15,7 @@
  */
 
 import { parseExact } from './exactJson.mjs';
+import { explainJsonMistake } from './jsonMistake.mjs';
 
 /**
  * @param {string} text raw pasted/uploaded JSON text.
@@ -30,8 +31,8 @@ export function parseJsonInput(text) {
   let value;
   try {
     value = parseExact(trimmed);
-  } catch (err) {
-    return { ok: false, error: 'That isn’t valid JSON. Check for a missing comma, bracket, or quote and try again.' };
+  } catch {
+    return { ok: false, error: `That isn’t valid JSON. ${explainJsonMistake(text)}` };
   }
   return { ok: true, value };
 }

@@ -9,6 +9,7 @@
 
 import { diffJsonValues, diffStats } from '../pure/jsonDiff.mjs';
 import { parseExact, showExact } from '../pure/exactJson.mjs';
+import { explainJsonMistake } from '../pure/jsonMistake.mjs';
 import { openInto } from './openText.js';
 
 const DEBOUNCE_MS = 200;
@@ -217,8 +218,8 @@ if (toolSection) {
     if (!text.trim()) return { ok: false, error: 'empty' };
     try {
       return { ok: true, value: parseExact(text) };
-    } catch (err) {
-      return { ok: false, error: err.message };
+    } catch {
+      return { ok: false, error: explainJsonMistake(text).replace(/\.$/, '') };
     }
   }
 
@@ -271,10 +272,11 @@ if (toolSection) {
         statusEl.textContent = `Paste JSON into the ${parsedA.error === 'empty' ? 'left' : 'right'} box too.`;
         statusEl.dataset.tone = 'error';
       } else {
+        const lower = (s) => s[0].toLowerCase() + s.slice(1);
         const sides = [];
-        if (!parsedA.ok) sides.push(`left (${parsedA.error})`);
-        if (!parsedB.ok) sides.push(`right (${parsedB.error})`);
-        statusEl.textContent = `That’s not valid JSON: ${sides.join(', and the ')}.`;
+        if (!parsedA.ok) sides.push(`Left box, ${lower(parsedA.error)}.`);
+        if (!parsedB.ok) sides.push(`Right box, ${lower(parsedB.error)}.`);
+        statusEl.textContent = `That’s not valid JSON. ${sides.join(' ')}`;
         statusEl.dataset.tone = 'error';
       }
       return;

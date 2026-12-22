@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  clampDimension, lockedCounterpart, outputMimeType, supportsQuality,
+  clampDimension, lockedSize, outputMimeType, supportsQuality,
   sanitizeBaseName, outputFilename, MAX_DIMENSION_PX, MIN_DIMENSION_PX,
 } from '../src/pure/imageResizeCompress.mjs';
 
@@ -21,24 +21,24 @@ test('clampDimension falls back to MIN_DIMENSION_PX for a non-finite input, neve
   assert.equal(clampDimension(''), MIN_DIMENSION_PX);
 });
 
-test('lockedCounterpart preserves the source aspect ratio when width is edited', () => {
+test('lockedSize preserves the source aspect ratio when width is edited', () => {
   // 4000x2000 source (2:1) -- setting width to 1000 should compute height 500.
-  assert.equal(lockedCounterpart(4000, 2000, 1000, 'width'), 500);
+  assert.equal(lockedSize(4000, 2000, 1000, 'width').height, 500);
 });
 
-test('lockedCounterpart preserves the source aspect ratio when height is edited', () => {
-  assert.equal(lockedCounterpart(4000, 2000, 500, 'height'), 1000);
+test('lockedSize preserves the source aspect ratio when height is edited', () => {
+  assert.equal(lockedSize(4000, 2000, 500, 'height').width, 1000);
 });
 
-test('lockedCounterpart handles a portrait (taller-than-wide) source correctly', () => {
+test('lockedSize handles a portrait (taller-than-wide) source correctly', () => {
   // 1080x1920 source (portrait, 9:16) -- width 540 should compute height 960.
-  assert.equal(lockedCounterpart(1080, 1920, 540, 'width'), 960);
+  assert.equal(lockedSize(1080, 1920, 540, 'width').height, 960);
 });
 
-test('lockedCounterpart clamps its computed result the same as clampDimension does', () => {
+test('lockedSize clamps its computed result the same as clampDimension does', () => {
   // A 1:100 source with a huge requested width would compute an
   // out-of-range height -- must clamp, not overflow the canvas cap.
-  assert.equal(lockedCounterpart(10, 1000, 7000, 'width'), MAX_DIMENSION_PX);
+  assert.equal(lockedSize(10, 1000, 7000, 'width').height, MAX_DIMENSION_PX);
 });
 
 test('outputMimeType: "original" passes through a recognized source type unchanged', () => {
@@ -89,4 +89,10 @@ test('outputFilename combines the sanitized base name with the correct extension
   assert.equal(outputFilename('photo.png', 'image/png'), 'photo-resized.png');
   assert.equal(outputFilename('photo.jpg', 'image/webp'), 'photo-resized.webp');
   assert.equal(outputFilename('../evil.jpg', 'image/png'), '-evil-resized.png');
+});
+
+test('lockedSize: past the limit both sides shrink together, so nothing is squashed', () => {
+  assert.deepEqual(lockedSize(12000, 6000, 12000, 'width'), { width: 8000, height: 4000 });
+  assert.deepEqual(lockedSize(1000, 4000, 8000, 'width'), { width: 2000, height: 8000 });
+  assert.deepEqual(lockedSize(4000, 1000, 8000, 'height'), { width: 8000, height: 2000 });
 });

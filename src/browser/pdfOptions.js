@@ -1,4 +1,4 @@
-// How every tool here opens a PDF with pdf.js.
+// How every tool here opens a PDF with pdf.js, and what it says when it can't.
 
 export const PDF_OPTIONS = {
   isEvalSupported: false,
@@ -7,3 +7,10 @@ export const PDF_OPTIONS = {
   // twice.
   isImageDecoderSupported: false,
 };
+
+/** @returns {string} why pdf.js could not open this file. */
+export function whyNotOpened(err, file) {
+  return err && err.name === 'PasswordException'
+    ? `"${file.name}" needs a password to open. Save a copy without the password, then try again.`
+    : `"${file.name}" doesn’t look like a valid PDF.`;
+}

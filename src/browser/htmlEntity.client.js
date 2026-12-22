@@ -21,18 +21,24 @@
 // literal text "<script>"). That text is written to the page via
 // `.textContent` ONLY, below (renderResult's outputEl.textContent = ...) --
 // never `innerHTML`, never inserted as a DOM node built from a parsed
-// string. There is also no DOMParser anywhere in this file: unlike
-// ../browser/htmlTableToCsv.client.js, this tool never needs the browser's
-// own HTML parser at all (../pure/htmlEntity.mjs's decoder is a
-// hand-written regex/table lookup -- see that file's header for why), so
-// there is no parsed-but-detached-document resource-loading risk to defend
-// against here in the first place.
+// string.
 
-const PREVIEW_LIMIT = 200000; // characters shown/copied/downloaded -- see run()'s length guard below for the friendly refusal past this.
+/** More than this is slow to draw. The copy and the download always hold everything. */
+const SHOWN = 200000;
 
 import { appendSupportNote } from './supportNote.js';
 import { readText } from '../pure/decodeText.mjs';
 import { downloadBlob } from './download.js';
+
+/**
+ * The browser knows all 2,231 names HTML has. It is only ever asked about one
+ * name, made of letters and digits, never about the visitor's text.
+ */
+function browserEntity(name) {
+  const text = new DOMParser().parseFromString(`&${name};`, 'text/html').body.textContent;
+  // "&notit;" starts with a name and comes back as "¬it;".
+  return text === ';' || !text.endsWith(';') ? text : undefined;
+}
 
 /** UTF-8 BOM prefix so Excel/Notepad open accented text in the right encoding -- same convention every other tool's textBlob() here uses. */
 function textBlob(text) {
@@ -147,7 +153,7 @@ function renderResult(resultEl, rawText, optionState, pure) {
       ? `${outcome.encodedCount} of ${outcome.totalChars} ${pluralChar(outcome.totalChars)} encoded`
       : `No characters needed encoding: ${outcome.totalChars} ${pluralChar(outcome.totalChars)} unchanged`;
   } else {
-    const outcome = decodeHtmlEntities(rawText);
+    const outcome = decodeHtmlEntities(rawText, browserEntity);
     outcomeText = outcome.output;
     if (outcome.totalEntities === 0) {
       badge.textContent = 'No entities found. Nothing to decode';
@@ -163,8 +169,14 @@ function renderResult(resultEl, rawText, optionState, pure) {
   // .textContent ONLY -- see this file's header SECURITY note.
   const outputEl = document.createElement('pre');
   outputEl.className = 'entity-output';
-  outputEl.textContent = outcomeText;
+  outputEl.textContent = outcomeText.slice(0, SHOWN);
   block.appendChild(outputEl);
+  if (outcomeText.length > SHOWN) {
+    const note = document.createElement('p');
+    note.className = 'caption';
+    note.textContent = `Showing the first ${SHOWN.toLocaleString('en-US')} characters. Copy and Download include all of it.`;
+    block.appendChild(note);
+  }
 
   const btnRow = document.createElement('div');
   btnRow.className = 'download-btn-row';
@@ -228,26 +240,6 @@ export async function run(ctx) {
     resultEl.hidden = false;
     setState('done');
     setStatus('No text found.', 'error');
-    return;
-  }
-
-  // The dropzone's own MAX_BYTES_BY_CLIENT already caps the file/paste this
-  // tool ever receives (see ./dropzone.client.js's htmlEntity entry) -- this
-  // is a second, tighter guard specifically on rendered/copied output length,
-  // since an all-non-ascii numeric-entity encode can grow a short input into
-  // a much longer string (every emoji becomes up to 8 characters of
-  // "&#128512;"), and a wall of text past this length would make the
-  // on-page preview and clipboard copy sluggish rather than instant.
-  if (text.length > PREVIEW_LIMIT) {
-    resultEl.innerHTML = '';
-    const msg = document.createElement('div');
-    msg.className = 'alert alert-warn';
-    msg.setAttribute('role', 'alert');
-    msg.textContent = `That text is too long (${text.length.toLocaleString()} characters). This tool handles up to ${PREVIEW_LIMIT.toLocaleString()} characters at a time. Try a shorter selection.`;
-    resultEl.appendChild(msg);
-    resultEl.hidden = false;
-    setState('done');
-    setStatus('That text was too long.', 'error');
     return;
   }
 

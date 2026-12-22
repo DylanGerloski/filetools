@@ -8,14 +8,14 @@
  * draws) rather than a real rendered photo. The DIMENSIONS captioned below
  * the diagram are real, though -- computed by the same pure aspect-ratio
  * math the live tool uses (../pure/imageResizeCompress.mjs's
- * lockedCounterpart), not hand-typed, so a future change to that math
+ * lockedSize), not hand-typed, so a future change to that math
  * would make this caption wrong in a way test/examples.test.mjs can catch.
  */
 
 import {
   photo, arrow, svg,
 } from '../pageStripDiagrams.mjs';
-import { lockedCounterpart } from '../pure/imageResizeCompress.mjs';
+import { lockedSize } from '../pure/imageResizeCompress.mjs';
 
 export const slug = 'image-resize-compress';
 
@@ -32,7 +32,7 @@ export const FIXTURE_TARGET_WIDTH = 1200;
  *   value, not a copy of it.
  */
 export function fixtureTargetHeight() {
-  return lockedCounterpart(FIXTURE_SRC_WIDTH, FIXTURE_SRC_HEIGHT, FIXTURE_TARGET_WIDTH, 'width');
+  return lockedSize(FIXTURE_SRC_WIDTH, FIXTURE_SRC_HEIGHT, FIXTURE_TARGET_WIDTH, 'width').height;
 }
 
 export const note = `A ${FIXTURE_SRC_WIDTH.toLocaleString()}×${FIXTURE_SRC_HEIGHT.toLocaleString()} photo resized to ${FIXTURE_TARGET_WIDTH.toLocaleString()}×${fixtureTargetHeight().toLocaleString()}. Give one side and the other follows, so nothing gets stretched.`;
@@ -40,7 +40,7 @@ export const note = `A ${FIXTURE_SRC_WIDTH.toLocaleString()}×${FIXTURE_SRC_HEIG
 export function render() {
   // Before glyph drawn at the source's own real aspect ratio (68 wide);
   // after glyph's own height is derived from the SAME real
-  // lockedCounterpart() computation the live tool uses, at a smaller width
+  // lockedSize() computation the live tool uses, at a smaller width
   // (40), not a hand-typed number -- the shrink shown is the real ratio,
   // not an arbitrary decoration.
   const beforeW = 68;

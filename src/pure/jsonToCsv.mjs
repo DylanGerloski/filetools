@@ -15,6 +15,7 @@
  */
 
 import { parseExact, showExact } from './exactJson.mjs';
+import { explainJsonMistake } from './jsonMistake.mjs';
 
 /**
  * @param {*} v
@@ -102,8 +103,8 @@ export function parseJsonArray(text) {
   let parsed;
   try {
     parsed = parseExact(trimmed);
-  } catch (err) {
-    return { ok: false, error: 'That isn’t valid JSON. Check for a missing comma, bracket, or quote and try again.' };
+  } catch {
+    return { ok: false, error: `That isn’t valid JSON. ${explainJsonMistake(text)}` };
   }
   if (isPlainObject(parsed)) {
     const lists = Object.keys(parsed).filter((k) => Array.isArray(parsed[k]) && parsed[k].length && parsed[k].every(isPlainObject));

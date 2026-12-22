@@ -36,14 +36,13 @@
  * changed cell values" (not just whole-row add/remove) show up under
  * position mode too, not only key mode.
  *
- * PERFORMANCE: the LCS table is O(rows_A * rows_B) time and space. For very
- * large files this would freeze the tab, so position mode refuses (with an
- * honest message, not a silent hang) above MAX_POSITION_DIFF_CELLS -- at
- * that point, picking a key column (which is O(rows_A + rows_B)) has no
- * such limit.
+ * PERFORMANCE: two very long files with thousands of differences cannot be
+ * lined up by position in reasonable time (see ./sequenceDiff.mjs), and are
+ * refused. Matching by a key column has no such limit.
  */
 
 import { parseCsv } from './readCsv.mjs';
+import { diffSequences } from './sequenceDiff.mjs';
 
 export { parseCsv };
 
@@ -55,17 +54,6 @@ export { parseCsv };
 function isBlankRow(row) {
   return row.every((cell) => String(cell).trim() === '');
 }
-
-/**
- * The DP table for position-mode LCS is (rows_A+1) * (rows_B+1) Int32
- * entries. 9,000,000 caps that around 36MB (Int32Array), comfortably large
- * enough for real-world CSVs (e.g. two ~3000-row files) while staying well
- * short of freezing a tab on a pathological input. Key-column mode has no
- * equivalent limit -- it's linear, not quadratic -- so this is disclosed on
- * the tool page as "use a key column for very large files" rather than a
- * hard wall.
- */
-export const MAX_POSITION_DIFF_CELLS = 9_000_000;
 
 /**
  * A "replace" pair (one deleted row immediately next to one inserted row in
@@ -257,55 +245,13 @@ function pairReplaceBlocks(ops, bodyA, bodyB, opts) {
  * over each row's full content, then the replace-pairing pass above.
  *
  * @returns {{overLimit: boolean, rows: Array}} overLimit true means
- *   rows_A * rows_B exceeded MAX_POSITION_DIFF_CELLS and no diff was
+ *   the two are too long and too different, and no diff was
  *   computed -- the caller should show a message pointing at key-column
  *   mode or smaller files, not silently return an empty/wrong result.
  */
 export function diffByPosition(bodyA, bodyB, opts) {
-  const n = bodyA.length;
-  const m = bodyB.length;
-  if (n * m > MAX_POSITION_DIFF_CELLS) {
-    return { overLimit: true, rows: [] };
-  }
-
-  const tokensA = bodyA.map((r) => rowToken(r, opts));
-  const tokensB = bodyB.map((r) => rowToken(r, opts));
-
-  const width = m + 1;
-  const dp = new Int32Array((n + 1) * width);
-  const idx = (i, j) => i * width + j;
-  for (let i = n - 1; i >= 0; i -= 1) {
-    for (let j = m - 1; j >= 0; j -= 1) {
-      dp[idx(i, j)] = tokensA[i] === tokensB[j]
-        ? dp[idx(i + 1, j + 1)] + 1
-        : Math.max(dp[idx(i + 1, j)], dp[idx(i, j + 1)]);
-    }
-  }
-
-  const ops = [];
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (tokensA[i] === tokensB[j]) {
-      ops.push({ type: 'equal', ai: i, bj: j });
-      i += 1;
-      j += 1;
-    } else if (dp[idx(i + 1, j)] >= dp[idx(i, j + 1)]) {
-      ops.push({ type: 'delete', ai: i });
-      i += 1;
-    } else {
-      ops.push({ type: 'insert', bj: j });
-      j += 1;
-    }
-  }
-  while (i < n) {
-    ops.push({ type: 'delete', ai: i });
-    i += 1;
-  }
-  while (j < m) {
-    ops.push({ type: 'insert', bj: j });
-    j += 1;
-  }
+  const ops = diffSequences(bodyA.map((r) => rowToken(r, opts)), bodyB.map((r) => rowToken(r, opts)));
+  if (!ops) return { overLimit: true, rows: [] };
 
   const paired = pairReplaceBlocks(ops, bodyA, bodyB, opts);
 

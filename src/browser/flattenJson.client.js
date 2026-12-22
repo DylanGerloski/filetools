@@ -23,6 +23,7 @@ import { appendSupportNote } from './supportNote.js';
 import { readText } from '../pure/decodeText.mjs';
 import { downloadBlob } from './download.js';
 import { parseExact, showExact } from '../pure/exactJson.mjs';
+import { explainJsonMistake } from '../pure/jsonMistake.mjs';
 
 /** UTF-8 BOM prefix so Excel opens accented/CSV text in the right encoding. */
 function csvBlob(csvText) {
@@ -227,12 +228,12 @@ export async function run(ctx) {
   let parsed;
   try {
     parsed = parseExact(text);
-  } catch (err) {
+  } catch {
     resultEl.innerHTML = '';
     const msg = document.createElement('div');
     msg.className = 'alert alert-warn';
     msg.setAttribute('role', 'alert');
-    msg.textContent = `That doesn’t look like valid JSON: ${err.message}`;
+    msg.textContent = `That doesn’t look like valid JSON. ${explainJsonMistake(text)}`;
     resultEl.appendChild(msg);
     resultEl.hidden = false;
     setState('done');

@@ -80,6 +80,7 @@ async function build() {
   rimraf(OUT_DIR);
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const write = (rel, text) => fs.writeFileSync(path.join(OUT_DIR, rel), text, 'utf8');
+  copyVendor(); // first, because the pages say how big the libraries are
 
   // 1. Pages. The example on each tool page is computed here, by the tool's
   // own code, which is ES modules and so needs a dynamic import.
@@ -129,7 +130,6 @@ async function build() {
   }
 
   // 4. Libraries and the typeface, all served from this site.
-  copyVendor();
   copyDir(path.join(ROOT, 'vendor'), path.join(OUT_DIR, 'vendor'));
   const fontDir = path.dirname(FONT_WOFF2_PATH);
   copyDir(path.join(ASSETS_DIR, 'fonts', 'recursive'), path.join(OUT_DIR, fontDir));

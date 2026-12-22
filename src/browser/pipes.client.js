@@ -7,6 +7,7 @@ import { renderCaption, renderPreview, renderPrompt, renderSteps } from '../pure
 import { decodeText } from '../pure/decodeText.mjs';
 import { detectSeparator } from '../pure/readCsv.mjs';
 import { parseExact } from '../pure/exactJson.mjs';
+import { explainJsonMistake } from '../pure/jsonMistake.mjs';
 import { FIRST, RECIPES, SAMPLES } from '../pure/pipeRecipes.mjs';
 import { downloadBlob } from './download.js';
 import { collect } from './handoff.js';
@@ -39,8 +40,8 @@ const baseName = (name) => name.replace(/\.[^.]+$/, '') || name;
 function fromJson(text, name) {
   try {
     return [{ name, kind: 'json', value: parseExact(text) }];
-  } catch (err) {
-    throw new Error(`${name} is not valid JSON: ${err.message}`);
+  } catch {
+    throw new Error(`${name} is not valid JSON. ${explainJsonMistake(text)}`);
   }
 }
 

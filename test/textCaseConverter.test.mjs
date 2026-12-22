@@ -144,3 +144,9 @@ test('Title Case keeps the punctuation and spacing of a sentence', () => {
 test('an apostrophe does not cut a word in two', () => {
   assert.equal(toSnakeCase("Don't Stop"), 'dont_stop');
 });
+
+test('toTitleCase: one word keeps its punctuation, and a name from code is split up', () => {
+  for (const [from, to] of [["o'brien", "O'brien"], ['hello!', 'Hello!'], ['(draft)', '(Draft)'], ['me@example.com', 'Me@Example.Com'], ['helloWorld', 'Hello World'], ['user_id', 'User Id'], ['  first-name', 'First Name']]) {
+    assert.equal(toTitleCase(from), to);
+  }
+});

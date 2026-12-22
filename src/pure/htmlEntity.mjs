@@ -21,9 +21,8 @@
  * character references (the five XML-significant characters, Latin-1
  * Supplement letters, common punctuation/currency/math symbols, arrows, and
  * the Greek alphabet) -- not the full ~2200-entry HTML5 named-reference
- * table. Anything outside this set still encodes and decodes correctly via
- * its numeric form; only the NAMED-entity round-trip is limited to this set,
- * which is disclosed on the tool page's FAQ rather than silently incomplete.
+ * table. Encoding uses these names and numbers for everything else. Decoding
+ * can be handed the browser's own list for the rest, see decodeHtmlEntities().
  */
 
 /** @type {Record<string, string>} entity name (no leading & or trailing ;) -> the character it represents. */
@@ -173,12 +172,14 @@ const ENTITY_RE = /&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]*);/g;
 /**
  * @param {string} text raw input text containing named and/or numeric HTML
  *   entities.
+ * @param {(name:string)=>string|undefined} [lookUp] knows the names that are
+ *   not in the table above. The page hands in the browser's own full list.
  * @returns {{ output: string, totalEntities: number, decodedCount: number, unrecognizedCount: number }}
  *   An entity-like sequence this function does not recognize (a misspelled
  *   name, or a numeric value outside the valid Unicode range) is left
  *   exactly as written in the output -- decoding never guesses.
  */
-export function decodeHtmlEntities(text) {
+export function decodeHtmlEntities(text, lookUp = () => undefined) {
   const input = String(text == null ? '' : text);
   let totalEntities = 0;
   let decodedCount = 0;
@@ -206,7 +207,7 @@ export function decodeHtmlEntities(text) {
       return String.fromCodePoint(codePoint === 0 ? 0xFFFD : codePoint);
     }
 
-    const named = NAMED_ENTITY_TO_CHAR[body];
+    const named = Object.hasOwn(NAMED_ENTITY_TO_CHAR, body) ? NAMED_ENTITY_TO_CHAR[body] : lookUp(body);
     if (named === undefined) return match;
     decodedCount += 1;
     return named;

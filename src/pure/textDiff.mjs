@@ -16,19 +16,14 @@
  * this tool's own FAQ ("does word order matter").
  */
 
-/**
- * The line-level DP table is (linesA.length+1) * (linesB.length+1) cells --
- * same cap and reasoning as csvDiff.mjs's MAX_POSITION_DIFF_CELLS: above
- * this, refuse with an honest message rather than let the tab hang.
- */
-export const MAX_LINE_DIFF_CELLS = 9_000_000;
+import { diffSequences } from './sequenceDiff.mjs';
 
 /**
  * The per-line-pair word-level DP table is (tokensA.length+1) *
  * (tokensB.length+1) cells. A single line is realistically short, but a
  * visitor could still paste one absurdly long unbroken line -- this cap
  * makes that a graceful "no sub-highlighting for this pair" instead of a
- * hang, independent of the (already-bounded) line-level cap above.
+ * hang, independent of the cap on lines in ./sequenceDiff.mjs.
  */
 export const MAX_WORD_DIFF_CELLS = 250_000;
 
@@ -164,74 +159,12 @@ export function diffWords(lineA, lineB, opts = {}) {
   return { ops, similarity };
 }
 
-/**
- * Line-level LCS -- identical shape to csvDiff.mjs's diffByPosition, at
- * line granularity instead of row granularity.
- */
+/** Lines the two texts up, line by line. */
 function diffLinesRaw(linesA, linesB, opts) {
   const allA = linesA.map((l) => lineKey(l, opts));
   const allB = linesB.map((l) => lineKey(l, opts));
 
-  // Two versions of a file usually agree at the top and at the bottom. Only
-  // the stretch between needs the grid, so a one-line edit in a file of
-  // 50,000 lines costs almost nothing.
-  let top = 0;
-  while (top < allA.length && top < allB.length && allA[top] === allB[top]) top += 1;
-  let endA = allA.length;
-  let endB = allB.length;
-  while (endA > top && endB > top && allA[endA - 1] === allB[endB - 1]) { endA -= 1; endB -= 1; }
-
-  const middle = diffMiddle(allA.slice(top, endA), allB.slice(top, endB));
-  if (middle.overLimit) return middle;
-
-  const ops = [];
-  for (let k = 0; k < top; k += 1) ops.push({ type: 'equal', ai: k, bj: k });
-  for (const op of middle.ops) {
-    const moved = { type: op.type };
-    if (op.ai !== undefined) moved.ai = op.ai + top;
-    if (op.bj !== undefined) moved.bj = op.bj + top;
-    ops.push(moved);
-  }
-  for (let k = 0; endA + k < allA.length; k += 1) ops.push({ type: 'equal', ai: endA + k, bj: endB + k });
-  return { overLimit: false, ops };
-}
-
-function diffMiddle(tokensA, tokensB) {
-  const n = tokensA.length;
-  const m = tokensB.length;
-  if (n * m > MAX_LINE_DIFF_CELLS) return { overLimit: true, ops: [] };
-
-  const width = m + 1;
-  const dp = new Int32Array((n + 1) * width);
-  const idx = (i, j) => i * width + j;
-  for (let i = n - 1; i >= 0; i -= 1) {
-    for (let j = m - 1; j >= 0; j -= 1) {
-      dp[idx(i, j)] = tokensA[i] === tokensB[j]
-        ? dp[idx(i + 1, j + 1)] + 1
-        : Math.max(dp[idx(i + 1, j)], dp[idx(i, j + 1)]);
-    }
-  }
-
-  const ops = [];
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (tokensA[i] === tokensB[j]) {
-      ops.push({ type: 'equal', ai: i, bj: j });
-      i += 1;
-      j += 1;
-    } else if (dp[idx(i + 1, j)] >= dp[idx(i, j + 1)]) {
-      ops.push({ type: 'delete', ai: i });
-      i += 1;
-    } else {
-      ops.push({ type: 'insert', bj: j });
-      j += 1;
-    }
-  }
-  while (i < n) { ops.push({ type: 'delete', ai: i }); i += 1; }
-  while (j < m) { ops.push({ type: 'insert', bj: j }); j += 1; }
-
-  return { overLimit: false, ops };
+  return diffSequences(allA, allB);
 }
 
 /**
@@ -300,8 +233,8 @@ export function diffText(textA, textB, opts = {}) {
   const linesA = splitLines(textA);
   const linesB = splitLines(textB);
 
-  const { overLimit, ops: rawOps } = diffLinesRaw(linesA, linesB, cellOpts);
-  if (overLimit) {
+  const rawOps = diffLinesRaw(linesA, linesB, cellOpts);
+  if (!rawOps) {
     return {
       overLimit: true,
       rows: [],

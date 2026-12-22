@@ -8,7 +8,7 @@ const { markFor } = require('../icons.js');
 const { familyOf } = require('../families.js');
 const { folderOf, FOLDER_BY_KEY } = require('../folders.js');
 const { assembleBrowserClients } = require('../browserClients.js');
-const { realPageJsWeightKbLabel } = require('../jsWeight.js');
+const { codeWeightSentence } = require('../jsWeight.js');
 const { terminalFor } = require('../terminal/index.js');
 const { nextFor } = require('../next.js');
 const { guideFor } = require('../guides.js');
@@ -184,7 +184,7 @@ function renderToolPage(tool, example = {}) {
       <p class="deck">${escapeHtml(tool.deck)}</p>
     </div>
     ${panel}
-    <p class="lock-line" data-lock-line>${panelHtml ? 'Nothing you drop here is sent anywhere.' : tool.customPanelMode ? 'What you type stays on this page.' : 'Your file stays on this device.'} <a href="${escapeHtml(url('how-this-works/'))}">See how that is enforced</a>. <span class="code-weight">All the code it starts with is ${realPageJsWeightKbLabel(tool)}.</span></p>
+    <p class="lock-line" data-lock-line>${panelHtml ? 'Nothing you drop here is sent anywhere.' : tool.customPanelMode ? 'What you type stays on this page.' : 'Your file stays on this device.'} <a href="${escapeHtml(url('how-this-works/'))}">See how that is enforced</a>. <span class="code-weight">${codeWeightSentence(tool)}</span></p>
 
     <div class="tool-below">
       <div class="tool-main">

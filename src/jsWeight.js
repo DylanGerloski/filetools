@@ -4,7 +4,7 @@
  * How much JavaScript a tool page loads, measured from the files themselves.
  * Follows every static import from the scripts the page starts with, so the
  * number printed on the page cannot drift from what the browser downloads.
- * Libraries a tool fetches only when it is used (pdf.js, ExcelJS) are not in it.
+ * Libraries that come along with those scripts are measured on their own.
  */
 
 const fs = require('fs');
@@ -45,8 +45,8 @@ function entriesFor(tool) {
   return [...EVERY_PAGE, ...entries];
 }
 
-/** @returns {number} gzipped bytes of everything the page loads by itself. */
-function realPageJsWeightBytes(tool) {
+/** @returns {Set<string>} every script of this site's own that the page loads by itself. */
+function ownFiles(tool) {
   const files = new Set([COUNTER, ...entriesFor(tool).map((f) => path.join(BROWSER_DIR, f))]);
   for (const file of files) {
     for (const m of sourceOf(file).text.matchAll(/^import[^'"]*['"](\.[^'"]+)['"]/gm)) {
@@ -54,12 +54,30 @@ function realPageJsWeightBytes(tool) {
       if (!target.includes('vendor')) files.add(target);
     }
   }
-  return [...files].reduce((sum, f) => sum + sourceOf(f).gzip, 0);
+  return files;
 }
 
-/** @returns {string} e.g. "19 KB". */
-function realPageJsWeightKbLabel(tool) {
-  return `${Math.round(realPageJsWeightBytes(tool) / 1024)} KB`;
+/** @returns {number} gzipped bytes of those. */
+function realPageJsWeightBytes(tool) {
+  return [...ownFiles(tool)].reduce((sum, f) => sum + sourceOf(f).gzip, 0);
 }
 
-module.exports = { realPageJsWeightBytes, realPageJsWeightKbLabel };
+/** @returns {number} gzipped bytes of the libraries they fetch right away. */
+function realPageLibraryBytes(tool) {
+  const libraries = new Set();
+  for (const file of ownFiles(tool)) {
+    for (const m of sourceOf(file).text.matchAll(/^(?:import\b[^'"]*|const \w+ = import\()['"]\.\.\/vendor\/([^'"]+)['"]/gm)) {
+      libraries.add(path.join(__dirname, '..', 'vendor', m[1]));
+    }
+  }
+  return [...libraries].reduce((sum, f) => sum + sourceOf(f).gzip, 0);
+}
+
+/** @returns {string} e.g. "The page’s own code is 19 KB, plus 105 KB of libraries." */
+function codeWeightSentence(tool) {
+  const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
+  const libraries = realPageLibraryBytes(tool);
+  return `The page’s own code is ${kb(realPageJsWeightBytes(tool))}${libraries ? `, plus ${kb(libraries)} of libraries` : ''}.`;
+}
+
+module.exports = { realPageJsWeightBytes, realPageLibraryBytes, codeWeightSentence };

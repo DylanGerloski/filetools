@@ -40,8 +40,8 @@ function classify(value) {
 
 /**
  * The array-element LCS DP table is (a.length+1) * (b.length+1) cells --
- * same cap and reasoning as textDiff.mjs's MAX_LINE_DIFF_CELLS/csvDiff.mjs's
- * MAX_POSITION_DIFF_CELLS: above this, refuse with an honest message rather
+ * same cap and reasoning as sequenceDiff.mjs's
+ * MAX_GRID_CELLS: above this, refuse with an honest message rather
  * than let the tab hang on a pathologically large array.
  */
 export const MAX_ARRAY_DIFF_CELLS = 9_000_000;

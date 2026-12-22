@@ -74,7 +74,7 @@ function render(resultEl, state, restoreFocus) {
   const versionSelect = document.createElement('select');
   [
     ['v4', 'v4, random'],
-    ['v7', 'v7, in time order (best for new IDs)'],
+    ['v7', 'v7, in time order (good for database keys)'],
     ['v1', 'v1, time-based'],
     ['v5', 'v5, from a name (SHA-1)'],
   ].forEach(([value, label]) => {

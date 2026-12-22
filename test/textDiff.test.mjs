@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  splitLines, tokenizeWords, diffWords, diffText, MAX_LINE_DIFF_CELLS, MIN_CHANGED_LINE_SIMILARITY,
+  splitLines, tokenizeWords, diffWords, diffText, MIN_CHANGED_LINE_SIMILARITY,
 } from '../src/pure/textDiff.mjs';
 
 test('splitLines: empty string returns no lines', () => {
@@ -150,11 +150,10 @@ test('diffText: a pure removal (empty changed text) reports every line of A as r
   assert.deepEqual(outcome.rows.map((r) => r.status), ['removed', 'removed']);
 });
 
-test('diffText: line counts whose product exceeds MAX_LINE_DIFF_CELLS return overLimit instead of hanging', () => {
-  const n = Math.ceil(Math.sqrt(MAX_LINE_DIFF_CELLS)) + 10;
+test('diffText: two long texts with nothing in common return overLimit instead of hanging', () => {
+  const n = 6000;
   const textA = Array.from({ length: n }, (_, i) => `line${i}`).join('\n');
   const textB = Array.from({ length: n }, (_, i) => `other${i}`).join('\n');
-  assert.ok(n * n > MAX_LINE_DIFF_CELLS);
   const outcome = diffText(textA, textB);
   assert.equal(outcome.overLimit, true);
   assert.deepEqual(outcome.rows, []);
@@ -164,4 +163,14 @@ test('diffText: line counts whose product exceeds MAX_LINE_DIFF_CELLS return ove
 
 test('MIN_CHANGED_LINE_SIMILARITY is a sane threshold between 0 and 1', () => {
   assert.ok(MIN_CHANGED_LINE_SIMILARITY > 0 && MIN_CHANGED_LINE_SIMILARITY < 1);
+});
+
+test('diffText: two edits far apart in a long text are found', () => {
+  const lines = Array.from({ length: 4000 }, (_, i) => `This is line number ${i}`);
+  const edited = [...lines];
+  edited[1] = 'This is line number one';
+  edited[3998] = 'This is almost the end';
+  const outcome = diffText(lines.join('\n'), edited.join('\n'));
+  assert.equal(outcome.stats.unchanged, 3998);
+  assert.equal(outcome.stats.changed + outcome.stats.added, 2);
 });

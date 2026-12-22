@@ -4,7 +4,8 @@
  * How much JavaScript a tool page loads, measured from the files themselves.
  * Follows every static import from the scripts the page starts with, so the
  * number printed on the page cannot drift from what the browser downloads.
- * Libraries that come along with those scripts are measured on their own.
+ * Libraries that come along with those scripts are measured on their own, and
+ * so is whatever only arrives once the visitor uses the tool.
  */
 
 const fs = require('fs');
@@ -12,6 +13,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { renderDropzoneRegistry } = require('./browserClients.js');
 const { renderToolIndexModule } = require('./shell.js');
+const { LOADS } = require('./pageFiles.js');
 
 const BROWSER_DIR = path.join(__dirname, 'browser');
 const COUNTER = path.join(__dirname, '..', 'assets', 'third-party', 'goatcounter-count.js');
@@ -62,22 +64,53 @@ function realPageJsWeightBytes(tool) {
   return [...ownFiles(tool)].reduce((sum, f) => sum + sourceOf(f).gzip, 0);
 }
 
-/** @returns {number} gzipped bytes of the libraries they fetch right away. */
-function realPageLibraryBytes(tool) {
+const VENDOR = path.join(__dirname, '..', 'vendor');
+/** Libraries a tool shares a script with, but never asks for. */
+const NOT_USED = { 'merge-pdf': 'pdfjs-dist' };
+const wants = (tool, file) => !file.includes(NOT_USED[tool.slug] || '\0');
+const isLibrary = (file) => file.startsWith(VENDOR);
+
+/** @returns {Set<string>} the libraries they fetch right away. */
+function firstLibraries(tool) {
   const libraries = new Set();
   for (const file of ownFiles(tool)) {
-    for (const m of sourceOf(file).text.matchAll(/^(?:import\b[^'"]*|const \w+ = import\()['"]\.\.\/vendor\/([^'"]+)['"]/gm)) {
-      libraries.add(path.join(__dirname, '..', 'vendor', m[1]));
+    for (const m of sourceOf(file).text.matchAll(/^(?:import\b[^'"]*|const \w+ = (?:[^;\n]*\? null : )?import\()['"]\.\.\/vendor\/([^'"]+)['"]/gm)) {
+      libraries.add(path.join(VENDOR, m[1]));
     }
   }
-  return [...libraries].reduce((sum, f) => sum + sourceOf(f).gzip, 0);
+  return new Set([...libraries].filter((f) => wants(tool, f)));
 }
 
-/** @returns {string} e.g. "The page’s own code is 19 KB, plus 105 KB of libraries." */
+/** @returns {number} gzipped bytes of those. */
+function realPageLibraryBytes(tool) {
+  return [...firstLibraries(tool)].reduce((sum, f) => sum + sourceOf(f).gzip, 0);
+}
+
+/** @returns {number} gzipped bytes of everything that waits for the first use, such as the reader for PDF or HEIC files. */
+function laterBytes(page) {
+  const tool = { ...page, proFeature: undefined }; // most people never use a paid add-on
+  const already = new Set([...ownFiles(tool), ...firstLibraries(tool)]);
+  const all = new Set(already);
+  for (const file of all) {
+    // The libraries are self-contained, and the registry names every tool.
+    if (isLibrary(file) || file.endsWith('dropzone.registry.generated.js')) continue;
+    for (const m of sourceOf(file).text.matchAll(LOADS)) {
+      const target = m[1].startsWith('../vendor/') ? path.join(VENDOR, m[1].slice(10)) : path.join(path.dirname(file), m[1]);
+      if ((GENERATED[target] || fs.existsSync(target)) && wants(tool, target)) all.add(target);
+    }
+  }
+  return [...all].filter((f) => !already.has(f)).reduce((sum, f) => sum + sourceOf(f).gzip, 0);
+}
+
+/** Less than this is not worth a visitor's time to read about. */
+const WORTH_SAYING = 50 * 1024;
+
+/** @returns {string} e.g. "The page’s own code is 19 KB, plus 105 KB of libraries. The first use adds 370 KB." */
 function codeWeightSentence(tool) {
   const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
   const libraries = realPageLibraryBytes(tool);
-  return `The page’s own code is ${kb(realPageJsWeightBytes(tool))}${libraries ? `, plus ${kb(libraries)} of libraries` : ''}.`;
+  const later = laterBytes(tool);
+  return `The page’s own code is ${kb(realPageJsWeightBytes(tool))}${libraries ? `, plus ${kb(libraries)} of libraries` : ''}.${later >= WORTH_SAYING ? ` The first use adds ${kb(later)}.` : ''}`;
 }
 
-module.exports = { realPageJsWeightBytes, realPageLibraryBytes, codeWeightSentence };
+module.exports = { realPageJsWeightBytes, realPageLibraryBytes, laterBytes, codeWeightSentence };

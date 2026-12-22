@@ -11,7 +11,8 @@
 // this page still works" claim shown on every tool page.
 
 const PDFLibPromise = import('../vendor/pdf-lib/pdf-lib.esm.min.js');
-const PdfJsPromise = import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => {
+// Draws the page thumbnails. Merging shows none, so it does without.
+const PdfJsPromise = document.getElementById('tool')?.dataset.mode === 'merge' ? null : import('../vendor/pdfjs-dist/pdf.min.mjs').then((pdfjs) => {
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs-dist/pdf.worker.min.mjs', import.meta.url).href;
   return pdfjs;
 });

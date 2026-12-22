@@ -1059,7 +1059,8 @@ print(f"{one.node:012x}")
 print(f"{uuid.getnode():012x}")
 print((one.time - 0x01b21dd213814000) // 10**7)`, { dir: lab.folder() });
       const [node, own, seconds] = lines(r.stdout);
-      assertNow(seconds);
+      // Linux may start up to two hours back, so it never uses a moment twice.
+      assertNow(seconds, 3 * 3600);
       const cards = Object.values(networkInterfaces()).flat().map((card) => card.mac.replace(/:/g, ''));
       const random = parseInt(node.slice(0, 2), 16) & 1;
       assert.ok(cards.includes(node) || node === own || random, 'a real network card, or a made-up address marked as one');
@@ -1210,7 +1211,7 @@ except TypeError:
 
 const XML_ORDERS = { '@shop': "Zo\u00eb's", item: [{ '@id': '5', '#text': 'Mug' }, '00501'], total: '8' };
 
-const assertNow = (seconds) => assert.ok(Math.abs(Number(seconds) - Date.now() / 1000) < 120, `${seconds} is about now`);
+const assertNow = (seconds, within = 120) => assert.ok(Math.abs(Number(seconds) - Date.now() / 1000) < within, `${seconds} is about now`);
 
 function assertUuids(ids, version, count) {
   assert.equal(new Set(ids).size, count);

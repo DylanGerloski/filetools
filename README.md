@@ -22,7 +22,7 @@ add-on. More on [How this works](https://usefiletools.com/how-this-works/).
 
 ## Build it
 
-Node 18 or newer.
+Node 24 is what the site is built and tested with.
 
 ```
 npm install

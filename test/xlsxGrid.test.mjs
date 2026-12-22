@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCellRef, buildGrid, expandMergedRanges, isDateNumFmt, excelSerialToDate } from '../src/pure/xlsxGrid.mjs';
+import { parseCellRef, buildGrid, expandMergedRanges, isDateNumFmt, excelSerialToDate, cellNumber } from '../src/pure/xlsxGrid.mjs';
 
 test('parseCellRef reads single- and multi-letter columns correctly', () => {
   assert.deepEqual(parseCellRef('A1'), { row: 0, col: 0 });
@@ -98,4 +98,13 @@ test('excelSerialToDate includes a time-of-day component only when the serial ha
 test('excelSerialToDate returns "" for a non-finite input', () => {
   assert.equal(excelSerialToDate(NaN), '');
   assert.equal(excelSerialToDate('not a number'), '');
+});
+
+test('a time with no date, a 1904 workbook and a price stored with a rounding tail all come out as Excel shows them', () => {
+  assert.equal(excelSerialToDate(0.5), '12:00:00');
+  assert.equal(excelSerialToDate(45000.75), '2023-03-15T18:00:00');
+  assert.equal(excelSerialToDate(43538, true), '2023-03-15');
+  assert.equal(cellNumber('2.9500000000000002'), '2.95');
+  assert.equal(cellNumber('1735689600'), '1735689600');
+  assert.equal(cellNumber('0.1'), '0.1');
 });

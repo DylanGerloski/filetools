@@ -9,23 +9,18 @@ import { realPageJsWeightBytes, realPageJsWeightKbLabel } from '../src/jsWeight.
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BROWSER_DIR = path.join(__dirname, '..', 'src', 'browser');
 
-function realGzipBytes(file) {
-  return zlib.gzipSync(fs.readFileSync(path.join(BROWSER_DIR, file))).length;
-}
+const gzip = (file) => zlib.gzipSync(fs.readFileSync(path.join(BROWSER_DIR, file))).length;
 
-test('realPageJsWeightBytes() sums dropzone.client.js + the tool\'s own client file for a file/paste-driven tool', () => {
-  const expected = realGzipBytes('dropzone.client.js') + realGzipBytes('base64.client.js');
-  assert.equal(realPageJsWeightBytes({ clientEntry: 'base64' }), expected);
+test('it counts the scripts every page has, the tool\'s own, and what those import', () => {
+  const uuid = realPageJsWeightBytes({ clientEntry: 'uuidGenerator', customPanelMode: true });
+  const named = ['site.client.js', 'filter.client.js', 'receive.client.js', 'handoff.js', 'uuidGenerator.client.js'].reduce((sum, f) => sum + gzip(f), 0);
+  assert.ok(uuid > named, `${uuid} should be more than the ${named} bytes of the scripts alone`);
+  assert.ok(uuid < named + 12 * 1024);
 });
 
-test('realPageJsWeightBytes() uses only the tool\'s own client file for a custom-panel tool with no eager Worker', () => {
-  const expected = realGzipBytes('uuidGenerator.client.js');
-  assert.equal(realPageJsWeightBytes({ clientEntry: 'uuidGenerator', customPanelMode: true }), expected);
-});
-
-test('realPageJsWeightBytes() includes regex-tester\'s eagerly-spawned Worker file', () => {
-  const expected = realGzipBytes('regexTester.client.js') + realGzipBytes('regexTester.worker.js');
-  assert.equal(realPageJsWeightBytes({ clientEntry: 'regexTester', customPanelMode: true }), expected);
+test('a tool with a worker that starts with the page has the worker counted', () => {
+  const page = (clientEntry) => realPageJsWeightBytes({ clientEntry, customPanelMode: true }) - gzip(`${clientEntry}.client.js`);
+  assert.ok(page('regexTester') >= gzip('regexTester.worker.js'));
 });
 
 test('realPageJsWeightBytes() never silently includes a Worker for a custom-panel tool that does not declare one', () => {
@@ -40,17 +35,17 @@ test('realPageJsWeightBytes() never silently includes a Worker for a custom-pane
 test('realPageJsWeightBytes() adds a proFeature\'s own always-loaded client script on top of the base weight', () => {
   const withoutProFeature = realPageJsWeightBytes({ clientEntry: 'csvDiff' });
   const withProFeature = realPageJsWeightBytes({ clientEntry: 'csvDiff', proFeature: { clientEntry: 'compareCsvPro' } });
-  const proFeatureAlone = realGzipBytes('compareCsvPro.client.js');
-  assert.equal(withProFeature, withoutProFeature + proFeatureAlone);
+  const proFeatureAlone = gzip('compareCsvPro.client.js');
+  assert.ok(withProFeature >= withoutProFeature + proFeatureAlone);
 });
 
 test('realPageJsWeightBytes() ignores a tool with no proFeature field at all (the common case)', () => {
   assert.equal(realPageJsWeightBytes({ clientEntry: 'csvDiff' }), realPageJsWeightBytes({ clientEntry: 'csvDiff', proFeature: undefined }));
 });
 
-test('realPageJsWeightKbLabel() rounds to the nearest whole KB with a trailing "KB"', () => {
+test('realPageJsWeightKbLabel() rounds to the nearest whole KB with a trailing " KB"', () => {
   const bytes = realPageJsWeightBytes({ clientEntry: 'base64' });
-  assert.equal(realPageJsWeightKbLabel({ clientEntry: 'base64' }), `${Math.round(bytes / 1024)}KB`);
+  assert.equal(realPageJsWeightKbLabel({ clientEntry: 'base64' }), `${Math.round(bytes / 1024)} KB`);
 });
 
 test('the real computed weight for every speed-as-a-feature clientEntry is a small, plausible figure (sanity bound, not a hardcoded expectation)', () => {

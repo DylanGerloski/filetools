@@ -74,3 +74,11 @@ test('a field starting with a TAB gets a single-quote prefix', () => {
 test('a field starting with a CR gets a single-quote prefix', () => {
   assert.equal(csvEscapeField('\r=1+1'), '"\'\r=1+1"');
 });
+
+test('csvEscapeField: phone numbers, lone dashes, percentages and handles are left as they are', () => {
+  for (const v of ['+44 20 7946 0958', '+1 (555) 010-9999', '-', '-5%', '+3', '@ada_lovelace', '-1.234']) assert.equal(csvEscapeField(v), v);
+});
+
+test('csvEscapeField: anything that could call or name something is still marked', () => {
+  for (const v of ['=1', '+A1', '-A1', '-2+3+cmd|x', '+(1)(2)', '@SUM(A1)', '@a b', '\t=1', '-=1', '+1;2']) assert.equal(csvEscapeField(v).replace(/^"/, '')[0], "'", v);
+});

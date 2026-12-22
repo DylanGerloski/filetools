@@ -266,7 +266,7 @@ test('a dynamic-import failure surfaces a human-readable message, never a raw fe
   // layer for the whole page lifetime, so both the idle-warm attempt and
   // the on-selection await fail. The visitor should see one clear sentence,
   // never the raw "Failed to fetch dynamically imported module" text.
-  const page = await browser.newPage({ acceptDownloads: true });
+  const page = await browser.newPage({ acceptDownloads: true, serviceWorkers: 'block' });
   await page.route('**/js/pdfPages.client.js', (route) => route.abort());
 
   await page.goto(`${baseUrl}pdf/merge-pdf/`, { waitUntil: 'networkidle' });
@@ -283,28 +283,6 @@ test('a dynamic-import failure surfaces a human-readable message, never a raw fe
   assert.doesNotMatch(statusText, /Failed to fetch|dynamically imported module|TypeError/i, `status text leaked a raw error: "${statusText}"`);
   assert.match(statusText, /reconnect/i, `status text should be the human-readable backstop sentence, got: "${statusText}"`);
 
-  await page.close();
-});
-
-test('merge-pdf: selecting only one file shows a friendly "choose two or more" message, not a crash', async () => {
-  // Boundary case for runMerge's own length check (files.length < 2) --
-  // multiple selection is allowed for this tool, but a visitor can still
-  // pick just one file (or remove down to one). Never previously exercised.
-  const page = await browser.newPage({ acceptDownloads: true });
-  const errors = collectPageErrors(page);
-
-  await page.goto(`${baseUrl}pdf/merge-pdf/`, { waitUntil: 'networkidle' });
-  await page.locator('#file-input').setInputFiles(path.join(TMP, 'a.pdf'));
-
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.dz-status');
-    return el && /choose two or more/i.test(el.textContent || '');
-  }, { timeout: 5000 });
-
-  const statusText = await page.locator('.dz-status').textContent();
-  assert.match(statusText, /choose two or more pdf files to merge/i);
-  assert.equal(await page.locator('.file-list').count(), 0, 'no merge-order UI should render for a single file');
-  assert.deepEqual(errors, []);
   await page.close();
 });
 

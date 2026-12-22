@@ -185,3 +185,8 @@ test('flattenRecords with one record equals flattenValue on that record', () => 
   const record = { a: { b: [1, 2] } };
   assert.deepEqual(flattenRecords([record])[0], flattenValue(record));
 });
+
+test('flattenValue: two paths that come out the same are both kept', () => {
+  assert.deepEqual(flattenValue({ 'a.b': 1, a: { b: 2 } }), { 'a.b': 1, 'a.b (2)': 2 });
+  assert.deepEqual(flattenValue({ a_b: 1, a: { b: 2 } }, { delimiter: '_' }), { a_b: 1, 'a_b (2)': 2 });
+});

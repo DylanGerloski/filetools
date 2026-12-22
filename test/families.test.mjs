@@ -45,7 +45,7 @@ test('familyOf() falls back to the default family for an unrecognized slug, neve
   assert.equal(familyOf(undefined), DEFAULT_FAMILY);
 });
 
-test('the taxonomy is exactly the spec\'s 7-family (5 format families + \'dev\' + \'image\'), 43-slug assignment', () => {
+test('the taxonomy is exactly the spec\'s 7-family (5 format families + \'dev\' + \'image\'), 44-slug assignment', () => {
   assert.deepEqual(FAMILY_BY_SLUG, {
     'merge-pdf': 'pdf',
     'split-pdf': 'pdf',
@@ -91,6 +91,7 @@ test('the taxonomy is exactly the spec\'s 7-family (5 format families + \'dev\' 
     'html-entity-encode-decode': 'dev',
     'hash-generator': 'dev',
     'uuid-generator': 'dev',
+    'file-type-identifier': 'dev',
     'regex-tester': 'dev',
     'sql-formatter': 'dev',
     'unix-timestamp-converter': 'dev',

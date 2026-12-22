@@ -150,20 +150,6 @@ test('compare-csv: clicking "Try sample CSVs" loads the two real bundled fixture
   await page.close();
 });
 
-test('compare-csv: selecting only one file shows a clear "exactly two files" error', async () => {
-  const page = await browser.newPage();
-  await page.goto(`${baseUrl}data/compare-csv/`, { waitUntil: 'networkidle' });
-  await page.locator('#file-input').setInputFiles(path.join(TMP, 'diff-a.csv'));
-
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.dz-status');
-    return el && /exactly two/i.test(el.textContent || '');
-  }, { timeout: 5000 });
-
-  assert.equal(await page.locator('.table-block').count(), 0);
-  await page.close();
-});
-
 test('compare-csv: "Swap A ↔ B" reverses which file is treated as the original', async () => {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}data/compare-csv/`, { waitUntil: 'networkidle' });

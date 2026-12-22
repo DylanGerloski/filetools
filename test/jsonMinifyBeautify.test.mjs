@@ -39,35 +39,33 @@ test('formatJsonParseError: falls back to a generic reason when the error has no
   assert.match(msg, /syntax couldn.t be parsed/i);
 });
 
-// -- minifyJson -------------------------------------------------------------
+// -- minifyJson and beautifyJson ----------------------------------------------
 
-test('minifyJson: strips all whitespace from a pretty-printed object', () => {
-  const parsed = { a: 1, b: { c: [1, 2, 3] } };
-  assert.equal(minifyJson(parsed), '{"a":1,"b":{"c":[1,2,3]}}');
+// Everything here is changed by a trip through JSON.parse and JSON.stringify.
+const FRAGILE = String.raw`{ "10": 1, "2": 2, "id": 12345678901234567890, "price": 1.50, "big": 1E400,
+  "again": 1, "again": 2, "esc": "caf\u00e9 \/ \" , : {} [ ]", "empty": {}, "none": [ ], "__proto__": null }`;
+
+test('minifyJson removes spaces between things and nothing else', () => {
+  assert.equal(minifyJson('{\n  "a": 1,\n  "b": { "c": [1, 2, 3] }\n}'), '{"a":1,"b":{"c":[1,2,3]}}');
+  assert.equal(minifyJson(' "a  b" '), '"a  b"');
+  assert.equal(minifyJson(' 42 '), '42');
 });
 
-test('minifyJson: round-trips through JSON.parse back to an equal value', () => {
-  const parsed = { name: 'Ada', tags: ['admin', 'editor'], active: true, meta: null };
-  assert.deepEqual(JSON.parse(minifyJson(parsed)), parsed);
-});
-
-// -- beautifyJson -------------------------------------------------------------
-
-test('beautifyJson: defaults to 2-space indentation', () => {
-  assert.equal(beautifyJson({ a: 1 }), '{\n  "a": 1\n}');
-});
-
-test('beautifyJson: "4" indents with 4 spaces', () => {
-  assert.equal(beautifyJson({ a: 1 }, '4'), '{\n    "a": 1\n}');
-});
-
-test('beautifyJson: "tab" indents with a literal tab character', () => {
-  assert.equal(beautifyJson({ a: 1 }, 'tab'), '{\n\t"a": 1\n}');
-});
-
-test('beautifyJson: round-trips through JSON.parse back to an equal value, for every indent option', () => {
-  const parsed = { name: 'Ada', tags: ['admin', 'editor'], nested: { active: true } };
-  for (const key of Object.keys(INDENT_OPTIONS)) {
-    assert.deepEqual(JSON.parse(beautifyJson(parsed, key)), parsed);
+test('beautifyJson lays JSON out the way JSON.stringify does, for every indent', () => {
+  const value = { name: 'Ada', tags: ['admin', 'editor'], nested: { active: true, none: {}, list: [] }, n: null, deep: [[1], [{ a: -1.5e3 }]] };
+  for (const [key, indent] of Object.entries(INDENT_OPTIONS)) {
+    assert.equal(beautifyJson(JSON.stringify(value), key), JSON.stringify(value, null, indent));
   }
+  assert.equal(beautifyJson('{"a":1}'), '{\n  "a": 1\n}');
+});
+
+test('long numbers, key order, repeated keys, escapes and trailing zeros all survive', () => {
+  const squeezed = String.raw`{"10":1,"2":2,"id":12345678901234567890,"price":1.50,"big":1E400,"again":1,"again":2,"esc":"caf\u00e9 \/ \" , : {} [ ]","empty":{},"none":[],"__proto__":null}`;
+  assert.equal(minifyJson(FRAGILE), squeezed);
+  assert.equal(minifyJson(beautifyJson(FRAGILE, 'tab')), squeezed);
+});
+
+test('a very long string does not break it', () => {
+  const text = JSON.stringify({ blob: `${'x\\"'.repeat(2000000)}` });
+  assert.equal(minifyJson(text), text);
 });

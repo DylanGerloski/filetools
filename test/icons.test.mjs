@@ -60,7 +60,7 @@ test('every slug in the TOOLS registry resolves to an explicit MARKS entry (fall
   assert.deepEqual(missing, [], `slugs missing an explicit mark: ${missing.join(', ')}`);
 });
 
-test('MARKS is exactly the fixed 43-row plate/verb/ink table, no more, no fewer', () => {
+test('MARKS is exactly the fixed 44-row plate/verb/ink table, no more, no fewer', () => {
   assert.deepEqual(MARKS, {
     'merge-pdf': { plate: 'pdf', verb: 'merge', ink: 'pdf' },
     'split-pdf': { plate: 'pdf', verb: 'split', ink: 'pdf' },
@@ -100,6 +100,7 @@ test('MARKS is exactly the fixed 43-row plate/verb/ink table, no more, no fewer'
     'hash-generator': { plate: 'dev', verb: 'convert', ink: 'dev' },
     'csv-to-sql-insert': { plate: 'csv', verb: 'convert', ink: 'csv' },
     'uuid-generator': { plate: 'dev', verb: 'convert', ink: 'dev' },
+    'file-type-identifier': { plate: 'dev', verb: 'find', ink: 'dev' },
     'regex-tester': { plate: 'dev', verb: 'convert', ink: 'dev' },
     'sql-formatter': { plate: 'dev', verb: 'convert', ink: 'dev' },
     'heic-to-jpg-png': { plate: 'image', verb: 'convert', ink: 'image' },

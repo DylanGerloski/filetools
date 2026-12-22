@@ -71,48 +71,35 @@ test('homepage: the chrome strip and status bar show the real, current tool coun
   const toolCount = await page.$$eval('.tool-row', (els) => els.length);
   const countText = await page.locator('.window-count').textContent();
   const statusText = await page.locator('[data-window-status]').textContent();
-  assert.equal(countText.trim(), `${toolCount} items`);
-  assert.ok(statusText.includes(`${toolCount} files`));
+  assert.equal(countText.trim(), `${toolCount} tools`);
+  assert.ok(statusText.includes(`${toolCount} tools`));
   await page.close();
 });
 
-test('homepage: a >=768px viewport shows a Kind chip on each tool row naming its family', async () => {
+test('homepage: each folder page shows what kind of file every tool is for', async () => {
   const page = await browser.newPage({ viewport: { width: 1024, height: 900 } });
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  const chip = await page.locator('.tool-row-kind').first();
+  await page.goto(`${baseUrl}spreadsheets/`, { waitUntil: 'networkidle' });
+  const chip = page.locator('.tool-row-kind').first();
   await assertVisible(chip);
-  const chipText = await chip.textContent();
-  assert.ok(['PDF', 'CSV', 'JSON', 'Sheet', 'Text', 'Dev'].includes(chipText.trim()));
+  assert.equal((await chip.textContent()).trim(), 'CSV');
   await page.close();
 });
 
-test('homepage: the hero CTA moves focus into the window on activation', async () => {
-  const page = await browser.newPage();
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  await page.locator('.hero-cta').click();
-  const activeId = await page.evaluate(() => document.activeElement && document.activeElement.id);
-  assert.equal(activeId, 'explorer-window');
-  await page.close();
-});
-
-test('homepage: window visible without scrolling at 1440x900 (chrome strip + first rows)', async () => {
+test('homepage: the whole first answer fits on the screen at 1440x900', async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  const chromeBox = await page.locator('.window-chrome').boundingBox();
-  assert.ok(chromeBox, 'window chrome strip should be present');
-  assert.ok(chromeBox.y < 900, `window chrome strip at y=${chromeBox.y} should be visible without scrolling at 900px height`);
-  const firstRowBox = await page.locator('.tool-row').first().boundingBox();
-  assert.ok(firstRowBox.y < 900, `first tool row at y=${firstRowBox.y} should be visible without scrolling`);
+  const box = await page.locator('.bench').boundingBox();
+  assert.ok(box.y + box.height < 900, `the bench ends at ${box.y + box.height}`);
   await page.close();
 });
 
-test('homepage: hero + window top reachable at 360x800 with no horizontal scroll', async () => {
+test('homepage: the bench is within reach at 360x800, with no horizontal scroll', async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
   const overflowsX = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   assert.equal(overflowsX, false);
-  const chromeBox = await page.locator('.window-chrome').boundingBox();
-  assert.ok(chromeBox.y < 800, `window chrome strip at y=${chromeBox.y} should be reachable within the fold at 360x800`);
+  const box = await page.locator('.bench-text').boundingBox();
+  assert.ok(box.y + box.height < 600, `the box to paste into ends at ${box.y + box.height}`);
   await page.close();
 });
 

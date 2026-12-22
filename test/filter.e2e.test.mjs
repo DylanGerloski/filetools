@@ -73,7 +73,7 @@ test('filter: typing narrows visible tool rows by substring, and hides folder se
   await page.close();
 });
 
-test('filter: the status bar (aria-live) reports "N of M files match" while filtering, and reverts when cleared', async () => {
+test('filter: the status bar (aria-live) reports "N of M tools match" while filtering, and reverts when cleared', async () => {
   const page = await browser.newPage();
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
   const totalRows = await page.locator('.tool-row').count();
@@ -81,7 +81,7 @@ test('filter: the status bar (aria-live) reports "N of M files match" while filt
 
   await page.fill('.window-filter-input', 'csv');
   const filteredStatus = await page.locator('[data-window-status]').textContent();
-  assert.match(filteredStatus, /^\d+ of \d+ files match$/);
+  assert.match(filteredStatus, /^\d+ of \d+ tools match$/);
 
   await page.fill('.window-filter-input', '');
   const revertedStatus = await page.locator('[data-window-status]').textContent();
@@ -96,7 +96,7 @@ test('filter: zero matches shows a visible empty-state row with a working Clear 
   const emptyRow = page.locator('.window-empty-row');
   await assertVisible(emptyRow);
   const emptyText = await emptyRow.locator('span').first().textContent();
-  assert.match(emptyText, /no files match/i);
+  assert.match(emptyText, /no tools match/i);
 
   await emptyRow.locator('.window-empty-clear').click();
   const inputValue = await page.locator('.window-filter-input').inputValue();

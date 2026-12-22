@@ -18,8 +18,8 @@ test('buildPayload submits the real site host, the key, a matching keyLocation, 
   assert.equal(payload.host, 'usefiletools.com');
   assert.equal(payload.key, INDEXNOW_KEY);
   assert.equal(payload.keyLocation, `https://usefiletools.com/${INDEXNOW_KEY}.txt`);
-  // Root + how-this-works + privacy + one URL per folder + one URL per tool.
-  assert.equal(payload.urlList.length, TOOLS.length + FOLDERS.length + 3);
+  // Root + how-this-works + privacy + pipes + one URL per folder + one URL per tool.
+  assert.equal(payload.urlList.length, TOOLS.length + FOLDERS.length + 4);
   assert.ok(payload.urlList.includes('https://usefiletools.com/'));
   assert.ok(payload.urlList.every((u) => u.startsWith('https://usefiletools.com/')));
   assert.ok(payload.urlList.includes('https://usefiletools.com/pdf/'), 'expected the new /pdf/ folder page in the IndexNow ping set');

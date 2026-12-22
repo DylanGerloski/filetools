@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  detectUnit, epochToDate, dateInputToEpoch, nowSnapshot,
+  detectUnit, epochToDate, dateInputToEpoch, nowSnapshot, relativeTo,
 } from '../src/pure/unixTimestampConverter.mjs';
 
 test('detectUnit: a real-world seconds value (10 digits) detects as seconds', () => {
@@ -94,4 +94,19 @@ test('nowSnapshot: returns a real, current, well-formed snapshot', () => {
   assert.equal(snap.ok, true);
   assert.ok(snap.epochMilliseconds >= before && snap.epochMilliseconds <= after);
   assert.match(snap.utcLabel, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/);
+});
+
+test('microseconds and nanoseconds are told apart by size, and give the same moment', () => {
+  for (const [value, unit] of [[1735689600, 'seconds'], [1735689600000, 'milliseconds'], [1735689600000000, 'microseconds'], [1735689600000000000, 'nanoseconds']]) {
+    assert.equal(detectUnit(value), unit);
+    assert.equal(epochToDate(value, unit).isoUtc, '2025-01-01T00:00:00.000Z');
+  }
+  assert.equal(epochToDate(1735689600, 'seconds').weekday, 'Wednesday');
+});
+
+test('relativeTo reads the way a person would say it', () => {
+  const now = Date.UTC(2026, 0, 1);
+  const at = (seconds) => relativeTo(now + seconds * 1000, now);
+  assert.deepEqual([at(0), at(-60), at(3600 * 5), at(-86400 * 3), at(86400 * 400)], ['just now', '1 minute ago', 'in 5 hours', '3 days ago', 'in 1 year']);
+  assert.equal(at(-86400 * 720), '2 years ago');
 });

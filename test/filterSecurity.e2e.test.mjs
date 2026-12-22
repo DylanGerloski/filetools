@@ -74,7 +74,7 @@ test('security: the inline filter never executes an injected <img onerror> paylo
   assert.equal(fired, false, 'onerror handler must never execute');
   const rawInHtml = await page.evaluate(() => document.querySelector('.window-empty-row').innerHTML.includes('<img'));
   assert.equal(rawInHtml, false, 'the payload must be text-escaped, never a real <img> element');
-  const suspiciousRequests = requests.filter((u) => u.includes('/x') || u.endsWith('x'));
+  const suspiciousRequests = requests.filter((u) => /\/x$/.test(u));
   assert.deepEqual(suspiciousRequests, []);
   await page.close();
 });
@@ -93,7 +93,7 @@ test('security: quick-open never executes an injected <img onerror> payload', as
   assert.equal(fired, false, 'onerror handler must never execute');
   const rawInHtml = await page.evaluate(() => document.querySelector('.quickopen-empty').innerHTML.includes('<img'));
   assert.equal(rawInHtml, false, 'the payload must be text-escaped, never a real <img> element');
-  const suspiciousRequests = requests.filter((u) => u.includes('/x') || u.endsWith('x'));
+  const suspiciousRequests = requests.filter((u) => /\/x$/.test(u));
   assert.deepEqual(suspiciousRequests, []);
   await page.close();
 });

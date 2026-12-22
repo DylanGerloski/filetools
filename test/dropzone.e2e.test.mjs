@@ -11,7 +11,7 @@ import { chromium } from 'playwright';
  * dropzone.client.js's own "wrong file type" and "too many files" error
  * messages hardcoded the word "PDF" for every tool on the site, so a
  * visitor to e.g. csv-to-sql-insert who dropped the wrong file type saw
- * '"foo.txt" isn't a PDF - this tool reads PDF files.', which is simply
+ * '"foo.txt" isn’t a PDF. This tool reads PDF files.', which is simply
  * false for a CSV tool. Found (but not fixed) during the hash-generator
  * build; fixed here by threading src/pages/toolPage.js's own fileTypeLabel
  * field through to the client via a data-file-type-label attribute, with
@@ -111,7 +111,7 @@ test('dropzone: a PDF-only tool (fileTypeLabel omitted, defaults to "PDF") repor
   const page = await browser.newPage();
   const badFile = path.join(TMP, 'dz-notapdf.txt');
   fs.writeFileSync(badFile, 'not a pdf');
-  await expectWrongTypeMessage(page, 'pdf/merge-pdf/', badFile, '"dz-notapdf.txt" isn\'t a PDF - this tool reads PDF files.');
+  await expectWrongTypeMessage(page, 'pdf/merge-pdf/', badFile, '"dz-notapdf.txt" isn’t a PDF. This tool reads PDF files.');
   await page.close();
 });
 
@@ -121,19 +121,19 @@ test('dropzone: split-pdf (multiple:false) reports "Choose a single PDF." when 2
   await page.close();
 });
 
-test('dropzone: merge-csv (fileTypeLabel: "CSV", a bare acronym with no trailing "file" to strip) reports "isn\'t a CSV - this tool reads CSV files."', async () => {
+test('dropzone: merge-csv (fileTypeLabel: "CSV", a bare acronym with no trailing "file" to strip) reports "isn’t a CSV. This tool reads CSV files."', async () => {
   const page = await browser.newPage();
   const badFile = path.join(TMP, 'dz-notacsv.pdf');
   fs.writeFileSync(badFile, 'not a csv');
-  await expectWrongTypeMessage(page, 'data/merge-csv/', badFile, '"dz-notacsv.pdf" isn\'t a CSV - this tool reads CSV files.');
+  await expectWrongTypeMessage(page, 'data/merge-csv/', badFile, '"dz-notacsv.pdf" isn’t a CSV. This tool reads CSV files.');
   await page.close();
 });
 
-test('dropzone: split-csv (fileTypeLabel: "CSV file", needs de-duplication before pluralizing) reports "isn\'t a CSV file - this tool reads CSV files.", not "CSV file files"', async () => {
+test('dropzone: split-csv (fileTypeLabel: "CSV file", needs de-duplication before pluralizing) reports "isn’t a CSV file. This tool reads CSV files.", not "CSV file files"', async () => {
   const page = await browser.newPage();
   const badFile = path.join(TMP, 'dz-notacsv2.pdf');
   fs.writeFileSync(badFile, 'not a csv');
-  await expectWrongTypeMessage(page, 'data/split-csv/', badFile, '"dz-notacsv2.pdf" isn\'t a CSV file - this tool reads CSV files.');
+  await expectWrongTypeMessage(page, 'data/split-csv/', badFile, '"dz-notacsv2.pdf" isn’t a CSV file. This tool reads CSV files.');
   await page.close();
 });
 
@@ -143,11 +143,11 @@ test('dropzone: split-csv reports "Choose a single CSV file." (not "Choose a sin
   await page.close();
 });
 
-test('dropzone: xlsx-to-csv (fileTypeLabel: ".xlsx file", a dotted extension) reports "isn\'t a .xlsx file - this tool reads .xlsx files."', async () => {
+test('dropzone: xlsx-to-csv (fileTypeLabel: ".xlsx file", a dotted extension) reports "isn’t a .xlsx file. This tool reads .xlsx files."', async () => {
   const page = await browser.newPage();
   const badFile = path.join(TMP, 'dz-notxlsx.txt');
   fs.writeFileSync(badFile, 'not an xlsx');
-  await expectWrongTypeMessage(page, 'data/xlsx-to-csv/', badFile, '"dz-notxlsx.txt" isn\'t a .xlsx file - this tool reads .xlsx files.');
+  await expectWrongTypeMessage(page, 'data/xlsx-to-csv/', badFile, '"dz-notxlsx.txt" isn’t a .xlsx file. This tool reads .xlsx files.');
   await page.close();
 });
 
@@ -155,7 +155,7 @@ test('dropzone: html-table-to-csv (fileTypeLabel: "HTML file", an acronym pronou
   const page = await browser.newPage();
   const badFile = path.join(TMP, 'dz-notahtml.pdf');
   fs.writeFileSync(badFile, 'not html');
-  await expectWrongTypeMessage(page, 'data/html-table-to-csv/', badFile, '"dz-notahtml.pdf" isn\'t an HTML file - this tool reads HTML files.');
+  await expectWrongTypeMessage(page, 'data/html-table-to-csv/', badFile, '"dz-notahtml.pdf" isn’t an HTML file. This tool reads HTML files.');
   await page.close();
 });
 
@@ -163,7 +163,7 @@ test('dropzone: xml-to-json (fileTypeLabel: "XML file", same vowel-sound-acronym
   const page = await browser.newPage();
   const badFile = path.join(TMP, 'dz-notaxml.pdf');
   fs.writeFileSync(badFile, 'not xml');
-  await expectWrongTypeMessage(page, 'data/xml-to-json/', badFile, '"dz-notaxml.pdf" isn\'t an XML file - this tool reads XML files.');
+  await expectWrongTypeMessage(page, 'data/xml-to-json/', badFile, '"dz-notaxml.pdf" isn’t an XML file. This tool reads XML files.');
   await page.close();
 });
 
@@ -171,7 +171,7 @@ test('dropzone: sql-formatter (fileTypeLabel: "SQL file", an acronym conventiona
   const page = await browser.newPage();
   const badFile = path.join(TMP, 'dz-notasql.pdf');
   fs.writeFileSync(badFile, 'not sql');
-  await expectWrongTypeMessage(page, 'data/sql-formatter/', badFile, '"dz-notasql.pdf" isn\'t a SQL file - this tool reads SQL files.');
+  await expectWrongTypeMessage(page, 'data/sql-formatter/', badFile, '"dz-notasql.pdf" isn’t a SQL file. This tool reads SQL files.');
   await page.close();
 });
 

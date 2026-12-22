@@ -71,77 +71,37 @@ test('nav: no menu/tree/menubar ARIA role appears anywhere in the live DOM (APG 
   await page.close();
 });
 
-test('nav: the outer "Browse ~/" disclosure is closed by default, and Tab+Enter reaches and opens it', async () => {
+const HEADER = ['/pdf/', '/spreadsheets/', '/data-formats/', '/text/', '/developer/', '/image/', '/pipes/'];
+const here = (page) => page.$$eval('.site-nav a[aria-current]', (els) => els.map((e) => [e.getAttribute('href'), e.getAttribute('aria-current')]));
+
+test('nav: every folder is one plain link in the header, reached with Tab right after the name', async () => {
   const page = await browser.newPage();
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  const openBefore = await page.evaluate(() => document.querySelector('.site-nav-disclosure').hasAttribute('open'));
-  assert.equal(openBefore, false);
-
-  await page.keyboard.press('Tab'); // skip link
-  await page.keyboard.press('Tab'); // brand
-  await page.keyboard.press('Tab'); // Browse ~/ summary
-  const focusedClass = await page.evaluate(() => document.activeElement.className);
-  assert.equal(focusedClass, 'site-nav-summary');
-
+  assert.deepEqual(await page.$$eval('.site-nav a', (els) => els.map((e) => e.getAttribute('href'))), HEADER);
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('Tab'); // skip link, name, first folder
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('href')), '/pdf/');
   await page.keyboard.press('Enter');
-  const openAfter = await page.evaluate(() => document.querySelector('.site-nav-disclosure').hasAttribute('open'));
-  assert.equal(openAfter, true);
+  await page.waitForURL('**/pdf/');
   await page.close();
 });
 
-test('nav: keyboard reaches all the way from the outer disclosure into a real tool link inside a folder group', async () => {
-  const page = await browser.newPage();
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  for (let i = 0; i < 3; i += 1) await page.keyboard.press('Tab'); // skip link, brand, Browse ~/
-  await page.keyboard.press('Enter'); // open outer disclosure
-  await page.keyboard.press('Tab'); // first folder-group summary (PDF)
-  const folderSummaryClass = await page.evaluate(() => document.activeElement.className);
-  assert.equal(folderSummaryClass, 'folder-group-summary');
-
-  await page.keyboard.press('Enter'); // open the PDF folder group
-  const openFolders = await page.evaluate(() => document.querySelectorAll('.folder-group[open]').length);
-  assert.equal(openFolders, 1);
-
-  await page.keyboard.press('Tab'); // the folder-group-link <a> itself
-  await page.keyboard.press('Tab'); // first tool link inside
-  const focused = await page.evaluate(() => ({ tag: document.activeElement.tagName, href: document.activeElement.getAttribute('href') }));
-  assert.equal(focused.tag, 'A');
-  assert.equal(focused.href, '/pdf/extract-images-from-pdf/');
-  await page.close();
-});
-
-test('nav: each folder group shows the real, current tool count', async () => {
-  const page = await browser.newPage();
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  const counts = await page.$$eval('.folder-group', (groups) => groups.map((g) => ({
-    label: g.querySelector('.folder-group-link').textContent.trim(),
-    count: g.querySelector('.folder-group-count').textContent.trim(),
-    rows: g.querySelectorAll('.folder-tool-list a').length,
-  })));
-  assert.deepEqual(counts, [
-    { label: 'PDF', count: '8', rows: 8 },
-    { label: 'CSV & Spreadsheets', count: '10', rows: 10 },
-    { label: 'JSON & Data Formats', count: '7', rows: 7 },
-    { label: 'Text', count: '6', rows: 6 },
-    { label: 'Developer', count: '10', rows: 10 },
-    { label: 'Image', count: '2', rows: 2 },
-  ]);
-  await page.close();
-});
-
-test('nav: the active tool link and the active folder link both carry aria-current="page" on a tool page, and no other link does', async () => {
+test('nav: the header marks the folder you are in, on its own page and on its tools', async () => {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}data/merge-csv/`, { waitUntil: 'networkidle' });
-  const current = await page.$$eval('.site-nav-tree a[aria-current="page"]', (els) => els.map((e) => e.getAttribute('href')));
-  assert.deepEqual(current, ['/data/merge-csv/']);
+  assert.deepEqual(await here(page), [['/spreadsheets/', 'true']]);
+  await page.goto(`${baseUrl}spreadsheets/`, { waitUntil: 'networkidle' });
+  assert.deepEqual(await here(page), [['/spreadsheets/', 'page']]);
+  await page.goto(`${baseUrl}pipes/`, { waitUntil: 'networkidle' });
+  assert.deepEqual(await here(page), [['/pipes/', 'page']]);
   await page.close();
 });
 
-test('nav: the active folder link carries aria-current="page" on that folder\'s own index page', async () => {
-  const page = await browser.newPage();
-  await page.goto(`${baseUrl}spreadsheets/`, { waitUntil: 'networkidle' });
-  const current = await page.$$eval('.site-nav-tree a[aria-current="page"]', (els) => els.map((e) => e.getAttribute('href')));
-  assert.deepEqual(current, ['/spreadsheets/']);
+test('nav: on a phone all of it fits on one line, with room for a thumb', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  await page.goto(baseUrl, { waitUntil: 'networkidle' });
+  const boxes = await page.$$eval('.site-nav a', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { top: r.top, height: r.height }; }));
+  assert.equal(new Set(boxes.map((b) => Math.round(b.top))).size, 1);
+  assert.ok(boxes.every((b) => b.height >= 40), JSON.stringify(boxes));
   await page.close();
 });
 
@@ -152,8 +112,8 @@ test('path bar: a tool page shows the full 3-level "~ / folder / tool" path, mon
   assert.deepEqual(segments, ['~', 'spreadsheets', 'merge-csv']);
   const homeAriaLabel = await page.locator('.breadcrumb a').first().getAttribute('aria-label');
   assert.equal(homeAriaLabel, 'Home');
-  const fontFamily = await page.locator('.breadcrumb').evaluate((el) => getComputedStyle(el).fontFamily);
-  assert.match(fontFamily, /mono/i);
+  const axes = await page.locator('.breadcrumb').evaluate((el) => getComputedStyle(el).fontVariationSettings);
+  assert.match(axes, /"MONO" 1/);
   await page.close();
 });
 
@@ -197,7 +157,7 @@ test('folder page: renders a real, populated tool list matching its own folder',
   await page.goto(`${baseUrl}developer/`, { waitUntil: 'networkidle' });
   await expectH1(page, 'Developer tools');
   const rowNames = await page.$$eval('.tool-list .tool-row-name', (els) => els.map((e) => e.textContent.trim()));
-  assert.equal(rowNames.length, 10);
+  assert.equal(rowNames.length, 11);
   assert.ok(rowNames.includes('Hash Generator'));
   assert.ok(rowNames.includes('Regex Tester'));
   assert.ok(!rowNames.includes('HEIC to JPG/PNG'), 'craft-audit fix: HEIC moved to the Image folder, not a developer tool');

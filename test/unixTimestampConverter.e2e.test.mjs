@@ -83,14 +83,14 @@ test('unix-timestamp-converter: the page renders all three sections with real va
   await page.close();
 });
 
-test('unix-timestamp-converter: typing a millisecond timestamp auto-detects the unit and shows "Detected as milliseconds."', async () => {
+test('unix-timestamp-converter: typing a millisecond timestamp auto-detects the unit and shows "Read as milliseconds."', async () => {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}data/unix-timestamp-converter/`, { waitUntil: 'networkidle' });
   await page.locator('.result .table-block').first().waitFor();
 
   const tsInput = page.locator('.result input[type="text"]');
   await tsInput.fill('1735689600000');
-  await page.waitForFunction(() => document.querySelector('.result').textContent.includes('Detected as milliseconds.'));
+  await page.waitForFunction(() => document.querySelector('.result').textContent.includes('Read as milliseconds.'));
   await page.waitForFunction(() => document.querySelector('.result').textContent.includes('2025-01-01 00:00:00 UTC'));
   await page.close();
 });
@@ -123,7 +123,7 @@ test('unix-timestamp-converter: an invalid timestamp shows a friendly inline err
 
   const tsInput = page.locator('.result input[type="text"]');
   await tsInput.fill('not a number');
-  await page.waitForFunction(() => document.body.textContent.includes('That is not a valid number.'));
+  await page.waitForFunction(() => document.querySelector('.result').textContent.includes('That is not a valid number.'));
   await page.close();
 });
 
@@ -137,7 +137,7 @@ test('unix-timestamp-converter: the date-to-timestamp section converts the same 
   const interpretSelect = page.locator('.result select').last();
   await interpretSelect.selectOption('utc');
 
-  await page.waitForFunction(() => document.body.textContent.includes('1735689600s') && document.body.textContent.includes('1735689600000ms'));
+  await page.waitForFunction(() => [...document.querySelectorAll('.result .answer-value')].some((b) => b.textContent === '1735689600000'));
   await page.close();
 });
 
@@ -146,17 +146,9 @@ test('unix-timestamp-converter: the "Right now" section shows a live epoch secon
   await page.goto(`${baseUrl}data/unix-timestamp-converter/`, { waitUntil: 'networkidle' });
   await page.locator('.result .table-block').first().waitFor();
 
-  const readFirstBadge = () => page.evaluate(() => document.querySelectorAll('.result .table-block')[0].querySelectorAll('.page-badge')[0]?.textContent);
-  const first = await readFirstBadge();
-  assert.match(first, /^\d+s$/);
-
-  await page.waitForFunction(
-    (prev) => {
-      const badge = document.querySelectorAll('.result .table-block')[0].querySelectorAll('.page-badge')[0];
-      return badge && badge.textContent !== prev;
-    },
-    first,
-    { timeout: 3000 }
-  );
+  const read = () => page.locator('.result .table-block').last().locator('.answer-value').first().textContent();
+  const first = await read();
+  assert.match(first, /^\d{10}$/);
+  await page.waitForFunction((prev) => [...document.querySelectorAll('.result .table-block')].at(-1).querySelector('.answer-value').textContent !== prev, first, { timeout: 3000 });
   await page.close();
 });

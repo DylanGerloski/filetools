@@ -7,7 +7,14 @@ function mb(bytes) { return `${(bytes / 1048576).toFixed(1)} MB`; }
 
 async function readKit() {
   await navigator.serviceWorker.ready;
-  return (await fetch(LIST)).json();
+  return (await fetch(LIST, { cache: 'no-cache' })).json();
+}
+
+/** Saves one file as the current version has it, past any older copy the browser still holds. */
+async function save(kit, cache, file) {
+  const response = await fetch(`${file}?v=${kit.cache.split('-')[1]}`);
+  if (!response.ok) throw new Error(`${file}: ${response.status}`);
+  await cache.put(file, response);
 }
 
 /**
@@ -22,7 +29,7 @@ export async function keepThisPage() {
   const note = `/kept${window.location.pathname}`;
   const saved = await cache.match(note);
   if (!saved || (await saved.text()) !== kit.cache) {
-    await cache.addAll([LIST, ...(kit.pages[window.location.pathname] || []).map((i) => kit.files[i])]);
+    await Promise.all([LIST, ...(kit.pages[window.location.pathname] || []).map((i) => kit.files[i])].map((file) => save(kit, cache, file)));
     await cache.put(note, new Response(kit.cache));
   }
   document.documentElement.dataset.kept = 'true';
@@ -48,7 +55,7 @@ export async function offerOfflineKit(slot) {
       await Promise.all(Array.from({ length: 6 }, async () => {
         while (waiting.length) {
           const file = waiting.shift();
-          await cache.add(new Request(file, { cache: 'no-cache' }));
+          await save(kit, cache, file);
           done += 1;
           status.textContent = `${done} of ${kit.files.length} files`;
         }

@@ -15,7 +15,7 @@ head -c 16 mystery | od -An -tx1`,
     {
       shell: 'powershell',
       needs: [],
-      code: String.raw`$bytes = [IO.File]::ReadAllBytes("$PWD\mystery")
+      code: String.raw`$bytes = [IO.File]::ReadAllBytes("$PWD/mystery")
 [BitConverter]::ToString($bytes, 0, 16)`,
       note: 'Windows has nothing like file, so this prints the first 16 bytes to look up. If it starts with 25-50-44-46, it is a PDF.',
     },

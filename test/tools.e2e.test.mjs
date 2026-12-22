@@ -267,7 +267,7 @@ test('a dynamic-import failure surfaces a human-readable message, never a raw fe
   // the on-selection await fail. The visitor should see one clear sentence,
   // never the raw "Failed to fetch dynamically imported module" text.
   const page = await browser.newPage({ acceptDownloads: true, serviceWorkers: 'block' });
-  await page.route('**/js/pdfPages.client.js', (route) => route.abort());
+  await page.route('**/js/pdfPages.client.js*', (route) => route.abort());
 
   await page.goto(`${baseUrl}pdf/merge-pdf/`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500); // let the idle-warm attempt run and fail first

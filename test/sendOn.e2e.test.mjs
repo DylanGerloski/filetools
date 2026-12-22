@@ -1,4 +1,4 @@
-// "Send the result straight on": every tool that has a sample makes a result,
+// "Send the result on": every tool that has a sample makes a result,
 // and every button under it has to land in the next tool with the work done.
 
 import { test } from 'node:test';

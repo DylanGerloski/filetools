@@ -30,7 +30,7 @@ function build(section, resultEl) {
   box.className = 'pipe-on';
   const title = document.createElement('p');
   title.className = 'pipe-on-title';
-  title.textContent = 'Send the result straight on';
+  title.textContent = 'Send the result on';
   const list = document.createElement('div');
   list.className = 'pipe-on-list';
   const note = document.createElement('p');
@@ -68,9 +68,12 @@ function build(section, resultEl) {
   return box;
 }
 
-/** Shows the buttons whenever the result area holds something to save. */
+/**
+ * Shows the buttons whenever the result area holds something to save.
+ * @returns {() => void} stops watching and takes the buttons away.
+ */
 export function watchResult(section, resultEl) {
-  if (!section.dataset.next) return;
+  if (!section.dataset.next) return () => {};
   let box = null;
   const update = () => {
     const ready = !resultEl.hidden && saveButton(resultEl);
@@ -80,6 +83,19 @@ export function watchResult(section, resultEl) {
     }
     if (box) box.hidden = !ready;
   };
-  new MutationObserver(update).observe(resultEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  const observer = new MutationObserver(update);
+  observer.observe(resultEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  // Back from the next tool, Safari and Firefox show this page as it was left.
+  const back = (e) => {
+    if (!e.persisted || !box) return;
+    box.querySelectorAll('.pipe-on-btn').forEach((b) => { b.disabled = false; });
+    box.querySelector('.pipe-on-note').textContent = '';
+  };
+  window.addEventListener('pageshow', back);
   update();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener('pageshow', back);
+    if (box) box.remove();
+  };
 }

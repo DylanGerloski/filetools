@@ -32,7 +32,7 @@ const { INDEXNOW_KEY } = require('./indexnow.js');
 const { ICON_SVG } = require('./icon.js');
 const { renderLlmsTxt } = require('./llms.js');
 const { manifest } = require('./manifest.js');
-const { filesByPage } = require('./pageFiles.js');
+const { filesByPage, LOADS } = require('./pageFiles.js');
 const { url } = require('./site.js');
 const { renderDropzoneRegistry } = require('./browserClients.js');
 
@@ -169,11 +169,28 @@ async function build() {
     // Page -> positions in `files`, to keep the list short.
     pages: Object.fromEntries(Object.entries(needs).map(([page, list]) => [page, list.map((f) => kitPaths.indexOf(f))])),
   }));
+  stampScripts(buildId);
   write('sw.js', fs.readFileSync(path.join(BROWSER_DIR, 'sw.js'), 'utf8')
     .replace('__BUILD_ID__', buildId)
     .replace('__START_WITH__', JSON.stringify(['/', '/offline/', url(FONT_WOFF2_PATH), '/favicon.svg', '/js/site.client.js', '/js/filter.client.js', '/js/toolIndex.generated.js'])));
 
   console.log(`Built ${files.filter((f) => f.path.endsWith('/')).length} pages plus 404.html into dist/.`);
+}
+
+/**
+ * Browsers keep a script for ten minutes. After a deploy that could pair an old
+ * one with a new page, so every page and script asks for the scripts of its own
+ * build: /js/x.js?v=3f2a.... The server ignores the ending.
+ */
+function stampScripts(buildId) {
+  for (const { full, path: name } of listOutput()) {
+    if (name.startsWith('/vendor/') || !/\/$|\.(html|m?js)$/.test(name)) continue;
+    const text = fs.readFileSync(full, 'utf8');
+    const stamped = /\.m?js$/.test(name)
+      ? text.replace(LOADS, (all, file) => (/\.m?js$/.test(file) ? all.replace(file, `${file}?v=${buildId}`) : all))
+      : text.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)="\/(?:js|pure|vendor)\/[^"?]+\.m?js)"/g, `$1?v=${buildId}"`);
+    if (stamped !== text) fs.writeFileSync(full, stamped);
+  }
 }
 
 if (require.main === module) {

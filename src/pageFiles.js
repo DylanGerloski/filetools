@@ -42,4 +42,4 @@ function filesByPage(outDir, pages) {
   }));
 }
 
-module.exports = { filesByPage };
+module.exports = { filesByPage, LOADS };

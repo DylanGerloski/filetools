@@ -114,9 +114,8 @@ function renderResult(resultEl, rows, numericColumns) {
       });
       const buffer = await workbook.xlsx.writeBuffer();
       downloadBlob(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'converted.xlsx');
-    } catch (err) {
+    } finally {
       downloadBtn.disabled = false;
-      throw err;
     }
   });
   btnRow.appendChild(downloadBtn);

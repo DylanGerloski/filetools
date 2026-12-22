@@ -77,7 +77,8 @@ if (toolSection) {
   const dropzone = toolSection.querySelector('.dropzone');
   const fileInput = toolSection.querySelector('#file-input');
   const statusEl = toolSection.querySelector('.dz-status');
-  const resultEl = toolSection.querySelector('.result');
+  let resultEl = toolSection.querySelector('.result');
+  let stopWatching = () => {};
   const cancelBtn = toolSection.querySelector('.dz-cancel');
   const progressFill = toolSection.querySelector('.progress-fill');
   // Craft-audit fixes (items 4/5): the paste box's own status line,
@@ -291,6 +292,19 @@ if (toolSection) {
     if (source !== 'paste') setState(state);
   }
 
+  /**
+   * An empty result area for a new run. The old one is taken off the page, so a
+   * slow file that is still being read cannot add its buttons to the new result.
+   */
+  function freshResult() {
+    const fresh = resultEl.cloneNode(false);
+    fresh.hidden = true;
+    resultEl.replaceWith(fresh);
+    resultEl = fresh;
+    stopWatching();
+    stopWatching = watchResult(toolSection, resultEl);
+  }
+
   async function handleFileList(fileList, source = 'file', isSample = false) {
     let files = Array.from(fileList || []);
     if (!files.length) return;
@@ -331,8 +345,7 @@ if (toolSection) {
 
     reportState(source, 'working');
     reportStatus(source, source === 'paste' ? 'Reading that on this device…' : 'Reading your file on this device…');
-    resultEl.hidden = true;
-    resultEl.innerHTML = '';
+    freshResult();
 
     // Past 10s of the SAME job still running, reveal the Cancel button
     // (Nielsen's third response-time limit). Guarded by stillCurrent() so
@@ -488,7 +501,7 @@ if (toolSection) {
 
   // A file another page sent here arrives as if it had been dropped.
   collect().then((files) => { if (files.length) handleFileList(files); });
-  watchResult(toolSection, resultEl);
+  stopWatching = watchResult(toolSection, resultEl);
 
   if (pasteTextarea && pasteButton) {
     pasteButton.addEventListener('click', () => {

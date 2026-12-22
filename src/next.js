@@ -2,7 +2,7 @@
 
 /**
  * What people usually do with a tool's result. The tool page turns these into
- * "Send the result straight on" buttons, and the rail into plain links.
+ * "Send the result on" buttons, and the rail into plain links.
  */
 
 const { toolBySlug } = require('./tools/index.js');

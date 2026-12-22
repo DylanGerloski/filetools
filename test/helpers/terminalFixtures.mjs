@@ -137,7 +137,8 @@ export function createBench(machine) {
   const bin = path.join(root, 'bin');
   mkdirSync(bin);
   // The commands say python3. On Windows that name opens the Microsoft Store.
-  writeFileSync(path.join(bin, 'python3'), '#!/bin/sh\nexec "$TERMINAL_PYTHON" "$@"\n', { mode: 0o755 });
+  // Where it is the real name, a script called python3 would only call itself.
+  if (machine.python !== 'python3') writeFileSync(path.join(bin, 'python3'), '#!/bin/sh\nexec "$TERMINAL_PYTHON" "$@"\n', { mode: 0o755 });
 
   let count = 0;
   const env = { ...process.env };

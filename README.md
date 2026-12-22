@@ -56,6 +56,6 @@ All of them are served from the site itself, never from a CDN.
 
 - [pdf-lib](https://github.com/Hopding/pdf-lib) and [pdf.js](https://github.com/mozilla/pdf.js) for PDF
 - [ExcelJS](https://github.com/exceljs/exceljs) and [fflate](https://github.com/101arrowz/fflate) for workbooks and ZIP files
-- [js-yaml](https://github.com/nodeca/js-yaml), [heic2any](https://github.com/alexcorvi/heic2any) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
+- [js-yaml](https://github.com/nodeca/js-yaml), [libheif-js](https://github.com/catdad-experiments/libheif-js) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
 - [Recursive](https://github.com/arrowtype/recursive), the typeface
 - [GoatCounter](https://www.goatcounter.com), the visit counter. No cookies.

@@ -83,16 +83,15 @@ const THEME_HASH = `'sha256-${crypto.createHash('sha256').update(THEME_SCRIPT).d
  * reach this site and the visit counter, and nothing else. No third-party
  * script is allowed at all.
  *
- * @param {{connect?:string[], script?:string[]}} [extra] what a single page
- *   needs on top: compare-csv checks a license key with Gumroad, and the HEIC
- *   library writes some of its own code as it runs ('unsafe-eval').
+ * @param {{connect?:string[]}} [extra] what a single page needs on top:
+ *   compare-csv checks a license key with Gumroad.
  */
-function contentSecurityPolicy({ connect = [], script = [] } = {}) {
+function contentSecurityPolicy({ connect = [] } = {}) {
   // Ad scripts pull code from many hosts, so this lock and ads cannot coexist.
   if (adConfig.enabled) return "object-src 'none'; base-uri 'none'";
   return [
     "default-src 'none'",
-    `script-src ${["'self'", "'wasm-unsafe-eval'", ...script, THEME_HASH].join(' ')}`,
+    `script-src ${["'self'", "'wasm-unsafe-eval'", THEME_HASH].join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${COUNTER_ORIGIN}`,
     "font-src 'self' data: blob:",
@@ -109,7 +108,7 @@ function contentSecurityPolicy({ connect = [], script = [] } = {}) {
  * @param {{title:string, description:string, canonical:string,
  *   ogType?:'website'|'article', ogSlug?:string, jsonLd?:string[],
  *   noindex?:boolean, feedUrl?:string, sheets?:string[],
- *   csp?:{connect?:string[], script?:string[]}}} opts
+ *   csp?:{connect?:string[]}}} opts
  * @returns {string} a full <head>...</head> block.
  */
 function documentHead(opts) {
@@ -247,7 +246,7 @@ function renderFooter() {
  *   breadcrumb?:Array<{name:string, href?:string}>, mainHtml:string,
  *   jsonLd?:string[], canonical:string, wide?:boolean, noindex?:boolean,
  *   skipTarget?:string, feedUrl?:string, sheets?:string[], ogSlug?:string,
- *   ogType?:string, csp?:{connect?:string[], script?:string[]}}} opts
+ *   ogType?:string, csp?:{connect?:string[]}}} opts
  * @returns {string} a complete standalone HTML document.
  */
 function renderPage(opts) {

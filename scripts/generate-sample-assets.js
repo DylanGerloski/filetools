@@ -236,7 +236,7 @@ async function writeJpgPngToPdfSamples(browser) {
 /** Copies the already-vetted real HEIC fixture (see test/fixtures/README.md
  * for its provenance/license) rather than generating a new one -- there is
  * no practical way to encode a real HEIC file from Node or a browser (this
- * repo's one HEIC-capable library, heic2any, only decodes). */
+ * repo's one HEIC-capable library, libheif-js, only decodes). */
 async function writeHeicSample() {
   const dir = path.join(ASSETS_DIR, 'heic-to-jpg-png');
   fs.mkdirSync(dir, { recursive: true });

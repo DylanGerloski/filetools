@@ -223,7 +223,7 @@ function renderToolPage(tool, example = {}) {
     wide: true,
     skipTarget: '#tool',
     sheets: panelHtml ? ['tool', 'bench'] : ['tool'],
-    csp: { connect: tool.proFeature ? ['https://api.gumroad.com'] : [], script: tool.clientEntry === 'heicToImages' ? ["'unsafe-eval'"] : [] },
+    csp: { connect: tool.proFeature ? ['https://api.gumroad.com'] : [] },
   });
 }
 

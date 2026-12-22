@@ -17,10 +17,9 @@ test('a page may talk to this site and the visit counter, and nobody else', () =
 });
 
 test('what one page needs on top is added for that page only', () => {
-  const csp = rules(contentSecurityPolicy({ connect: ['https://api.example.com'], script: ["'unsafe-eval'"] }));
+  const csp = rules(contentSecurityPolicy({ connect: ['https://api.example.com'] }));
   assert.deepEqual(csp['connect-src'], ["'self'", COUNTER, 'https://api.example.com']);
-  assert.ok(csp['script-src'].includes("'unsafe-eval'"));
-  assert.ok(!contentSecurityPolicy().includes("'unsafe-eval'"));
+  assert.ok(!contentSecurityPolicy().includes('api.example.com'));
 });
 
 test('the policy comes before anything it has to cover, and allows the one inline script by its hash', () => {

@@ -102,21 +102,15 @@ function copyVendor() {
     path.join(VENDOR, 'js-yaml', 'LICENSE')
   );
 
-  // heic2any -- MIT (verified: node_modules/heic2any/LICENSE.md). Its own
-  // published bundle is a UMD build (sets `window.heic2any`, no `export`
-  // statement) -- same reasoning as exceljs above, loaded via a classic
-  // <script> tag rather than import(). Zero runtime dependencies of its
-  // own; the actual HEIC decode (libheif compiled to WASM) is embedded
-  // directly in this one file and run from a Worker built from a Blob URL
-  // at call time -- no separate .wasm file to vendor, and no CDN fetch, so
-  // "turn off your Wi-Fi and this page still works" holds here too.
+  // libheif-js -- LGPL-3.0: libheif and libde265 compiled for the browser, in a
+  // file of its own, unchanged. src/browser/heic.worker.js is what loads it.
   copy(
-    path.join(nm, 'heic2any', 'dist', 'heic2any.min.js'),
-    path.join(VENDOR, 'heic2any', 'heic2any.min.js')
+    path.join(nm, 'libheif-js', 'libheif-wasm', 'libheif-bundle.mjs'),
+    path.join(VENDOR, 'libheif', 'libheif-bundle.mjs')
   );
   copy(
-    path.join(nm, 'heic2any', 'LICENSE.md'),
-    path.join(VENDOR, 'heic2any', 'LICENSE.md')
+    path.join(nm, 'libheif-js', 'libheif-wasm', 'LICENSE'),
+    path.join(VENDOR, 'libheif', 'LICENSE')
   );
 
   // qrcode-generator -- MIT (verified: node_modules/qrcode-generator/
@@ -137,7 +131,7 @@ function copyVendor() {
     path.join(VENDOR, 'qrcode-generator', 'qrcode.mjs')
   );
 
-  console.log('vendor/ populated from node_modules (pdf-lib, pdfjs-dist, exceljs, fflate, js-yaml, heic2any, qrcode-generator).');
+  console.log('vendor/ populated from node_modules (pdf-lib, pdfjs-dist, exceljs, fflate, js-yaml, libheif-js, qrcode-generator).');
 }
 
 if (require.main === module) {

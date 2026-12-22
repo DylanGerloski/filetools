@@ -1,10 +1,8 @@
 'use strict';
 
-// Renders ad-slot placeholders and the AdSense loader script, gated by
-// src/adConfig.js. No network calls, no ToS action -- this module only
-// emits static markup. Placement rule (binding): never
-// above or beside the drop zone -- callers only place a slot after the FAQ
-// (in-content) or in the footer.
+// Ad slots and the AdSense loader, both gated by src/adConfig.js. Placement
+// rule: never above or beside the drop zone. Callers only place a slot after
+// the FAQ (in-content) or in the footer.
 
 const adConfig = require('./adConfig.js');
 
@@ -26,11 +24,11 @@ function adSlot(slotName) {
 }
 
 /**
- * @returns {string} the async adsbygoogle.js Auto ads loader <script> tag.
- *   Unconditional -- uses the human's existing, approved AdSense account,
- *   same as both live sibling assets.
+ * @returns {string} the async adsbygoogle.js Auto ads loader <script> tag,
+ *   or an empty string while ads are switched off in src/adConfig.js.
  */
 function adsScriptTag() {
+  if (!adConfig.enabled) return '';
   return `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adConfig.client}" crossorigin="anonymous"></script>`;
 }
 

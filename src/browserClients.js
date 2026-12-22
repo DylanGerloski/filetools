@@ -96,4 +96,27 @@ function assembleBrowserClients() {
   return { CLIENT_FILES, MAX_BYTES_BY_CLIENT, PASTE_FILE };
 }
 
-module.exports = { assembleBrowserClients };
+/**
+ * The same three maps as an ES module for the browser: which client file each
+ * tool loads, how big a file it takes, and what pasted text is called. Written
+ * to dist/js/dropzone.registry.generated.js by src/build.js.
+ */
+function renderDropzoneRegistry() {
+  const { CLIENT_FILES, MAX_BYTES_BY_CLIENT, PASTE_FILE } = assembleBrowserClients();
+  const loaders = CLIENT_FILES
+    .map((file) => file.replace(/\.client\.js$/, ''))
+    .map((entry) => `  ${entry}: () => import('./${entry}.client.js'),`)
+    .join('\n');
+  return `// Written by src/build.js from src/tools/*.js. Do not edit.
+
+export const PROCESSORS = {
+${loaders}
+};
+
+export const MAX_BYTES_BY_CLIENT = ${JSON.stringify(MAX_BYTES_BY_CLIENT, null, 2)};
+
+export const PASTE_FILE = ${JSON.stringify(PASTE_FILE, null, 2)};
+`;
+}
+
+module.exports = { assembleBrowserClients, renderDropzoneRegistry };

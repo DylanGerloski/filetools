@@ -48,7 +48,7 @@ function renderToolRow(t) {
   const kindLabel = FAMILY_KIND_LABELS[family] || family;
   const kindChip = `<span class="tool-row-kind mark--${escapeHtml(family)}">${escapeHtml(kindLabel)}</span>`;
   const filterText = escapeHtml(`${t.navLabel} ${t.deck} ${t.slug}`.toLowerCase());
-  return `<a class="tool-row" href="${escapeHtml(url(`${t.category}/${t.slug}/`))}" data-filter-row data-filter-text="${filterText}">${iconWrap}<span class="tool-row-text"><span class="tool-row-name">${escapeHtml(t.navLabel)}</span><span class="tool-row-desc">${escapeHtml(t.deck)}</span></span>${kindChip}</a>`;
+  return `<a class="tool-row" href="${escapeHtml(url(`${t.category}/${t.slug}/`))}" data-filter-row data-filter-text="${filterText}">${iconWrap}<span class="tool-row-text"><span class="tool-row-name">${escapeHtml(t.navLabel)}</span><span class="tool-row-desc">${escapeHtml(t.blurb)}</span></span>${kindChip}</a>`;
 }
 
 /**
@@ -80,9 +80,8 @@ function renderFolderSidebarRow(folder, count) {
  */
 function renderWindowChrome(pathText, count, itemNoun, includeFilterSlot = true) {
   const filterSlot = includeFilterSlot ? '<div class="window-filter-slot" data-filter-slot></div>' : '';
-  return `<div class="window-chrome">
-      <span class="window-path">${escapeHtml(pathText)}</span>
-      <span class="window-count">${count} ${escapeHtml(itemNoun)}</span>
+  return `<div class="window-chrome${includeFilterSlot ? '' : ' window-chrome-plain'}">
+      <span class="window-tab"><span class="window-path">${escapeHtml(pathText)}</span> <span class="window-count">${count} ${escapeHtml(itemNoun)}</span></span>
       ${filterSlot}
     </div>`;
 }

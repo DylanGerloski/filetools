@@ -1,74 +1,65 @@
 'use strict';
 
+/**
+ * How much JavaScript a tool page loads, measured from the files themselves.
+ * Follows every static import from the scripts the page starts with, so the
+ * number printed on the page cannot drift from what the browser downloads.
+ * Libraries a tool fetches only when it is used (pdf.js, ExcelJS) are not in it.
+ */
+
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const { renderDropzoneRegistry } = require('./browserClients.js');
+const { renderToolIndexModule } = require('./shell.js');
 
 const BROWSER_DIR = path.join(__dirname, 'browser');
-
-/**
- * Real, measured gzip weight (in bytes) of a file/paste-driven or
- * custom-panel tool's own initial-load JavaScript -- the shared
- * dropzone.client.js controller plus the tool's own clientEntry file for
- * the former, or the tool's own file (plus any Worker it spawns eagerly at
- * module-init time, not lazily on first interaction) for the latter.
- * Computed from the real vendored source in src/browser/ -- src/build.js
- * copies these files into dist/js/ byte-for-byte with no bundling or
- * minification step (see that file's own step-2 comment), so this number
- * is exactly what a browser transfers, never an estimate that can drift
- * from the shipped bytes.
- *
- * Craft-retrofit Phase 3(a) (developer folder): the one tool this applies
- * to today that spawns a Worker eagerly is regex-tester (see
- * regexTester.client.js's own header comment -- spawnWorker() runs at
- * module-init time, not on first keystroke, so the worker file is real
- * initial-load weight). No other tool on the site does this yet; a future
- * tool that does should be added to EAGER_WORKER_BY_CLIENT below rather
- * than hand-computed elsewhere.
- *
- * Phase 3(c) (spreadsheets folder): a tool with a `proFeature` (currently
- * only compare-csv) also always fetches that add-on's own client script --
- * toolPage.js's proFeatureHtml emits the <script> tag unconditionally
- * whenever `tool.proFeature` exists, not gated on whether the visitor has
- * actually unlocked it. realPageJsWeightBytes() below adds that file in
- * too, since it's real weight for every visitor, not a special case to
- * ignore.
- */
-const EAGER_WORKER_BY_CLIENT = {
-  regexTester: 'regexTester.worker.js',
+const COUNTER = path.join(__dirname, '..', 'assets', 'third-party', 'goatcounter-count.js');
+/** Modules that exist only in dist/, written by the build. */
+const GENERATED = {
+  [path.join(BROWSER_DIR, 'dropzone.registry.generated.js')]: renderDropzoneRegistry,
+  [path.join(BROWSER_DIR, 'toolIndex.generated.js')]: renderToolIndexModule,
 };
 
-function gzipBytes(file) {
-  const buf = fs.readFileSync(path.join(BROWSER_DIR, file));
-  return zlib.gzipSync(buf).length;
+/** Loaded on every page, see renderPage() in src/shell.js. */
+const EVERY_PAGE = ['site.client.js', 'filter.client.js'];
+/** Workers that start with the page, not on first use. */
+const EAGER_WORKER_BY_CLIENT = { regexTester: 'regexTester.worker.js' };
+
+const cache = new Map();
+function sourceOf(file) {
+  if (!cache.has(file)) {
+    const text = GENERATED[file] ? GENERATED[file]() : fs.readFileSync(file, 'utf8');
+    cache.set(file, { text, gzip: zlib.gzipSync(text).length });
+  }
+  return cache.get(file);
 }
 
-/**
- * @param {{clientEntry: string, customPanelMode?: boolean, proFeature?: {clientEntry: string}}} tool
- * @returns {number} combined gzip bytes of every script this tool's page
- *   fetches on first load.
- */
-function realPageJsWeightBytes(tool) {
-  const files = tool.customPanelMode
-    ? [`${tool.clientEntry}.client.js`, ...(EAGER_WORKER_BY_CLIENT[tool.clientEntry] ? [EAGER_WORKER_BY_CLIENT[tool.clientEntry]] : [])]
+/** @returns {string[]} the scripts a tool page starts with. */
+function entriesFor(tool) {
+  const entries = tool.customPanelMode
+    ? [`${tool.clientEntry}.client.js`, ...(tool.collectsItself ? [] : ['receive.client.js'])]
     : ['dropzone.client.js', `${tool.clientEntry}.client.js`];
-  // A tool with a `proFeature` (currently only compare-csv) loads that
-  // add-on's own client script unconditionally on every page load --
-  // toolPage.js's proFeatureHtml emits the <script> tag whenever
-  // `tool.proFeature` exists, not gated on whether the visitor has
-  // actually unlocked it (see that file's own proFeatureHtml comment).
-  // Real initial-load weight for every visitor, not an edge case to skip.
-  if (tool.proFeature && tool.proFeature.clientEntry) files.push(`${tool.proFeature.clientEntry}.client.js`);
-  return files.reduce((sum, f) => sum + gzipBytes(f), 0);
+  if (EAGER_WORKER_BY_CLIENT[tool.clientEntry]) entries.push(EAGER_WORKER_BY_CLIENT[tool.clientEntry]);
+  if (tool.proFeature) entries.push(`${tool.proFeature.clientEntry}.client.js`);
+  return [...EVERY_PAGE, ...entries];
 }
 
-/**
- * @param {{clientEntry: string, customPanelMode?: boolean}} tool
- * @returns {string} e.g. "11KB" -- rounded to the nearest whole KB, the
- *   same precision a reader would eyeball off a network-tab size column.
- */
+/** @returns {number} gzipped bytes of everything the page loads by itself. */
+function realPageJsWeightBytes(tool) {
+  const files = new Set([COUNTER, ...entriesFor(tool).map((f) => path.join(BROWSER_DIR, f))]);
+  for (const file of files) {
+    for (const m of sourceOf(file).text.matchAll(/^import[^'"]*['"](\.[^'"]+)['"]/gm)) {
+      const target = path.join(path.dirname(file), m[1]);
+      if (!target.includes('vendor')) files.add(target);
+    }
+  }
+  return [...files].reduce((sum, f) => sum + sourceOf(f).gzip, 0);
+}
+
+/** @returns {string} e.g. "19 KB". */
 function realPageJsWeightKbLabel(tool) {
-  return `${Math.round(realPageJsWeightBytes(tool) / 1024)}KB`;
+  return `${Math.round(realPageJsWeightBytes(tool) / 1024)} KB`;
 }
 
 module.exports = { realPageJsWeightBytes, realPageJsWeightKbLabel };

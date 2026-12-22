@@ -7,7 +7,7 @@ import { tokensOf } from './jsonMinifyBeautify.mjs';
 
 const MARK = '\ue000'; // a private-use character, which means nothing to anyone else
 const MARKED = new RegExp(`(["']?)${MARK}(-?[\\d.eE+-]+)${MARK}\\1`, 'g');
-const LONG = /\d[\d.]{15}/;
+const LONG = /\d[\d.]{15}|\d[eE][+-]?\d{3}/; // may not survive as a JavaScript number
 
 /** The digits that matter and where the point goes, so 1.50 and 1.5 come out the same. */
 function shape(text) {
@@ -24,6 +24,9 @@ export function losesDigits(source) {
   return !Number.isFinite(value) || shape(source) !== shape(String(value));
 }
 
+/** @returns {string} the number as marked text, for showExact() to write out as it was. */
+export const markExact = (source) => `${MARK}${source}${MARK}`;
+
 /**
  * @param {string} text JSON.
  * @returns {*} what JSON.parse gives, except that a number it would round is a
@@ -37,10 +40,13 @@ export function parseExact(text) {
   const tokens = tokensOf(text).map((t) => {
     if (t[0] === '"' || !losesDigits(t)) return t;
     found = true;
-    return `"${MARK}${t}${MARK}"`;
+    return `"${markExact(t)}"`;
   });
   return found ? JSON.parse(tokens.join('')) : value;
 }
+
+/** The digits alone, for a place where only text will do, such as a key. */
+export const bareExact = (text) => text.replaceAll(MARK, '');
 
 /** Takes the marks, and any quotes a serializer put around them, off again. */
 export function showExact(text) {

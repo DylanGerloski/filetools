@@ -92,14 +92,24 @@ export function generateInsertStatements(rows, opts = {}) {
   if (!rows.length) {
     return { ok: false, error: 'That’s empty. There’s no data to convert.' };
   }
-  const [header, ...dataRows] = rows;
+  const [names, ...dataRows] = rows;
   const realDataRows = dataRows.filter((r) => r.some((cell) => cell !== ''));
+  // Values past the last header get a column too, rather than being left out.
+  let width = names.length;
+  for (const r of realDataRows) {
+    let used = r.length;
+    while (used > width && r[used - 1] === '') used -= 1;
+    width = Math.max(width, used);
+  }
+  const header = Array.from({ length: width }, (_, i) => names[i] ?? '');
   if (!realDataRows.length) {
     return { ok: false, error: 'That has a header row but no data rows. There’s nothing to insert.' };
   }
 
   const columnTypes = header.map((_, colIndex) => detectColumnType(realDataRows.map((r) => r[colIndex] ?? '')));
-  const quotedTable = dialectDef.quoteIdent(sanitizeIdentifier(tableName));
+  // dbo.orders is a table inside a schema, so each part is quoted by itself.
+  const parts = String(tableName || '').split('.').filter((part) => part.trim());
+  const quotedTable = (parts.length ? parts : ['']).map((part) => dialectDef.quoteIdent(sanitizeIdentifier(part))).join('.');
   // "First Name" and "first-name" both clean up to the same column name.
   const taken = new Set();
   const quotedColumns = header.map((h, i) => {

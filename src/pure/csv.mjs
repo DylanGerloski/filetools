@@ -15,12 +15,12 @@ const DANGEROUS_LEADING_CHAR_RE = /^[=+@\t\r]/;
 
 /**
  * Values that start with one of those characters and still cannot do
- * anything: a negative amount, a phone number ("+44 20 7946 0958"), a lone
+ * anything: a negative amount (-5, -$45.10, -1.234,56 €, -1e5), a phone number ("+44 20 7946 0958"), a lone
  * dash standing for "nothing here", and an @handle. A formula needs a name, a
  * bracket or a pipe to cause harm, and none of these can hold one. Marking
  * them would change the visitor's data for no gain.
  */
-const HARMLESS_RE = /^(?:[+-][\d\s.,/-]*(?:\(\d+\)[\d\s.,/-]*)?%?|@[\p{L}\p{N}_.]+)$/u;
+const HARMLESS_RE = /^(?:[+-]\s?[$€£¥]?[\d\s.,/-]*(?:\(\d+\)[\d\s.,/-]*)?(?:%|[eE][+-]?\d{1,3}|\s?[$€£¥]|\s?[A-Z]{3})?|@[\p{L}\p{N}_.]+)$/u;
 
 /**
  * @param {string} str

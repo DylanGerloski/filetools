@@ -3,7 +3,8 @@
 // runs on the page, in the build (for the worked examples) and in the tests.
 //
 // What flows between steps is a list of streams, one per file:
-//   { name, kind: 'table', rows: string[][] }   the first row is the header
+//   { name, kind: 'table', rows: string[][] }   the first row is the header;
+//                          decimalComma: true if it writes 1,50
 //   { name, kind: 'lines', lines: string[] }
 //   { name, kind: 'json',  value: any }
 //   { name, kind: 'file',  ext, type, text | rows }   finished, ready to save
@@ -17,7 +18,7 @@ import { mergeCsvFiles } from './csvMerge.mjs';
 import { CASES } from './textCaseConverter.mjs';
 import { showExact } from './exactJson.mjs';
 import { parseCsv } from './readCsv.mjs';
-import { dateKey, natural, slashDateOrder, toNumber } from './sortValues.mjs';
+import { compareDigits, dateKey, decimalMark, natural, plainNumber, slashDateOrder, toNumber } from './sortValues.mjs';
 
 /** A problem the visitor can fix, in words meant for them. */
 export class PipeError extends Error {}
@@ -66,7 +67,8 @@ function jsonOf(s) {
   return csvRowsToJsonRecords(tableOf(s));
 }
 
-const asTable = (s, rows) => ({ name: s.name, kind: 'table', rows });
+const asTable = (s, rows) => ({ name: s.name, kind: 'table', rows, ...(s.decimalComma && { decimalComma: true }) });
+const markOf = (s, values) => decimalMark(values.filter((v) => v.trim() !== ''), s.decimalComma ? ',' : '.');
 const asLines = (s, lines) => ({ name: s.name, kind: 'lines', lines });
 const finished = (s, ext, type, rest) => ({ name: s.name, kind: 'file', ext, type, ...rest });
 
@@ -105,25 +107,26 @@ function columnList(rows, names) {
   return given.map((n) => columnIndex(rows, n));
 }
 
-function sorter(values, as, note) {
+function sorter(s, values, as, note) {
   const filled = values.filter((v) => v.trim() !== '');
+  const mark = markOf(s, values);
   let kind = as;
   if (!kind) {
     const order = filled.length ? slashDateOrder(filled) : null;
     if (order === 'unclear') note('These look like dates, but nothing shows whether the day or the month comes first, so they were sorted as text. Add --as mdy or --as dmy.');
-    kind = order && order !== 'unclear' ? order : filled.length && filled.every((v) => !Number.isNaN(toNumber(v))) ? 'number' : 'text';
+    kind = order && order !== 'unclear' ? order : filled.length && filled.every((v) => !Number.isNaN(toNumber(v, mark))) ? 'number' : 'text';
   }
-  if (kind === 'text') return { key: (v) => v, compare: natural.compare };
-  const key = kind === 'number' ? toNumber : (v) => dateKey(v, kind);
+  if (kind === 'text') return { key: (v) => v, compare: (a, b) => natural.compare(a.k, b.k) };
+  const key = kind === 'number' ? (v) => toNumber(v, mark) : (v) => dateKey(v, kind);
   const odd = filled.filter((v) => Number.isNaN(key(v))).length;
   if (odd) note(`${plural(odd, 'value')} could not be read as a ${kind === 'number' ? 'number' : 'date'} and went to the end.`);
-  return { key, compare: (a, b) => a - b };
+  return { key, compare: (a, b) => a.k - b.k || (kind === 'number' ? compareDigits(plainNumber(a.v, mark), plainNumber(b.v, mark)) : 0) };
 }
 
 /** Exact sums: 0.1 + 0.2 is 0.3 here, because money goes through this. */
-function addUp(values) {
-  const cleaned = values.map((v) => String(v).replace(/[^\d.-]/g, ''));
-  const places = Math.max(0, ...cleaned.map((v) => (v.split('.')[1] || '').length));
+function addUp(values, mark) {
+  const cleaned = values.map((v) => plainNumber(v, mark));
+  const places = cleaned.reduce((most, v) => Math.max(most, (v.split('.')[1] || '').length), 0);
   let total = 0n;
   for (const v of cleaned) {
     const [whole, part = ''] = v.replace('-', '').split('.');
@@ -132,7 +135,7 @@ function addUp(values) {
   }
   const digits = (total < 0n ? -total : total).toString().padStart(places + 1, '0');
   const at = digits.length - places;
-  return `${total < 0n ? '-' : ''}${digits.slice(0, at)}${places ? `.${digits.slice(at)}` : ''}`;
+  return `${total < 0n ? '-' : ''}${digits.slice(0, at)}${places ? `${mark}${digits.slice(at)}` : ''}`;
 }
 
 function matcher(text, { regex, exact, case: matchCase }) {
@@ -160,6 +163,18 @@ function editCells(s, column, change) {
   return asTable(s, [rows[0], ...rows.slice(1).map((r) => r.map((c, i) => (at === -1 || i === at ? change(c) : c)))]);
 }
 
+/** One text for a whole row, extra cells included. Empty ones at the end say nothing. */
+function wholeRow(cells) {
+  let end = cells.length;
+  while (end > 0 && cells[end - 1] === '') end -= 1;
+  return JSON.stringify(cells.slice(0, end));
+}
+
+// Blanks at either end, and the characters web pages and exports leave there
+// that take up no room at all.
+const EDGES = /^[\s\u200b-\u200d\u2060\ufeff]+|[\s\u200b-\u200d\u2060\ufeff]+$/g;
+const trimmed = (text) => text.replace(EDGES, '');
+
 const escapeRegExp = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // --- The steps -----------------------------------------------------------------------
@@ -179,10 +194,10 @@ export const OPS = [
     run(streams, _, { note }) {
       if (streams.length < 2) { note('There is only one file, so there was nothing to merge.'); return streams; }
       if (streams.every((s) => s.kind === 'lines')) return [{ name: 'merged', kind: 'lines', lines: streams.flatMap((s) => s.lines) }];
-      const tables = streams.map((s) => ({ name: s.name, text: rowsToPlainCsv(tableOf(s)) }));
+      const tables = streams.map((s) => ({ name: s.name, rows: tableOf(s) }));
       const merged = mergeCsvFiles(tables, { hasHeader: true });
       merged.perFile.filter((f) => f.missingColumns.length).forEach((f) => note(`${f.name} has no ${f.missingColumns.length === 1 ? 'column' : 'columns'} called ${f.missingColumns.slice(0, 4).map((c) => `"${c}"`).join(', ')}${f.missingColumns.length > 4 ? ' and more' : ''}, so ${f.missingColumns.length === 1 ? 'it is' : 'they are'} blank for those rows.`));
-      return [{ name: 'merged', kind: 'table', rows: [merged.headers, ...merged.rows] }];
+      return [asTable({ name: 'merged', decimalComma: streams.every((s) => s.decimalComma) }, [merged.headers, ...merged.rows])];
     },
   },
   {
@@ -192,18 +207,20 @@ export const OPS = [
     run(s, o) {
       if (o.text === undefined && o.above === undefined && o.below === undefined) throw new PipeError('Say what to look for, for example: filter Chicago --in city');
       const tests = [];
+      const rows = s.kind === 'lines' && !o.in ? null : tableOf(s);
+      const at = o.in ? columnIndex(rows, o.in) : -1;
       if (o.text !== undefined) tests.push(matcher(o.text, o));
       for (const [flag, sign] of [['above', 1], ['below', -1]]) {
         if (o[flag] === undefined) continue;
         if (!o.in) throw new PipeError(`--${flag} needs a column to look in, for example: filter --in amount --${flag} 100`);
-        const limit = toNumber(o[flag]);
+        const mark = markOf(s, rows.slice(1).map((r) => r[at] ?? ''));
+        const [here, plain] = [toNumber(o[flag], mark), toNumber(o[flag])];
+        const limit = Number.isNaN(here) ? plain : here;
         if (Number.isNaN(limit)) throw new PipeError(`--${flag} needs a number.`);
-        tests.push((v) => (toNumber(v) - limit) * sign > 0);
+        tests.push((v) => (toNumber(v, mark) - limit) * sign > 0);
       }
       const keep = (values) => tests.every((test) => values.some(test)) !== !!o.not;
-      if (s.kind === 'lines' && !o.in) return asLines(s, s.lines.filter((l) => keep([l])));
-      const rows = tableOf(s);
-      const at = o.in ? columnIndex(rows, o.in) : -1;
+      if (!rows) return asLines(s, s.lines.filter((l) => keep([l])));
       return asTable(s, [rows[0], ...rows.slice(1).filter((r) => keep(at === -1 ? r : [r[at] ?? '']))]);
     },
   },
@@ -217,7 +234,7 @@ export const OPS = [
       if (s.kind === 'lines' && !o.by) return asLines(s, s.lines.filter((l) => first(fold(l))));
       const rows = tableOf(s);
       const at = o.by ? columnIndex(rows, o.by) : -1;
-      return asTable(s, [rows[0], ...rows.slice(1).filter((r) => first(at === -1 ? JSON.stringify(rows[0].map((_, i) => fold(r[i] ?? ''))) : fold(r[at] ?? '')))]);
+      return asTable(s, [rows[0], ...rows.slice(1).filter((r) => first(at === -1 ? wholeRow(r.map(fold)) : fold(r[at] ?? '')))]);
     },
   },
   {
@@ -229,10 +246,10 @@ export const OPS = [
       const at = lines || !o.by ? 0 : columnIndex(rows, o.by);
       const items = lines ? s.lines : rows.slice(1);
       const valueOf = lines ? (l) => l : (r) => r[at] ?? '';
-      const { key, compare } = sorter(items.map(valueOf), o.as, note);
-      const keyed = items.map((item) => ({ item, k: key(valueOf(item)), blank: valueOf(item).trim() === '' }));
+      const { key, compare } = sorter(s, items.map(valueOf), o.as, note);
+      const keyed = items.map((item) => ({ item, v: valueOf(item), k: key(valueOf(item)), blank: valueOf(item).trim() === '' }));
       const last = (x) => x.blank || Number.isNaN(x.k);
-      keyed.sort((a, b) => (last(a) - last(b)) || (last(a) ? 0 : compare(a.k, b.k) * (o.desc ? -1 : 1)));
+      keyed.sort((a, b) => (last(a) - last(b)) || (last(a) ? 0 : compare(a, b) * (o.desc ? -1 : 1)));
       const sorted = keyed.map((x) => x.item);
       return lines ? asLines(s, sorted) : asTable(s, [rows[0], ...sorted]);
     },
@@ -279,7 +296,7 @@ export const OPS = [
         let name = base;
         for (let k = 2; used.has(name.toLowerCase()); k += 1) name = `${base}-${k}`;
         used.add(name.toLowerCase());
-        return lines ? { name, kind: 'lines', lines: part } : { name, kind: 'table', rows: [rows[0], ...part] };
+        return lines ? asLines({ name }, part) : asTable({ ...s, name }, [rows[0], ...part]);
       });
     },
   },
@@ -311,7 +328,7 @@ export const OPS = [
   {
     name: 'transpose', group: 'Columns', label: 'Swap rows and columns', args: [], flags: [],
     does: 'Turns every row into a column and every column into a row.',
-    run(s) { const rows = tableOf(s); const width = Math.max(...rows.map((r) => r.length)); return asTable(s, Array.from({ length: width }, (_, i) => rows.map((r) => r[i] ?? ''))); },
+    run(s) { const rows = tableOf(s); const width = rows.reduce((most, r) => Math.max(most, r.length), 0); return asTable(s, Array.from({ length: width }, (_, i) => rows.map((r) => r[i] ?? ''))); },
   },
   {
     name: 'count', group: 'Work it out', label: 'Count how often each value appears', args: [], flags: [{ ...BY, none: 'the whole row' }],
@@ -334,6 +351,7 @@ export const OPS = [
       if (!o.column) throw new PipeError('Say which column to add up, for example: sum amount --by city');
       const at = columnIndex(rows, o.column);
       const by = o.by ? columnIndex(rows, o.by) : -1;
+      const mark = markOf(s, rows.slice(1).map((r) => r[at] ?? ''));
       const groups = new Map();
       let skipped = 0;
       for (const r of rows.slice(1)) {
@@ -341,10 +359,10 @@ export const OPS = [
         const key = by === -1 ? '' : r[by] ?? '';
         if (!groups.has(key)) groups.set(key, []);
         if (value.trim() === '') continue;
-        if (Number.isNaN(toNumber(value))) skipped += 1; else groups.get(key).push(value);
+        if (Number.isNaN(toNumber(value, mark))) skipped += 1; else groups.get(key).push(value);
       }
       if (skipped) note(`${plural(skipped, 'cell')} in "${rows[0][at]}" ${skipped === 1 ? 'was not a number and was' : 'were not numbers and were'} left out.`);
-      const totals = [...groups].map(([key, values]) => [key, addUp(values)]);
+      const totals = [...groups].map(([key, values]) => [key, addUp(values, mark)]);
       return asTable(s, by === -1 ? [[rows[0][at]], ...totals.map((t) => [t[1]])] : [[rows[0][by], rows[0][at]], ...totals]);
     },
   },
@@ -352,8 +370,8 @@ export const OPS = [
     name: 'trim', group: 'Clean up', label: 'Trim stray spaces', args: [], flags: [],
     does: 'Removes spaces from the start and end of every value, including the invisible kind copied from web pages.',
     run(s) {
-      if (s.kind === 'lines') return asLines(s, s.lines.map((l) => l.trim()));
-      return asTable(s, tableOf(s).map((r) => r.map((c) => c.trim())));
+      if (s.kind === 'lines') return asLines(s, s.lines.map(trimmed));
+      return asTable(s, tableOf(s).map((r) => r.map(trimmed)));
     },
   },
   {
@@ -583,8 +601,8 @@ export function runPipe(inputs, steps, ctx = {}, before = null) {
     try {
       streams = op.all ? op.run(streams, steps[index].opts, tools) : streams.flatMap((s) => op.run(s, steps[index].opts, tools));
     } catch (err) {
-      if (!(err instanceof PipeError)) throw err;
-      return { inputs, steps, stages, error: { index, message: err.message } };
+      const message = err instanceof PipeError ? err.message : `This step failed on your data: ${err.message}`;
+      return { inputs, steps, stages, error: { index, message } };
     }
     stages.push({ streams, notes: [...notes] });
   }

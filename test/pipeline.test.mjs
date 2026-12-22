@@ -154,3 +154,58 @@ test('inputs are never changed, and an unchanged start is not run twice', () => 
   assert.equal(second.stages[1], first.stages[1]);
   assert.notEqual(second.stages[2], first.stages[2]);
 });
+
+const semicolons = (text) => ({ ...table(text), decimalComma: true });
+
+test('decimal commas are read as decimals, and sums are written the same way', () => {
+  assert.deepEqual(rows('sum kg', table('kg\n"0,500"\n"1,250"\n')), [['kg'], ['1,750']]);
+  assert.deepEqual(rows('sum kg', semicolons('kg\n1.200\n2.300\n')), [['kg'], ['3500']]);
+  assert.deepEqual(rows('sum eur', semicolons('eur;x\n1.234,50 €;a\n-0,50 €;b\n')), [['eur'], ['1234,00']]);
+  assert.deepEqual(rows('sort --by kg', table('kg\n"10,5"\n"9,75"\n')).slice(1), [['9,75'], ['10,5']]);
+  assert.deepEqual(rows('filter --in kg --above 9,8', semicolons('kg;x\n10,5;a\n9,75;b\n')).slice(1), [['10,5', 'a']]);
+});
+
+test('thousands separators still mean thousands where the file uses points', () => {
+  assert.deepEqual(rows('sum n', table('n\n"1,250"\n"2,000"\n')), [['n'], ['3250']]);
+  assert.deepEqual(rows('sum n', table('n\n"1,250"\n2.5\n')), [['n'], ['1252.5']]);
+});
+
+test('dates with a time, a short year or a month name sort as dates', () => {
+  const order = (...values) => rows('sort', { name: 'in', kind: 'table', rows: [['d'], ...values.map((v) => [v])] }).slice(1).flat();
+  assert.deepEqual(order('25/12/2026 14:00', '25/12/2026 09:00'), ['25/12/2026 09:00', '25/12/2026 14:00']);
+  assert.deepEqual(order('12/31/25 1:00 PM', '12/31/25 11:30 AM', '1/2/24'), ['1/2/24', '12/31/25 11:30 AM', '12/31/25 1:00 PM']);
+  assert.deepEqual(order('Mar 5, 2026', 'Jan 31, 2026', '14 February 2026'), ['Jan 31, 2026', '14 February 2026', 'Mar 5, 2026']);
+});
+
+test('version numbers are not dates', () => {
+  assert.deepEqual(rows('sort', table('v\n1.10.3\n1.2.10\n')).slice(1), [['1.2.10'], ['1.10.3']]);
+});
+
+test('ids too long for JavaScript numbers still sort by every digit', () => {
+  assert.deepEqual(rows('sort', table('id\n12345678901234567892\n12345678901234567890\n12345678901234567891\n')).slice(1).flat(), ['12345678901234567890', '12345678901234567891', '12345678901234567892']);
+});
+
+test('dedupe looks at cells past the last header too', () => {
+  assert.equal(rows('dedupe', table('a,b\n1,2,x\n1,2,y\n1,2,x\n')).length, 3);
+});
+
+test('trim removes the characters that take up no room', () => {
+  assert.deepEqual(rows('trim', table('a\n\u200b Ada\u00a0\ufeff\n'))[1], ['Ada']);
+});
+
+test('merge keeps two columns of the same name, and semicolons in a header stay text', () => {
+  assert.deepEqual(rows('merge', table('Name,Phone,Phone\nA,1,2\n', 'x'), table('Name,"a;b"\nB,3\n', 'y')), [['Name', 'Phone', 'Phone', 'a;b'], ['A', '1', '2', ''], ['B', '', '', '3']]);
+});
+
+test('a table of 200,000 rows can be added up and turned on its side', () => {
+  const big = { name: 'in', kind: 'table', rows: [['n'], ...Array.from({ length: 200000 }, () => ['1'])] };
+  assert.deepEqual(rows('sum n', big), [['n'], ['200000']]);
+  assert.equal(rows('transpose', big)[0].length, 200001);
+});
+
+test('a step that breaks says so instead of leaving the last result in place', () => {
+  const broken = { name: 'in', kind: 'table', rows: [['a'], [null]] };
+  const run = runPipe([broken], parsePipe('trim'));
+  assert.equal(run.error.index, 0);
+  assert.match(run.error.message, /failed on your data/);
+});

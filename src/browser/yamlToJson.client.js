@@ -117,9 +117,10 @@ export async function run(ctx) {
   setState('working');
   setStatus('Reading that file on this device…');
 
-  const [yaml, { combineDocuments, jsonSafeValue, formatYamlError }] = await Promise.all([
+  const [yaml, { combineDocuments, exactSchema, jsonSafeValue, formatYamlError }, { showExact }] = await Promise.all([
     yamlModulePromise,
     import('../pure/yamlToJson.mjs'),
+    import('../pure/exactJson.mjs'),
   ]);
 
   const text = await readText(file);
@@ -140,7 +141,7 @@ export async function run(ctx) {
 
   let docs;
   try {
-    docs = yaml.loadAll(text);
+    docs = yaml.loadAll(text, null, { schema: exactSchema(yaml) });
   } catch (err) {
     const friendly = formatYamlError(err);
     const msg = document.createElement('div');
@@ -167,7 +168,7 @@ export async function run(ctx) {
     return;
   }
 
-  const jsonText = JSON.stringify(jsonSafeValue(combined.value), null, 2);
+  const jsonText = showExact(JSON.stringify(jsonSafeValue(combined.value), null, 2));
   renderResult(resultEl, jsonText, combined.multiDoc);
 
   setState('done');

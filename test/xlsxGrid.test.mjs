@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCellRef, buildGrid, expandMergedRanges, isDateNumFmt, excelSerialToDate, cellNumber } from '../src/pure/xlsxGrid.mjs';
+import { parseCellRef, buildGrid, expandMergedRanges, isDateNumFmt, isElapsedFmt, isTimeFmt, excelElapsed, excelSerialToDate, cellNumber } from '../src/pure/xlsxGrid.mjs';
 
 test('parseCellRef reads single- and multi-letter columns correctly', () => {
   assert.deepEqual(parseCellRef('A1'), { row: 0, col: 0 });
@@ -107,4 +107,31 @@ test('a time with no date, a 1904 workbook and a price stored with a rounding ta
   assert.equal(cellNumber('2.9500000000000002'), '2.95');
   assert.equal(cellNumber('1735689600'), '1735689600');
   assert.equal(cellNumber('0.1'), '0.1');
+});
+
+test('isDateNumFmt reads the formats Excel itself writes for dates and times', () => {
+  for (const format of ['yyyy\\-mm\\-dd;@', '[$-409]mmmm\\ d\\,\\ yyyy;@', 'h:mm;@', 'm/d/yy\\ h:mm;@', '[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy', '[h]:mm:ss', 'dd/mm/yyyy']) {
+    assert.equal(isDateNumFmt(164, format), true, format);
+  }
+});
+
+test('isDateNumFmt is not fooled by letters that are only there for show', () => {
+  for (const format of ['0\\ \\m', '0.00\\s', '_-* #,##0.00\\ _D_M_-', '0.00"cm"', '[Red]#,##0', 'General', '@', '#,##0.00;[Red]-#,##0.00', '0.00E+00', ';;;']) {
+    assert.equal(isDateNumFmt(164, format), false, format);
+  }
+});
+
+test('lengths of time run past a day, and midnight is a time', () => {
+  assert.equal(isElapsedFmt(46), true);
+  assert.equal(isElapsedFmt(164, '[h]:mm'), true);
+  assert.equal(isElapsedFmt(164, 'h:mm'), false);
+  assert.equal(excelElapsed(1.5), '36:00:00');
+  assert.equal(excelElapsed(0), '00:00:00');
+  assert.equal(isTimeFmt(164, 'h:mm;@'), true);
+  assert.equal(isTimeFmt(164, 'd/m/yy h:mm'), false);
+});
+
+test('cellNumber leaves a long whole number alone', () => {
+  assert.equal(cellNumber('1234567890123456'), '1234567890123456');
+  assert.equal(cellNumber('2.9500000000000002'), '2.95');
 });

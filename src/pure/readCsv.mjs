@@ -2,7 +2,9 @@
 // all comma-separated: Excel writes semicolons wherever the comma is the
 // decimal point, and cells copied out of a spreadsheet arrive with tabs.
 
-const SEPARATORS = [',', ';', '\t', '|'];
+// The comma comes last: where another one fits every row as well, a comma is
+// the decimal mark in 1,50 or part of the text.
+const SEPARATORS = [';', '\t', '|', ','];
 
 /** Every row, a blank line being [''], with quotes and doubled quotes resolved. */
 function read(text, separator) {
@@ -56,8 +58,10 @@ export function detectSeparator(text) {
     if (sample.length < src.length) rows = rows.slice(0, -1);
     if (!rows.length || rows[0].length < 2) continue;
     if (rows.filter((r) => r.length > 1).length * 2 < rows.length) continue;
-    const found = { separator, even: rows.every((r) => r.length === rows[0].length), cells: rows[0].length };
-    if (best.cells === 1 || found.even > best.even || (found.even === best.even && found.cells > best.cells)) best = found;
+    // A cell with half a pair of quotes was cut through the middle.
+    const even = rows.every((r) => r.length === rows[0].length && r.every((c) => (c.split('"').length - 1) % 2 === 0));
+    const found = { separator, even, cells: rows[0].length };
+    if (best.cells === 1 || found.even > best.even || (!found.even && !best.even && found.cells > best.cells)) best = found;
   }
   return best.separator;
 }
@@ -69,6 +73,12 @@ export function detectSeparator(text) {
  */
 export function parseCsv(text, separator = detectSeparator(text)) {
   return read(clean(text).replace(HINT, ''), separator);
+}
+
+/** The "sep=;" line some files start with, or ''. It says how to read the file and is not a row. */
+export function separatorHint(text) {
+  const hint = HINT.exec(clean(text));
+  return hint ? hint[0].trimEnd() || hint[0] : '';
 }
 
 /**
@@ -84,7 +94,7 @@ export function outputSeparator(text) {
  * cell does not end a row; a stray quote mark in ordinary text changes nothing.
  */
 export function splitRecords(text, separator = detectSeparator(text)) {
-  const src = clean(text).replace(/\r\n?/g, '\n');
+  const src = clean(text).replace(HINT, '').replace(/\r\n?/g, '\n');
   if (src === '') return [];
   const records = [];
   let start = 0;

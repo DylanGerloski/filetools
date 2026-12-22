@@ -5,7 +5,7 @@
  */
 
 import { detectSeparator, parseCsv, splitRecords } from './readCsv.mjs';
-import { dateKey, natural, slashDateOrder, toNumber } from './sortValues.mjs';
+import { compareDigits, dateKey, decimalMark, natural, plainNumber, slashDateOrder, toNumber } from './sortValues.mjs';
 
 export { splitRecords as splitLines };
 
@@ -34,12 +34,13 @@ export function columnCount(lines, separator = separatorOf(lines)) {
  * by value would put the other half somewhere no one expects.
  *
  * @param {string[]} values the column, without its header.
- * @returns {'numeric'|'mdy'|'dmy'|'alpha'}
+ * @param {'.'|','} [mark] the decimal mark it uses.
+ * @returns {'numeric'|'named'|'mdy'|'dmy'|'alpha'} 'named' is Mar 5, 2026.
  */
-export function detectColumnType(values) {
+export function detectColumnType(values, mark = decimalMark(values)) {
   const filled = values.filter((v) => v.trim() !== '');
   if (!filled.length) return 'alpha';
-  if (filled.every((v) => !Number.isNaN(toNumber(v)))) return 'numeric';
+  if (filled.every((v) => !Number.isNaN(toNumber(v, mark)))) return 'numeric';
   const order = slashDateOrder(filled);
   // 03/04/2026 with nothing to settle it: the page says which way it was read.
   return order === 'unclear' ? 'mdy' : order || 'alpha';
@@ -61,7 +62,7 @@ export function detectColumnType(values) {
  *   sorted: string[],
  *   header: string|null,
  *   columnCount: number,
- *   resolvedType: 'numeric'|'alpha'|'mdy'|'dmy',
+ *   resolvedType: 'numeric'|'alpha'|'named'|'mdy'|'dmy',
  *   totalCount: number,
  *   separator: string,
  * }}
@@ -75,16 +76,20 @@ export function sortLines(lines, opts = {}) {
   const count = columnCount(lines, separator);
   const at = Math.max(0, Math.min(column, count - 1));
   const values = body.map((line) => parseCsvLine(line, separator)[at] ?? '');
-  const resolvedType = type === 'auto' ? detectColumnType(values) : type;
+  // A file with semicolons comes from a place that writes 1,50.
+  const mark = decimalMark(values.filter((v) => v.trim() !== ''), separator === ';' ? ',' : '.');
+  const resolvedType = type === 'auto' ? detectColumnType(values, mark) : type;
 
   const text = resolvedType === 'alpha';
-  const keyOf = text ? (v) => v : resolvedType === 'numeric' ? toNumber : (v) => dateKey(v, resolvedType);
+  const keyOf = text ? (v) => v : resolvedType === 'numeric' ? (v) => toNumber(v, mark) : (v) => dateKey(v, resolvedType);
   const byCode = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-  const compare = text ? (caseSensitive ? byCode : natural.compare) : (a, b) => a - b;
+  const inOrder = text && !caseSensitive ? natural.compare : byCode;
+  // Order numbers longer than 16 digits look alike to JavaScript.
+  const tie = (a, b) => (resolvedType === 'numeric' ? compareDigits(plainNumber(a, mark), plainNumber(b, mark)) : 0);
   const direction = order === 'desc' ? -1 : 1;
-  const rows = body.map((line, i) => ({ line, key: keyOf(values[i]), last: values[i].trim() === '' }));
+  const rows = body.map((line, i) => ({ line, value: values[i], key: keyOf(values[i]), last: values[i].trim() === '' }));
   if (!text) for (const row of rows) row.last = Number.isNaN(row.key);
-  rows.sort((a, b) => (a.last - b.last) || (a.last ? 0 : compare(a.key, b.key) * direction));
+  rows.sort((a, b) => (a.last - b.last) || (a.last ? 0 : (inOrder(a.key, b.key) || tie(a.value, b.value)) * direction));
 
   const sorted = rows.map((row) => row.line);
   return {

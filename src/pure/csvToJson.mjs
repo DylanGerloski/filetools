@@ -33,7 +33,7 @@ export function parseCsvInput(text) {
   if (!trimmed) {
     return { ok: false, error: 'That’s empty. Paste or drop some CSV first.' };
   }
-  const rows = parseCsv(text);
+  const rows = parseCsv(text).filter((row) => row.length > 1 || row[0] !== ''); // blank lines
   if (rows.length < 2) {
     return { ok: false, error: 'That CSV needs a header row plus at least one data row. Only a header (or nothing) was found.' };
   }
@@ -73,13 +73,13 @@ function uniqueKeys(headerRow) {
  *   rows[0].
  * @returns {object[]} one plain object per data row, keyed by the
  *   (de-duplicated, never-blank) header row. A row shorter than the
- *   header gets '' for its missing trailing fields; a row longer than the
- *   header has its extra fields silently dropped, matching every other
- *   ragged-row handling on this site (missing data becomes a blank cell,
- *   never a shifted column).
+ *   header gets '' for its missing trailing fields. Fields past the last
+ *   header are kept, under "column_N" names, in every record.
  */
 export function csvRowsToJsonRecords(rows) {
-  const keys = uniqueKeys(rows[0]);
+  let width = 0;
+  for (const row of rows) width = Math.max(width, row.length);
+  const keys = uniqueKeys(Array.from({ length: width }, (_, i) => rows[0][i] ?? ''));
   return rows.slice(1).map((row) => {
     const record = {};
     keys.forEach((key, i) => {

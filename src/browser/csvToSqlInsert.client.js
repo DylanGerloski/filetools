@@ -75,7 +75,7 @@ function renderResult(resultEl, rows, optionState, generateInsertStatements, dia
   nameInput.value = optionState.tableName;
   nameInput.addEventListener('input', () => {
     optionState.tableName = nameInput.value;
-    renderResult(resultEl, rows, optionState, generateInsertStatements, dialects);
+    renderOutput();
   });
   nameLabel.appendChild(nameInput);
   optionsRow.appendChild(nameLabel);
@@ -92,7 +92,7 @@ function renderResult(resultEl, rows, optionState, generateInsertStatements, dia
   });
   dialectSelect.addEventListener('change', () => {
     optionState.dialect = dialectSelect.value;
-    renderResult(resultEl, rows, optionState, generateInsertStatements, dialects);
+    renderOutput();
   });
   dialectLabel.appendChild(dialectSelect);
   optionsRow.appendChild(dialectLabel);
@@ -103,68 +103,72 @@ function renderResult(resultEl, rows, optionState, generateInsertStatements, dia
   perRowCheckbox.checked = optionState.oneStatementPerRow;
   perRowCheckbox.addEventListener('change', () => {
     optionState.oneStatementPerRow = perRowCheckbox.checked;
-    renderResult(resultEl, rows, optionState, generateInsertStatements, dialects);
+    renderOutput();
   });
   perRowLabel.appendChild(perRowCheckbox);
   perRowLabel.appendChild(document.createTextNode(' One INSERT statement per row (instead of one batched statement)'));
   optionsRow.appendChild(perRowLabel);
 
   resultEl.appendChild(optionsRow);
-
-  const outcome = generateInsertStatements(rows, {
-    tableName: optionState.tableName,
-    dialect: optionState.dialect,
-    oneStatementPerRow: optionState.oneStatementPerRow,
-  });
-
-  if (!outcome.ok) {
-    const msg = document.createElement('div');
-    msg.className = 'alert alert-warn';
-    msg.setAttribute('role', 'alert');
-    msg.textContent = outcome.error;
-    resultEl.appendChild(msg);
-    resultEl.hidden = false;
-    return;
-  }
-
-  const block = document.createElement('div');
-  block.className = 'table-block';
-  const head = document.createElement('div');
-  head.className = 'table-block-head';
-  const badge = document.createElement('span');
-  badge.className = 'page-badge';
-  badge.textContent = `${outcome.rowCount} row${outcome.rowCount === 1 ? '' : 's'}, ${outcome.columns.length} column${outcome.columns.length === 1 ? '' : 's'}`;
-  head.appendChild(badge);
-  block.appendChild(head);
-
-  const pre = document.createElement('pre');
-  pre.className = 'json-preview';
-  pre.textContent = previewOf(outcome.sql);
-  block.appendChild(pre);
-
-  if (outcome.sql.length > PREVIEW_CHAR_LIMIT) {
-    const previewNote = document.createElement('p');
-    previewNote.className = 'caption';
-    previewNote.textContent = 'Showing the first part of the result. Copy or download to get all of it.';
-    block.appendChild(previewNote);
-  }
-
-  const btnRow = document.createElement('div');
-  btnRow.className = 'download-btn-row';
-  btnRow.appendChild(makeCopyButton(() => outcome.sql, 'Copy SQL'));
-  const downloadBtn = document.createElement('button');
-  downloadBtn.type = 'button';
-  downloadBtn.className = 'btn-secondary';
-  downloadBtn.textContent = 'Download insert.sql';
-  downloadBtn.addEventListener('click', () => downloadBlob(sqlBlob(outcome.sql), 'insert.sql'));
-  btnRow.appendChild(downloadBtn);
-  block.appendChild(btnRow);
-
-  resultEl.appendChild(block);
-
+  // Only this part is drawn again, so the name box keeps its place while you type.
+  const outputEl = document.createElement('div');
+  resultEl.appendChild(outputEl);
+  renderOutput();
   appendSupportNote(resultEl);
-
   resultEl.hidden = false;
+
+  function renderOutput() {
+    outputEl.innerHTML = '';
+    const outcome = generateInsertStatements(rows, {
+      tableName: optionState.tableName,
+      dialect: optionState.dialect,
+      oneStatementPerRow: optionState.oneStatementPerRow,
+    });
+
+    if (!outcome.ok) {
+      const msg = document.createElement('div');
+      msg.className = 'alert alert-warn';
+      msg.setAttribute('role', 'alert');
+      msg.textContent = outcome.error;
+      outputEl.appendChild(msg);
+      return;
+    }
+
+    const block = document.createElement('div');
+    block.className = 'table-block';
+    const head = document.createElement('div');
+    head.className = 'table-block-head';
+    const badge = document.createElement('span');
+    badge.className = 'page-badge';
+    badge.textContent = `${outcome.rowCount} row${outcome.rowCount === 1 ? '' : 's'}, ${outcome.columns.length} column${outcome.columns.length === 1 ? '' : 's'}`;
+    head.appendChild(badge);
+    block.appendChild(head);
+
+    const pre = document.createElement('pre');
+    pre.className = 'json-preview';
+    pre.textContent = previewOf(outcome.sql);
+    block.appendChild(pre);
+
+    if (outcome.sql.length > PREVIEW_CHAR_LIMIT) {
+      const previewNote = document.createElement('p');
+      previewNote.className = 'caption';
+      previewNote.textContent = 'Showing the first part of the result. Copy or download to get all of it.';
+      block.appendChild(previewNote);
+    }
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'download-btn-row';
+    btnRow.appendChild(makeCopyButton(() => outcome.sql, 'Copy SQL'));
+    const downloadBtn = document.createElement('button');
+    downloadBtn.type = 'button';
+    downloadBtn.className = 'btn-secondary';
+    downloadBtn.textContent = 'Download insert.sql';
+    downloadBtn.addEventListener('click', () => downloadBlob(sqlBlob(outcome.sql), 'insert.sql'));
+    btnRow.appendChild(downloadBtn);
+    block.appendChild(btnRow);
+
+    outputEl.appendChild(block);
+  }
 }
 
 /**
@@ -176,7 +180,7 @@ export async function run(ctx) {
   setState('working');
   setStatus('Reading that CSV on this device…');
 
-  const [{ parseCsv, generateInsertStatements, DIALECTS }] = await Promise.all([
+  const [{ parseCsv, generateInsertStatements, sanitizeIdentifier, DIALECTS }] = await Promise.all([
     import('../pure/csvToSqlInsert.mjs'),
   ]);
 
@@ -198,7 +202,7 @@ export async function run(ctx) {
 
   const rows = parseCsv(text);
   const isPaste = file.name === 'pasted-input.csv';
-  const defaultTableName = isPaste ? 'my_table' : file.name.replace(/\.csv$/i, '');
+  const defaultTableName = isPaste ? 'my_table' : sanitizeIdentifier(file.name.replace(/\.csv$/i, ''));
   const optionState = { tableName: defaultTableName, dialect: 'mysql', oneStatementPerRow: false };
   renderResult(resultEl, rows, optionState, generateInsertStatements, DIALECTS);
 

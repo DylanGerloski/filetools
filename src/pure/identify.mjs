@@ -138,12 +138,12 @@ const RAW_SIGNATURES = [
   ['gif', 'GIF image', 0, '47 49 46 38 ?? 61', ['gif'], 'It spells GIF8, then a 7 or a 9 for the version, then a.', 'any', 'Images'],
   ['webp', 'WebP image', 0, '52 49 46 46 ?? ?? ?? ?? 57 45 42 50', ['webp'], 'A RIFF container (the first four bytes) that says WEBP eight bytes in.', 'webp', 'Images'],
   ['bmp', 'BMP image', 0, '42 4D', ['bmp', 'dib'], 'It starts with BM, for bitmap.', 'any', 'Images'],
-  ['tiff-le', 'TIFF image', 0, '49 49 2A 00', ['tif', 'tiff', 'dng', 'nef', 'cr2'], 'II means Intel byte order, and 42 is the TIFF magic number. An early version of the spec says it was chosen for its “deep philosophical significance”.', 'any', 'Images'],
-  ['tiff-be', 'TIFF image', 0, '4D 4D 00 2A', ['tif', 'tiff'], 'MM means Motorola byte order, then 42, the TIFF magic number.', 'any', 'Images'],
+  ['tiff-le', 'TIFF image', 0, '49 49 2A 00', ['tif', 'tiff', 'dng', 'cr2', 'nef', 'arw'], 'II means Intel byte order, and 42 is the TIFF magic number. An early version of the spec says it was chosen for its “deep philosophical significance”.', 'any', 'Images'],
+  ['tiff-be', 'TIFF image', 0, '4D 4D 00 2A', ['tif', 'tiff', 'nef', 'dng'], 'MM means Motorola byte order, then 42, the TIFF magic number.', 'any', 'Images'],
   ['ico', 'Windows icon', 0, '00 00 01 00', ['ico'], 'Two zero bytes, then a 1, which means icon.', 'any', 'Images'],
   ['psd', 'Photoshop document', 0, '38 42 50 53', ['psd', 'psb'], 'It spells 8BPS.', 'any', 'Images'],
   ['zip', 'ZIP archive', 0, '50 4B 03 04', ['zip'], 'PK are the initials of Phil Katz, who wrote the ZIP format.', 'any', 'Archives'],
-  ['zip-empty', 'empty ZIP archive', 0, '50 4B 05 06', ['zip'], 'PK, then the end-of-archive marker straight away: a ZIP with nothing in it.', 'any', 'Archives'],
+  ['zip-empty', 'empty ZIP archive', 0, '50 4B 05 06', ['zip'], 'PK, then the end-of-archive marker right away: a ZIP with nothing in it.', 'any', 'Archives'],
   ['gzip', 'gzip archive', 0, '1F 8B', ['gz', 'tgz', 'gzip'], '1F 8B is the gzip marker.', 'any', 'Archives'],
   ['7z', '7-Zip archive', 0, '37 7A BC AF 27 1C', ['7z'], 'It spells 7z, then four bytes nobody would type by accident.', 'any', 'Archives'],
   ['rar', 'RAR archive', 0, '52 61 72 21 1A 07', ['rar'], 'It spells Rar! and then a control character.', 'any', 'Archives'],
@@ -166,7 +166,7 @@ const RAW_SIGNATURES = [
   ['exe', 'Windows program', 0, '4D 5A', ['exe', 'dll', 'sys', 'scr'], 'MZ are the initials of Mark Zbikowski, who designed the format at Microsoft.', 'any', 'Programs'],
   ['elf', 'Linux program', 0, '7F 45 4C 46', ['', 'so', 'o', 'elf', 'bin'], 'Byte 7F, then ELF.', 'any', 'Programs'],
   ['macho', 'macOS program', 0, 'CF FA ED FE', ['', 'dylib', 'o'], 'FEEDFACF, stored backwards.', 'any', 'Programs'],
-  ['class', 'Java class or macOS universal program', 0, 'CA FE BA BE', ['class', ''], 'CAFEBABE. Java’s authors picked it, and Apple later used the same four bytes.', 'any', 'Programs'],
+  ['class', 'Java class or macOS universal program', 0, 'CA FE BA BE', ['class', ''], 'CAFEBABE. Java and the Mac’s universal programs ended up with the same four bytes.', 'any', 'Programs'],
   ['wasm', 'WebAssembly module', 0, '00 61 73 6D', ['wasm'], 'A zero byte, then asm.', 'any', 'Programs'],
   ['woff2', 'WOFF2 web font', 0, '77 4F 46 32', ['woff2'], 'It spells wOF2.', 'any', 'Fonts'],
   ['woff', 'WOFF web font', 0, '77 4F 46 46', ['woff'], 'It spells wOFF.', 'any', 'Fonts'],
@@ -549,7 +549,19 @@ function splitDelimited(line, d) {
   return out;
 }
 
-const DELIMITERS = [[',', 'commas'], ['\t', 'tabs'], [';', 'semicolons'], ['|', 'pipes']];
+/** Lines that belong to one quoted cell put back together. */
+function records(lines) {
+  const out = [];
+  let open = false;
+  for (const line of lines) {
+    if (open) out[out.length - 1] += `\n${line}`; else out.push(line);
+    if ((line.split('"').length - 1) % 2) open = !open;
+  }
+  return open ? lines : out; // a quote with no partner is only a quote
+}
+
+// The comma is tried last. In 01.01.2026;1,50;2,75 it is a decimal mark.
+const DELIMITERS = [[';', 'semicolons'], ['\t', 'tabs'], ['|', 'pipes'], [',', 'commas']];
 
 function detectDelimited(lines) {
   const sample = lines.filter((l) => l.trim()).slice(0, 40);
@@ -565,7 +577,7 @@ function detectDelimited(lines) {
     const cells = sample.flatMap((l) => splitDelimited(l, d));
     const wordy = cells.filter((c) => c.trim().split(/\s+/).length > 7).length / cells.length;
     if (cols < 4 && wordy > 0.3) continue;
-    if (!best || cols > best.cols) best = { d, name, cols, header: splitDelimited(sample[0], d) };
+    if (!best || (cols > best.cols && agree > best.agree)) best = { d, name, cols, agree, header: splitDelimited(sample[0], d) };
   }
   return best;
 }
@@ -650,10 +662,11 @@ function identifyText(text, isWhole, now) {
   }
 
   // Delimited tables
-  const table = detectDelimited(lines);
+  const rowsOfText = records(lines);
+  const table = detectDelimited(rowsOfText);
   if (table) {
     const tsv = table.d === '\t';
-    const rows = filled - 1;
+    const rows = rowsOfText.filter((l) => l.trim()).length - 1;
     const firstRow = lines.findIndex((l) => l.trim());
     const rowStart = lines.slice(0, firstRow).reduce((n, l) => n + l.length + 1, 0);
     const marks = [];
@@ -806,6 +819,9 @@ function plausible(id, b) {
   if (id === 'bzip2') return b.length > 9 && b[3] >= 0x31 && b[3] <= 0x39 && b[4] === 0x31 && b[5] === 0x41;
   if (id === 'mp3') return b.length > 10 && b[3] < 10;
   if (id === 'ico') return b.length > 6 && b[4] > 0 && b[5] === 0;
+  // These begin with ordinary letters, so a list that starts with OTTO would match.
+  if (id === 'otf' || id === 'ogg') return b[4] === 0;
+  if (id === 'flac') return (b[4] & 0x7f) === 0;
   return true;
 }
 

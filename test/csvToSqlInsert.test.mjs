@@ -210,3 +210,14 @@ test('SQL Server gets at most 1,000 rows in one INSERT, Oracle gets one', () => 
 test('column names stay different and keep letters of any alphabet', () => {
   assert.match(generateInsertStatements([['First Name', 'first-name', 'Größe'], ['a', 'b', 'c']], { dialect: 'postgres' }).sql, /\("First_Name", "first_name_2", "Größe"\)/);
 });
+
+test('generateInsertStatements: a value past the last header is written, not lost', () => {
+  const { sql } = generateInsertStatements([['a', 'b'], ['1', '2', 'x'], ['3', '4', '']], { tableName: 't', dialect: 'postgres' });
+  assert.match(sql, /\("a", "b", "column_3"\)/);
+  assert.match(sql, /\(1, 2, 'x'\)/);
+});
+
+test('generateInsertStatements: a schema and a table are two names', () => {
+  const { sql } = generateInsertStatements([['a'], ['1']], { tableName: 'dbo.order lines', dialect: 'postgres' });
+  assert.match(sql, /^INSERT INTO "dbo"\."order_lines"/);
+});

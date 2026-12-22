@@ -157,7 +157,7 @@ function resolveXlPath(target) {
  * @returns {{cells: Array<{row:number,col:number,text:string}>, mergedRanges: string[]}}
  */
 async function readWorksheet(sheetDoc, sharedStrings, cellStyles, date1904) {
-  const { parseCellRef, cellNumber, excelSerialToDate, isDateNumFmt } = await import('../pure/xlsxGrid.mjs');
+  const { parseCellRef, cellNumber, excelElapsed, excelSerialToDate, isDateNumFmt, isElapsedFmt, isTimeFmt } = await import('../pure/xlsxGrid.mjs');
 
   const cells = [];
   const rows = Array.from(sheetDoc.getElementsByTagName('sheetData')[0]?.children || []).filter((el) => el.localName === 'row');
@@ -197,8 +197,10 @@ async function readWorksheet(sheetDoc, sharedStrings, cellStyles, date1904) {
           } else {
             const styleIndex = Number(cEl.getAttribute('s') || 0);
             const style = cellStyles[styleIndex];
-            const wantsDate = style && isDateNumFmt(style.numFmtId, style.formatCode);
-            text = wantsDate ? excelSerialToDate(Number(raw), date1904) : cellNumber(raw);
+            const format = style && [style.numFmtId, style.formatCode];
+            if (!format || !isDateNumFmt(...format)) text = cellNumber(raw);
+            else if (isElapsedFmt(...format)) text = excelElapsed(Number(raw));
+            else text = Number(raw) === 0 && isTimeFmt(...format) ? '00:00:00' : excelSerialToDate(Number(raw), date1904);
           }
         }
         cells.push({ row, col, text });

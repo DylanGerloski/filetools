@@ -31,7 +31,7 @@ test('every sample file on the site is named for what it is', () => {
 
 test('every signature in the published table is one the code finds', () => {
   // What a few formats need besides their first bytes before they are believed.
-  const extra = { gzip: [2, 8], ico: [4, 1], bmp: [26, 0] };
+  const extra = { gzip: [2, 8], ico: [4, 1], bmp: [26, 0], otf: [4, 0], ogg: [4, 0] };
   for (const s of SIGNATURES) {
     const b = new Uint8Array(600);
     b.fill(0x80, s.offset + s.pattern.length);
@@ -193,4 +193,29 @@ test('what a stranger wrote is shown as text, never run as markup', () => {
   }
   assert.equal(byteCells(bytes('<'), [], 1)[0].ch, '<');
   assert.match(renderBytes(bytes('<"'), []), /data-c="&lt;".*data-c="&quot;"/);
+});
+
+const named = (text, name) => identify({ head: new TextEncoder().encode(text), name, size: text.length, now: NOW });
+
+test('a table that begins with the letters of another format is still a table', () => {
+  assert.equal(named('OTTO,Bremen\nIDA,Kiel\n', 'a.csv').id, 'csv');
+  assert.equal(named('OggS,1\nfLaC,2\n', 'a.csv').id, 'csv');
+});
+
+test('line breaks inside quoted cells do not hide a table, or add to its rows', () => {
+  const got = named('name,note\nAda,"first\nsecond\nthird"\nBo,"x\ny"\n', 'a.csv');
+  assert.equal(got.id, 'csv');
+  assert.deepEqual(got.facts.find(([k]) => k === 'Rows'), ['Rows', '2 under the header']);
+});
+
+test('decimal commas do not make a semicolon file look comma-separated', () => {
+  assert.equal(named('Datum;Preis, EUR;Menge, kg\n01.01.2026;1,50;2,75\n02.01.2026;3,10;4,25\n', 'a.csv').delimiter, ';');
+});
+
+test('camera files are TIFF inside and are not told to change their name', () => {
+  for (const [head, name] of [[[0x4d, 0x4d, 0, 0x2a], 'a.nef'], [[0x49, 0x49, 0x2a, 0], 'a.dng'], [[0x4d, 0x4d, 0, 0x2a], 'a.dng']]) {
+    const b = new Uint8Array(600).fill(0x80);
+    b.set(head);
+    assert.equal(identify({ head: b, name, size: 600, now: NOW }).warning ?? null, null, name);
+  }
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectSeparator, outputSeparator, parseCsv, splitRecords } from '../src/pure/readCsv.mjs';
+import { detectSeparator, outputSeparator, parseCsv, separatorHint, splitRecords } from '../src/pure/readCsv.mjs';
 import { decodeText } from '../src/pure/decodeText.mjs';
 import { rowsToCsv } from '../src/pure/csv.mjs';
 
@@ -53,4 +53,21 @@ test('a long file is still read quickly', () => {
   const start = Date.now();
   assert.equal(parseCsv(text).length, 200001);
   assert.ok(Date.now() - start < 3000);
+});
+
+test('decimal commas never win over the separator the file really has', () => {
+  assert.equal(detectSeparator('Datum;Preis, EUR;Menge, kg\n01.01.2026;1,50;2,75\n'), ';');
+  assert.equal(detectSeparator('1,50;2,75\n3,10;4,25\n'), ';');
+  assert.equal(detectSeparator('1,50\t2,75\n3,10\t4,25\n'), '\t');
+});
+
+test('semicolons inside quoted text do not take over a comma file', () => {
+  assert.equal(detectSeparator('"a;b",1\n"c;d",2\n'), ',');
+  assert.equal(detectSeparator('name,"x;y"\nAda,"p;q"\n'), ',');
+});
+
+test('a sep= line is not one of the rows', () => {
+  assert.deepEqual(splitRecords('sep=;\nb;1\na;2\n'), ['b;1', 'a;2']);
+  assert.equal(separatorHint('\ufeffsep=;\r\nb;1\r\n'), 'sep=;');
+  assert.equal(separatorHint('sep,x\n'), '');
 });

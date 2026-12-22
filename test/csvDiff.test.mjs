@@ -228,3 +228,14 @@ test('diffCsvFiles: a ragged row (fewer columns than the other file) diffs by tr
   assert.equal(result.rows[0].status, 'changed');
   assert.deepEqual(result.rows[0].changedCells, [2]);
 });
+
+test('diffCsvFiles: columns in another order are matched by name', () => {
+  const result = diffCsvFiles('id,name,city\n1,Ada,Oslo\n2,Bo,Rome\n', 'city,id,name\nOslo,1,Ada\nParis,2,Bo\n');
+  assert.deepEqual(result.stats, { unchanged: 1, changed: 1, added: 0, removed: 0 });
+  assert.equal(result.headerDiff.changed, false);
+});
+
+test('diffCsvFiles: with capitals ignored, keys that differ only in capitals are not a key', () => {
+  const text = 'id,v\na,1\nA,2\nb,3\n';
+  assert.deepEqual(diffCsvFiles(text, text, { caseSensitive: false }).stats, { unchanged: 3, changed: 0, added: 0, removed: 0 });
+});

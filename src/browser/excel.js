@@ -28,7 +28,7 @@ export async function readSheets(bytes) {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes);
   return workbook.worksheets.map((sheet) => {
-    const width = sheet.actualColumnCount || sheet.columnCount || 0;
+    const width = sheet.columnCount || 0;
     const rows = [];
     sheet.eachRow({ includeEmpty: false }, (row) => {
       rows.push(Array.from({ length: width }, (_, i) => String(normalizeCellValue(row.getCell(i + 1).value) ?? '')));

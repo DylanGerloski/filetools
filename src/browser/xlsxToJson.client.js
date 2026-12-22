@@ -57,7 +57,7 @@ function safeName(name) {
  *   values for every row this worksheet actually has data in.
  */
 function worksheetToGrid(worksheet, normalizeCellValue) {
-  const maxCol = worksheet.actualColumnCount || worksheet.columnCount || 0;
+  const maxCol = worksheet.columnCount || 0;
   const grid = [];
   worksheet.eachRow({ includeEmpty: true }, (row) => {
     const values = [];

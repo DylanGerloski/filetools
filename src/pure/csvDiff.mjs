@@ -108,13 +108,13 @@ function rowToken(row, opts) {
 /**
  * @param {string[]} rows every body value in one column.
  * @returns {boolean} true if no two rows share the same value in that
- *   column (comparing raw values, not normalized -- a key column should
- *   distinguish rows exactly, not modulo whitespace/case).
+ *   column, compared the way the rows will be: with capitals ignored, "a" and
+ *   "A" are the same key.
  */
-export function columnIsUnique(rows, col) {
+export function columnIsUnique(rows, col, opts = { caseSensitive: true }) {
   const seen = new Set();
   for (const row of rows) {
-    const v = col < row.length ? row[col] : '';
+    const v = normalizeCell(col < row.length ? row[col] : '', opts);
     if (seen.has(v)) return false;
     seen.add(v);
   }
@@ -131,10 +131,10 @@ export function columnIsUnique(rows, col) {
  *   that's not a meaningful signal, so auto-detection stays off and falls
  *   through to position mode instead.
  */
-export function findUniqueKeyColumn(bodyA, bodyB, maxCols) {
+export function findUniqueKeyColumn(bodyA, bodyB, maxCols, opts) {
   if (bodyA.length < 2 || bodyB.length < 2) return null;
   for (let c = 0; c < maxCols; c += 1) {
-    if (columnIsUnique(bodyA, c) && columnIsUnique(bodyB, c)) return c;
+    if (columnIsUnique(bodyA, c, opts) && columnIsUnique(bodyB, c, opts)) return c;
   }
   return null;
 }
@@ -329,6 +329,18 @@ export function diffByPosition(bodyA, bodyB, opts) {
 }
 
 /**
+ * The same columns in another order are not a change. The second file's cells
+ * are put in the first one's order when both have the same names, each once.
+ */
+function inColumnOrder(header, rows) {
+  if (!header || !rows.length || rows[0].length !== header.length) return rows;
+  const names = rows[0].map((h) => h.trim());
+  const from = header.map((h) => names.indexOf(h.trim()));
+  if (from.includes(-1) || new Set(from).size !== header.length || from.every((f, i) => f === i)) return rows;
+  return rows.map((r) => [...from.map((f) => r[f] ?? ''), ...r.slice(header.length)]);
+}
+
+/**
  * The single entry point: parses both files, strips a header row if
  * requested, resolves whether to run key-column or position mode, and
  * returns everything the browser client needs to render the result.
@@ -374,7 +386,8 @@ export function diffCsvFiles(textA, textB, opts = {}) {
   const cellOpts = { ignoreWhitespace, caseSensitive };
 
   const allRowsA = parseCsv(textA).filter((r) => !isBlankRow(r));
-  const allRowsB = parseCsv(textB).filter((r) => !isBlankRow(r));
+  const readB = parseCsv(textB).filter((r) => !isBlankRow(r));
+  const allRowsB = hasHeader ? inColumnOrder(allRowsA[0], readB) : readB;
 
   const headerA = hasHeader && allRowsA.length ? allRowsA[0] : null;
   const headerB = hasHeader && allRowsB.length ? allRowsB[0] : null;
@@ -395,14 +408,14 @@ export function diffCsvFiles(textA, textB, opts = {}) {
     headerDiff = { a: headerA, b: headerB, changed: cd.changed, changedCells: cd.changedCells };
   }
 
-  const autoKeyColumn = findUniqueKeyColumn(bodyA, bodyB, maxCols);
+  const autoKeyColumn = findUniqueKeyColumn(bodyA, bodyB, maxCols, cellOpts);
   let resolvedKeyColumn = null;
   let keyColumnNote = null;
   if (keyColumn === undefined) {
     resolvedKeyColumn = autoKeyColumn;
   } else if (keyColumn === null) {
     resolvedKeyColumn = null;
-  } else if (columnIsUnique(bodyA, keyColumn) && columnIsUnique(bodyB, keyColumn)) {
+  } else if (columnIsUnique(bodyA, keyColumn, cellOpts) && columnIsUnique(bodyB, keyColumn, cellOpts)) {
     resolvedKeyColumn = keyColumn;
   } else {
     resolvedKeyColumn = null;

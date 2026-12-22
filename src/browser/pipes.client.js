@@ -5,6 +5,7 @@
 import { OP_BY_NAME, formatPipe, parsePipe, parseDelimited, runPipe, toFile } from '../pure/pipeline.mjs';
 import { renderCaption, renderPreview, renderPrompt, renderSteps } from '../pure/pipeView.mjs';
 import { decodeText } from '../pure/decodeText.mjs';
+import { detectSeparator } from '../pure/readCsv.mjs';
 import { parseExact } from '../pure/exactJson.mjs';
 import { FIRST, RECIPES, SAMPLES } from '../pure/pipeRecipes.mjs';
 import { downloadBlob } from './download.js';
@@ -72,14 +73,15 @@ async function readFile(file) {
     return [{ name, kind: 'json', value: xmlToValue(text) }];
   }
   if (kind.id === 'yaml' || ext === 'yaml' || ext === 'yml') {
-    const [{ loadAll }, { combineDocuments, jsonSafeValue }] = await Promise.all([import('../vendor/js-yaml/js-yaml.mjs'), import('../pure/yamlToJson.mjs')]);
-    const read = combineDocuments(loadAll(text));
+    const [yaml, { combineDocuments, exactSchema, jsonSafeValue }] = await Promise.all([import('../vendor/js-yaml/js-yaml.mjs'), import('../pure/yamlToJson.mjs')]);
+    const read = combineDocuments(yaml.loadAll(text, null, { schema: exactSchema(yaml) }));
     if (!read.ok) throw new Error(read.error);
     return [{ name, kind: 'json', value: jsonSafeValue(read.value) }];
   }
   if (kind.delimiter || ext === 'csv' || ext === 'tsv') {
     const rows = parseDelimited(text, kind.delimiter);
-    if (rows.length) return [{ name, kind: 'table', rows }];
+    // Semicolons mean the file comes from a place that writes 1,50.
+    if (rows.length) return [{ name, kind: 'table', rows, ...((kind.delimiter || detectSeparator(text)) === ';' && { decimalComma: true }) }];
   }
   return [{ name, kind: 'lines', lines: text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n') }];
 }
@@ -139,6 +141,18 @@ function nameFor(stream, file) {
   const name = `${stream.name}.${file.ext}`;
   return run.inputs.some((i) => i.file === name) ? `${stream.name}-piped.${file.ext}` : name;
 }
+
+/** The files to save. Two that would have the same name are numbered, so neither replaces the other. */
+function outputs() {
+  const taken = new Set();
+  return (run.stages.length ? run.stages.at(-1).streams : run.inputs).map((stream) => {
+    const file = toFile(stream);
+    let name = nameFor(stream, file);
+    for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = nameFor({ ...stream, name: `${stream.name}-${n}` }, file);
+    taken.add(name.toLowerCase());
+    return { name, file };
+  });
+}
 function downloadName(streams) {
   return streams.length === 1 ? nameFor(streams[0], toFile(streams[0])) : `${streams.length} files as a zip`;
 }
@@ -158,6 +172,7 @@ async function go() {
 /** The line was edited by hand. */
 function readLine() {
   problem.textContent = '';
+  saveBtn.disabled = true; // until the new line has run, what is there belongs to the old one
   try {
     steps = parsePipe(line.value);
   } catch (err) {
@@ -186,6 +201,7 @@ function fit() {
 let timer = null;
 line.addEventListener('input', () => {
   fit();
+  saveBtn.disabled = true;
   clearTimeout(timer);
   timer = setTimeout(readLine, 250);
 });
@@ -254,15 +270,13 @@ previewEl.addEventListener('change', (e) => {
 saveBtn.addEventListener('click', async () => {
   saveBtn.disabled = true;
   try {
-    const out = run.stages.length ? run.stages.at(-1).streams : run.inputs;
     const made = [];
-    for (const stream of out) {
-      const file = toFile(stream);
+    for (const { name, file } of outputs()) {
       let body = file.text;
       if (file.ext === 'xlsx') body = await (await import('./excel.js')).writeSheet(file.rows);
       // Excel reads accents in a CSV correctly only when it starts with this mark.
       else if (file.ext === 'csv') body = `\ufeff${body}`;
-      made.push({ name: nameFor(stream, file), blob: new Blob([body], { type: file.type }) });
+      made.push({ name, blob: new Blob([body], { type: file.type }) });
     }
     if (made.length === 1) downloadBlob(made[0].blob, made[0].name);
     else {
@@ -274,7 +288,7 @@ saveBtn.addEventListener('click', async () => {
   } catch (err) {
     problem.textContent = err.message;
   }
-  saveBtn.disabled = false;
+  saveBtn.disabled = !!run.error;
 });
 
 linkBtn.addEventListener('click', async () => {

@@ -23,7 +23,7 @@
  *     - hyperlink cell:  { text, hyperlink }             -> use `text`
  *     - rich text cell:  { richText: [{text}, ...] }     -> join the runs
  *     - error cell:      { error: '#DIV/0!' }            -> the error code
- *     - date cell:       a native Date                   -> ISO string
+ *     - date cell:       a native Date                   -> dateText()
  * @returns {string|number|boolean|null} a value safe to pass straight to
  *   JSON.stringify (a Date would also serialize correctly on its own via
  *   its native toJSON, but converting it explicitly here keeps the preview
@@ -31,7 +31,7 @@
  */
 export function normalizeCellValue(raw) {
   if (raw == null) return null;
-  if (raw instanceof Date) return raw.toISOString();
+  if (raw instanceof Date) return dateText(raw);
   if (typeof raw !== 'object') return raw;
   if (Array.isArray(raw.richText)) {
     return raw.richText.map((run) => (run && run.text != null ? run.text : '')).join('');
@@ -42,13 +42,18 @@ export function normalizeCellValue(raw) {
   if (Object.prototype.hasOwnProperty.call(raw, 'error')) {
     return String(raw.error);
   }
-  if (Object.prototype.hasOwnProperty.call(raw, 'text')) {
-    return raw.text == null ? null : String(raw.text);
-  }
-  // An unrecognized object shape (a future exceljs cell kind this file
-  // doesn't know about yet) -- stringify rather than let JSON.stringify
-  // silently drop or mis-render it.
-  return String(raw);
+  // A link's text can be rich text itself.
+  if (Object.prototype.hasOwnProperty.call(raw, 'text')) return normalizeCellValue(raw.text);
+  // A formula Excel never worked out, or a kind of cell ExcelJS added later.
+  return null;
+}
+
+/** 2026-01-05, with the time behind it if there is one, and a bare time for a cell that has no date. */
+function dateText(date) {
+  if (Number.isNaN(date.getTime())) return null;
+  const [day, time] = new Date(Math.round(date.getTime() / 1000) * 1000).toISOString().slice(0, 19).split('T');
+  if (day <= '1899-12-30') return time;
+  return time === '00:00:00' ? day : `${day}T${time}`;
 }
 
 /**

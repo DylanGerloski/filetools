@@ -115,6 +115,29 @@ export function expandMergedRanges(grid, ranges) {
 const BUILTIN_DATE_NUMFMT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 57]);
 
 /**
+ * The part of a format that applies to ordinary values, without what is only
+ * there for show: text in quotes, [Red] and [$-409], and the character after a
+ * backslash, underscore or star. Excel ends its own date formats in ";@", which
+ * is the rule for text and says nothing about the date.
+ */
+function formatLetters(formatCode) {
+  return formatCode.replace(/"[^"]*"|\\.|[_*]./g, '').split(';')[0].replace(/\[[^\]]*]/g, (m) => (ELAPSED.test(m) ? m : ''));
+}
+const ELAPSED = /\[(?:h+|m+|s+)\]/i;
+
+/** Is this a length of time, such as 36:00:00, that may run past a day? */
+export function isElapsedFmt(numFmtId, formatCode) {
+  return formatCode ? ELAPSED.test(formatLetters(formatCode)) : Number(numFmtId) === 46;
+}
+
+/** Does this format show a time of day and no date? */
+export function isTimeFmt(numFmtId, formatCode) {
+  if (!formatCode) return [18, 19, 20, 21, 45, 47].includes(Number(numFmtId));
+  const letters = formatLetters(formatCode);
+  return /[hs]/i.test(letters) && !/[yd]/i.test(letters) && !/mmm/i.test(letters);
+}
+
+/**
  * @param {number|string} numFmtId the cell's resolved number-format id.
  * @param {string} [formatCode] the custom format string for that id, if
  *   this workbook declared one (styles.xml's <numFmt>) -- built-in ids
@@ -125,11 +148,8 @@ const BUILTIN_DATE_NUMFMT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27,
  */
 export function isDateNumFmt(numFmtId, formatCode) {
   if (formatCode) {
-    // Ignore literal-quoted text segments (e.g. the "cm" in a format like
-    // '0.00"cm"' isn't a month token) before checking for date/time tokens.
-    const stripped = formatCode.replace(/"[^"]*"/g, '').replace(/\[[^\]]*]/g, '');
-    if (!stripped.trim()) return false;
-    return /[ymdhs]/i.test(stripped) && !/@/.test(stripped);
+    const letters = formatLetters(formatCode);
+    return /[ymdhs]/i.test(letters) && !/@/.test(letters);
   }
   return BUILTIN_DATE_NUMFMT_IDS.has(Number(numFmtId));
 }
@@ -172,12 +192,22 @@ export function excelSerialToDate(serial, date1904 = false) {
   return `${datePart}T${timePart}`;
 }
 
+/** @param {number} serial days. @returns {string} hours, minutes and seconds, as [h]:mm:ss shows them. */
+export function excelElapsed(serial) {
+  const seconds = Math.round(Math.abs(Number(serial)) * 86400);
+  if (!Number.isFinite(seconds)) return '';
+  const pad = (x) => String(x).padStart(2, '0');
+  return `${Number(serial) < 0 ? '-' : ''}${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+}
+
 /**
  * @param {string} raw a number as the workbook stores it, which can be
  *   "2.9500000000000002" for a cell that holds 2.95.
- * @returns {string} the 15 digits Excel itself shows.
+ * @returns {string} the 15 digits Excel itself shows. A whole number is left as
+ *   it is: some programs store longer ids than Excel would, and they are meant.
  */
 export function cellNumber(raw) {
+  if (/^-?\d+$/.test(raw)) return raw;
   const n = Number(raw);
   return Number.isFinite(n) ? String(Number(n.toPrecision(15))) : raw;
 }

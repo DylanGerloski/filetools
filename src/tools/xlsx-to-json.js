@@ -39,11 +39,11 @@ module.exports = {
   faqs: [
     {
       q: 'What does the JSON look like?',
-      answerHtml: 'Each row becomes an object, with the header row as its keys. If a sheet has no header, turn the switch off and the keys become <code>column_1</code>, <code>column_2</code> and so on.',
+      answerHtml: 'Each row becomes an object, with the header row as its keys. If a sheet has no header, turn the switch off and the keys become <code>column_1</code>, <code>column_2</code> and so on. A heading that is a whole number, such as 2024, comes first in each object. JSON gives the order no meaning, so programs don’t mind.',
     },
     {
       q: 'Are numbers and dates kept as they are?',
-      answerHtml: 'Numbers become JSON numbers, and TRUE and FALSE become <code>true</code> and <code>false</code>. Dates become text such as <code>2026-08-15T00:00:00.000Z</code>, because JSON has no date type.',
+      answerHtml: 'Numbers become JSON numbers, and TRUE and FALSE become <code>true</code> and <code>false</code>. Dates become text such as <code>2026-08-15</code>, because JSON has no date type.',
     },
     {
       q: 'How do several sheets fit in one file?',
@@ -51,7 +51,7 @@ module.exports = {
     },
     {
       q: 'What about formulas and merged cells?',
-      answerHtml: 'A formula gives its last result. A merged cell gives its value once, in its top left cell, and the rest are empty.',
+      answerHtml: 'A formula gives its last result. A merged cell’s value is repeated in every cell it covered.',
     },
     {
       q: 'How big can the file be?',

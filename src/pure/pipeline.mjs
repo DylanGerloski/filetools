@@ -203,7 +203,7 @@ export const OPS = [
   {
     name: 'filter', group: 'Rows', label: 'Keep rows that match', args: [{ key: 'text', type: 'text', label: 'Containing', optional: true }],
     flags: [IN, { key: 'not', type: 'bool', label: 'Keep the others instead' }, { key: 'exact', type: 'bool', label: 'The whole value' }, { key: 'above', type: 'text', label: 'Above' }, { key: 'below', type: 'text', label: 'Below' }, { key: 'case', type: 'bool', label: 'Match capitals' }, { key: 'regex', type: 'bool', label: 'Text is a pattern' }],
-    does: 'Keeps the rows that contain the text. With --in it looks at one column only, and --above or --below compare numbers. --not keeps everything else.',
+    does: 'Keeps the rows that contain the text. With --in it looks at one column only, and --above or --below compare numbers. --not keeps everything else. Capitals are ignored unless you add --case.',
     run(s, o) {
       if (o.text === undefined && o.above === undefined && o.below === undefined) throw new PipeError('Say what to look for, for example: filter Chicago --in city');
       const tests = [];
@@ -271,7 +271,7 @@ export const OPS = [
   },
   {
     name: 'split', group: 'Rows', label: 'Split into several files', args: [{ key: 'n', type: 'number', label: 'Rows in each', optional: true }], flags: [{ ...BY, label: 'Or one file per value of', none: '(no column)' }],
-    does: 'Cuts one file into many, each with so many rows. With --by you get one file for every different value in a column. They download as a zip.',
+    does: 'Cuts one file into many, each with the number of rows you give. With --by you get one file for every different value in a column. They download as a zip.',
     run(s, o) {
       const parts = new Map();
       const lines = s.kind === 'lines' && !o.by;
@@ -377,7 +377,7 @@ export const OPS = [
   {
     name: 'replace', group: 'Clean up', label: 'Find and replace', args: [{ key: 'find', type: 'text', label: 'Find' }, { key: 'with', type: 'text', label: 'Replace with', fallback: '' }],
     flags: [IN, { key: 'case', type: 'bool', label: 'Match capitals' }, { key: 'regex', type: 'bool', label: 'Find is a pattern' }],
-    does: 'Replaces text everywhere, or in one column with --in. Leave the second part empty ("") to delete it.',
+    does: 'Replaces text everywhere, or in one column with --in. Leave the second part empty ("") to delete it. Capitals are ignored unless you add --case.',
     run(s, o) {
       if (!o.find) throw new PipeError('Say what to find and what to put there, for example: replace "St." "Street"');
       let re;

@@ -83,7 +83,7 @@ export const RECIPES = [
     title: 'Make database rows out of a spreadsheet',
     sample: 'signups',
     line: 'merge | trim | case lower --in email | dedupe --by email | columns name,email,city | to-sql --table users --for postgres',
-    why: 'Cleans the list first, so the INSERT statements do not trip over your unique index on the second run.',
+    why: 'Cleans the list first, so two copies of the same person in the file do not trip over your unique index.',
   },
   {
     title: 'Put a CSV in a README',

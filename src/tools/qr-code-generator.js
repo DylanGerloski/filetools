@@ -68,7 +68,7 @@ module.exports = {
     },
     {
       q: 'How much text fits?',
-      answerHtml: 'Up to 1,500 characters here. Shorter is better, because the code gets easier to scan.',
+      answerHtml: 'Up to 1,500 plain letters and digits, or about 1,270 at High. Accented letters and emoji take more room. Shorter is better, because the code gets easier to scan.',
     },
   ],
   relatedSlugs: ['uuid-generator', 'hash-generator', 'url-encode-decode'],

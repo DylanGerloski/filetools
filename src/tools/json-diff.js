@@ -56,7 +56,7 @@ module.exports = {
     },
     {
       q: 'It says my JSON isn’t valid.',
-      answerHtml: 'The message tells you which side has the problem and what the browser tripped over. The usual causes are a comma after the last item, single quotes, or a comment. <a href="/data/json-minify-beautify/">JSON Formatter</a> can help you find the spot.',
+      answerHtml: 'The message tells you which side has the problem, and on which line and column. The usual causes are a comma after the last item, single quotes, or a comment.',
     },
     {
       q: 'Are long numbers compared exactly?',

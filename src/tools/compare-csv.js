@@ -53,8 +53,12 @@ module.exports = {
       answerHtml: 'Then rows are compared in order, the way a text comparison works. Added and removed rows are still found, but a file that was shuffled will look like everything changed.',
     },
     {
+      q: 'What if the columns are in a different order?',
+      answerHtml: 'That’s fine. When both files have the same column names, columns are matched by name.',
+    },
+    {
       q: 'Can it ignore capitals and extra spaces?',
-      answerHtml: 'Yes, there’s a switch for each above the table. Both start off, so “Rent” and “rent” count as different until you say otherwise.',
+      answerHtml: 'Yes. Above the table, turn on “Ignore surrounding whitespace” for spaces before or after a value, and turn off “Case-sensitive” for capitals. Until you do, “Rent” and “rent” count as different.',
     },
     {
       q: 'What is in the file I download?',
@@ -62,7 +66,7 @@ module.exports = {
     },
     {
       q: 'How big can the files be?',
-      answerHtml: 'Up to 20 MB each. If rows are compared in order, two files of around 3,000 rows each is the most it will do. Matching by a column has no such limit.',
+      answerHtml: 'Up to 20 MB each. If rows are compared in order, two long files can have about 4,000 differences between them at most. Matching by a column has no such limit.',
     },
     {
       q: 'Can I compare two Excel files?',

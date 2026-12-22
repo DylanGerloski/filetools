@@ -29,7 +29,7 @@ const TIMESTAMPS = [
   [1767225600, 'The start of 2026.'],
   [1798761600, 'The start of 2027.'],
   [2000000000, 'Two billion seconds.'],
-  [2147483647, 'The largest that fits in 32 bits. One second later is the 2038 problem.'],
+  [2147483647, 'The largest a signed 32-bit number can hold. One second later is the 2038 problem.'],
 ];
 
 /** The part of a file's Base64 that its first bytes settle, whatever follows. */
@@ -52,12 +52,12 @@ const digest = (name, text) => crypto.createHash(name).update(text).digest('hex'
 
 const YAML_SURPRISES = [
   ['1.10', 'Version numbers lose their zero.'],
-  ['0123', 'So do codes that start with one.'],
-  ['1e3', 'Scientific notation.'],
+  ['0123', 'Codes lose their leading zero. PyYAML even reads this one as 83.'],
+  ['1e3', 'Scientific notation. PyYAML leaves it as text.'],
   ['0x1F', 'A hexadecimal number.'],
-  ['2026-01-01', 'A date gets a time as well.'],
-  ['yes', 'Still text here. Older YAML programs read it as true.'],
-  ['NO', 'The same. That is how Norway once turned into false.'],
+  ['2026-01-01', 'A date stays text. PyYAML makes it a date.'],
+  ['yes', 'Still text here. PyYAML reads it as true.'],
+  ['NO', 'The same, read as false. That is how Norway once lost its country code.'],
   ['~', 'A tilde, or nothing after the colon, is null.'],
   ['"1.10"', 'Quotes keep anything as it is.'],
 ];
@@ -77,7 +77,7 @@ const GUIDES = {
     ['JavaScript', code('new Date(1735689600 * 1000)')],
     ['Python', code('datetime.fromtimestamp(1735689600, tz=timezone.utc)')],
     ['MySQL', `${code('FROM_UNIXTIME(1735689600)')}, in the time zone of your connection`],
-    ['PostgreSQL', code('to_timestamp(1735689600)')],
+    ['PostgreSQL', `${code('to_timestamp(1735689600)')}, shown in the time zone of your session`],
     ['SQL Server', code("DATEADD(SECOND, 1735689600, '1970-01-01')")],
     ['SQLite', code("datetime(1735689600, 'unixepoch')")],
     ['PHP', code("gmdate('Y-m-d H:i:s', 1735689600)")],
@@ -96,7 +96,7 @@ const GUIDES = {
   'hash-generator': [
     {
       h: 'Hashes worth recognizing',
-      html: `<p>If you see one of the first three in a log or a report, something hashed an empty file. It usually means a download or an upload failed.</p>
+      html: `<p>If you see one of the first three, something hashed nothing at all. For a download or an upload, that usually means it failed. In a cloud service’s logs it is often just a request with no body.</p>
         ${table(['What was hashed', 'Kind', 'Hash'], HASHED.flatMap(([what, text]) => [['md5', 'MD5'], ['sha1', 'SHA-1'], ['sha256', 'SHA-256']].map(([name, label]) => [what, label, code(digest(name, text))])))}`,
     },
   ],
@@ -112,7 +112,7 @@ const GUIDES = {
         ['exp', 'expires', 'After this moment it is no longer valid.'],
         ['nbf', 'not before', 'Before this moment it is not valid yet.'],
         ['iat', 'issued at', 'When it was made.'],
-        ['jti', 'token id', 'A name for this one token, so it can be used once or cancelled.'],
+        ['jti', 'token id', 'A name for this one token, so it can be used once or canceled.'],
       ].map(([a, b, c]) => [code(a), b, c])),
     },
   ],
@@ -136,7 +136,7 @@ const GUIDES = {
     {
       h: 'How to read a UUID',
       html: `<p>In ${code('0190a5c4-7e1b-7cc3-98a1-3f6b2d0c4e5f')}, look at the first digit of the third group. It is a 7, so this is version 7. A 4 there means it is random, a 1 means it was made from the time.</p>
-        <p>The first digit of the fourth group is always 8, 9, a or b. If it is anything else, the string only looks like a UUID.</p>`,
+        <p>The first digit of the fourth group is 8, 9, a or b in every UUID made today. A c or d there means an old Microsoft GUID. All zeros and all f’s are allowed too, as special values.</p>`,
     },
   ],
   'url-encode-decode': [
@@ -168,8 +168,8 @@ const GUIDES = {
   'yaml-to-json': [
     {
       h: 'What YAML does to your values',
-      html: `<p>All of these are written without a warning. The middle column is what a program gets.</p>
-        ${table(['You write', 'It becomes', 'Good to know'], YAML_SURPRISES.map(([value, note]) => [code(value), code(JSON.stringify(yaml.load(value))), note]))}`,
+      html: `<p>All of these happen without a warning. The middle column is what this page gives you. Programs that follow the older YAML rules, such as Python’s PyYAML, read some of them differently.</p>
+        ${table(['You write', 'It becomes', 'Good to know'], YAML_SURPRISES.map(([value, note]) => [code(value), code(JSON.stringify(yaml.load(value, { schema: yaml.CORE_SCHEMA }))), note]))}`,
     },
   ],
   'json-diff': [
@@ -178,7 +178,7 @@ const GUIDES = {
       html: table(['Left', 'Right', 'Result'], [
         ['{"a":1,"b":2}', '{"b":2,"a":1}', 'The same. Key order doesn’t matter.'],
         ['1', '1.0', 'The same number.'],
-        ['1', '"1"', 'Changed. A number and a text.'],
+        ['1', '"1"', 'Changed. One is a number, the other is text.'],
         ['null', '(not there)', 'Added or removed. Missing is not the same as null.'],
         ['[1,2]', '[2,1]', 'Changed. The order of a list matters.'],
         ['"Tea"', '"tea"', 'Changed. Capitals count.'],
@@ -203,7 +203,7 @@ const GUIDES = {
       html: `<ol>
           <li>Put all the CSV files in one folder with nothing else in it.</li>
           <li>In Excel for Windows, open Data, then Get Data, From File, From Folder, and pick the folder.</li>
-          <li>Choose Combine &amp; Load.</li>
+          <li>Open the Combine menu, choose Combine &amp; Load, and click OK.</li>
         </ol>
         <p>It’s worth the setup if you do this every month with the same folder. Excel takes the list of columns from the first file, so a column that only turns up in a later file is left out without a word. Here you keep all of them.</p>`,
     },
@@ -214,7 +214,7 @@ const GUIDES = {
       html: `<p>That depends on where they are going.</p>
         ${table(['Going into', 'What it takes'], [
     ['Excel', '1,048,576 rows on one sheet. It opens a longer file but drops the rest.'],
-    ['Google Sheets', '10 million cells in one spreadsheet. With 20 columns, that is 500,000 rows.'],
+    ['Google Sheets', '20 million cells in one spreadsheet. With 20 columns, that is 1,000,000 rows.'],
     ['A form that imports contacts or products', 'Look for the limit on its import page and stay a little under it.'],
     ['An email', 'Most providers stop at about 20 to 25 MB for all attachments together.'],
   ])}`,
@@ -238,7 +238,8 @@ const GUIDES = {
         <p>To keep the turned table up to date with the original, use a formula in either one: ${code('=TRANSPOSE(A1:D10)')}</p>
         <div class="terminal-item"><h3>In Python, with pandas</h3>
         <pre tabindex="0" data-copy><code>import pandas as pd
-pd.read_csv('in.csv', header=None, dtype=str).T.to_csv('out.csv', header=False, index=False)</code></pre></div>`,
+table = pd.read_csv('in.csv', header=None, dtype=str, keep_default_na=False)
+table.T.to_csv('out.csv', header=False, index=False)</code></pre></div>`,
     },
   ],
   'xlsx-to-csv': [
@@ -256,10 +257,10 @@ pd.read_csv('in.csv', header=None, dtype=str).T.to_csv('out.csv', header=False, 
     {
       h: 'What changes from one database to the next',
       html: `${table(['Database', 'Names', 'Special cases'], [
-        ['MySQL', code('`order date`'), 'A backslash in the text is doubled.'],
-        ['PostgreSQL', code('"order date"'), 'Nothing special.'],
-        ['SQL Server', code('[order date]'), `At most 1,000 rows in one INSERT, so longer data is cut into several. Text with accents gets an ${code('N')} in front.`],
-        ['Oracle', code('"order date"'), 'One INSERT for each row, because older versions don’t accept more.'],
+        ['MySQL', code('`order_date`'), 'A backslash in the text is doubled.'],
+        ['PostgreSQL', code('"order_date"'), 'Nothing special.'],
+        ['SQL Server', code('[order_date]'), `At most 1,000 rows in one INSERT, so longer data is cut into several. Text with accents gets an ${code('N')} in front.`],
+        ['Oracle', code('"order_date"'), 'One INSERT for each row, because older versions don’t accept more. A name in quotes has to match the capitals of your table, and Oracle stores names in capitals unless you quoted them.'],
       ])}
         <p>For hundreds of thousands of rows, load the CSV directly. It is many times faster: ${code('LOAD DATA')} in MySQL, ${code('COPY')} in PostgreSQL, ${code('BULK INSERT')} in SQL Server and SQL*Loader in Oracle.</p>`,
     },
@@ -269,7 +270,7 @@ pd.read_csv('in.csv', header=None, dtype=str).T.to_csv('out.csv', header=False, 
       h: 'Before and after',
       html: `<p>One order from a shop’s API:</p>
         <pre tabindex="0"><code>${escapeHtml('{"id": 7, "customer": {"name": "Ada", "address": {"city": "Oslo"}}, "items": [{"sku": "A1"}, {"sku": "B2"}]}')}</code></pre>
-        <p>The same order as one row:</p>
+        <p>The same order as one row, which is what you get when it’s in a list, inside ${code('[ ]')}:</p>
         ${table(['id', 'customer.name', 'customer.address.city', 'items.0.sku', 'items.1.sku'].map(escapeHtml), [['7', 'Ada', 'Oslo', 'A1', 'B2']])}
         <p>In Python, ${code('pandas.json_normalize(data)')} does the objects but leaves the lists as they are.</p>`,
     },

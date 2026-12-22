@@ -53,7 +53,7 @@ module.exports = {
     },
     {
       q: 'Why do I see %25 everywhere?',
-      answerHtml: 'It was encoded twice. <code>%25</code> is the percent sign itself, so <code>%2520</code> is a space that went through two times. Decode it twice.',
+      answerHtml: 'The text went through an encoder two times. <code>%25</code> is the percent sign itself, so <code>%2520</code> is a space that was encoded twice. Decode it twice.',
     },
     {
       q: 'Does it work for accents and emoji?',

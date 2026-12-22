@@ -7,8 +7,8 @@ module.exports = {
   navLabel: 'Extract Images from PDF',
   h1: 'Extract Images from PDF',
   title: 'Extract Images from a PDF as PNG Files',
-  metaDescription: 'Pull every embedded picture out of a PDF, see them as thumbnails, pick the ones you want and download them as PNGs. Your PDF never leaves your computer.',
-  deck: 'Drop a PDF and every picture inside it comes back as a thumbnail. Pick the ones you want and download them as PNG files in one zip.',
+  metaDescription: 'Pull the embedded pictures out of a PDF, see them as thumbnails, pick the ones you want and download them as PNGs. Your PDF never leaves your computer.',
+  deck: 'Drop a PDF and the pictures inside it come back as thumbnails. Pick the ones you want and download them as PNG files in one zip.',
   // One short line for lists, and the place in its folder (lowest first).
   blurb: 'Pull the pictures out as PNGs',
   rank: 8,
@@ -35,8 +35,8 @@ module.exports = {
   },
   howSteps: [
     'Choose or drop a PDF.',
-    'Every picture found on its pages appears as a thumbnail, already ticked.',
-    'Untick the ones you don’t want and download the rest as PNG files, in a zip if there are several.',
+    'Every picture found on its pages appears as a thumbnail, already selected.',
+    'Turn off the ones you don’t want and download the rest as PNG files, in a zip if there are several.',
   ],
   faqs: [
     {
@@ -53,7 +53,7 @@ module.exports = {
     },
     {
       q: 'Can I download only some of them?',
-      answerHtml: 'Yes. Untick the ones you don’t need, or choose “Select none” and tick a few.',
+      answerHtml: 'Yes. Turn off the ones you don’t need, or choose “Select none” and pick a few.',
     },
   ],
   relatedSlugs: ['split-pdf', 'jpg-png-to-pdf', 'pdf-to-jpg-png'],

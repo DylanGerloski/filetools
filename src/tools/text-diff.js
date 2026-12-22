@@ -34,7 +34,7 @@ module.exports = {
   multiple: false,
   howSteps: [
     'Paste the original text on the left and the new version on the right, or open a file into each box.',
-    'The comparison updates as you type. Changed lines are marked, with the exact words underlined.',
+    'The comparison updates as you type. Changed lines are marked, with the exact words highlighted.',
     'Turn on “Ignore whitespace” or “Ignore case” if those differences don’t matter to you.',
   ],
   faqs: [
@@ -48,7 +48,7 @@ module.exports = {
     },
     {
       q: 'How do I find the difference between two strings that look the same?',
-      answerHtml: 'Paste one in each box. If something is marked that you can’t see, it’s usually a space at the end, a tab, or a curly quote in place of a straight one. If nothing is marked, they are identical.',
+      answerHtml: 'Paste one in each box. If something is marked that you can’t see, it’s usually a space at the end, a tab, or a curly quote in place of a straight one. If nothing is marked, they are identical. Only line endings and a line break at the very end are not compared.',
     },
     {
       q: 'Can I compare code?',
@@ -60,7 +60,7 @@ module.exports = {
     },
     {
       q: 'Is there a size limit?',
-      answerHtml: 'Lines at the start and end that match are set aside first. What’s left can be about 3,000 changed lines on each side. Two long documents with a few edits are no problem.',
+      answerHtml: 'Each file can be up to 10 MB. Two long texts can have about 4,000 changed lines between them, so long documents with a few edits are no problem.',
     },
     {
       q: 'Is my text sent anywhere?',

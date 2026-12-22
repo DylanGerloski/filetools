@@ -55,7 +55,7 @@ module.exports = {
     },
     {
       q: 'Is the CSV safe to open in Excel?',
-      answerHtml: 'Yes. A cell that starts with <code>=</code>, <code>+</code> or <code>@</code> and could run as a formula gets an apostrophe in front, so Excel shows it as text. Negative numbers, phone numbers and @handles are left alone.',
+      answerHtml: 'Yes. A cell that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> and could run as a formula gets an apostrophe in front. Excel then shows it as text, apostrophe included. Negative numbers, phone numbers and @handles are left alone.',
     },
     {
       q: 'My file uses semicolons or tabs. Does that work?',

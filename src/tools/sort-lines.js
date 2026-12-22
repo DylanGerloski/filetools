@@ -43,7 +43,7 @@ module.exports = {
     },
     {
       q: 'Can it sort by date?',
-      answerHtml: 'Yes. Dates like <code>2026-03-15</code> always sort correctly. For <code>3/15/2026</code> it works out from your data whether the month or the day comes first. If nothing in the column settles that, it reads the month first, and you can change it under “Sort as”.',
+      answerHtml: 'Yes, with or without a time after them. Dates like <code>2026-03-15</code> or <code>March 15, 2026</code> always sort correctly. For <code>3/15/2026</code> it works out from your data whether the month or the day comes first. If nothing in the column settles that, it reads the month first, and you can change it under “Sort as”.',
     },
     {
       q: 'Why do sorted lists so often put 10 before 9?',

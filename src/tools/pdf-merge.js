@@ -11,7 +11,7 @@ module.exports = {
   navLabel: 'Merge PDF',
   h1: 'Merge PDF Files',
   title: 'Merge PDF Files Free, Without Uploading Them',
-  metaDescription: 'Combine PDFs into one file, in the order you drag them. The merging happens on your own computer, so contracts and statements stay private.',
+  metaDescription: 'Combine PDFs into one file, in the order you choose. The merging happens on your own computer, so contracts and statements stay private.',
   deck: 'Combine two or more PDFs into a single file, in the order you choose. The pages are copied as they are, so nothing loses quality.',
   // One short line for lists, and the place in its folder (lowest first).
   blurb: 'Several PDFs into one, in your order',
@@ -75,7 +75,7 @@ module.exports = {
   howSteps: [
     'Choose or drop two or more PDF files. You can keep adding more, a few at a time.',
     'Use the up and down arrows to put them in order.',
-    'Click “Merge PDFs”. The combined file downloads straight away.',
+    'Click “Merge PDFs”. The combined file downloads right away.',
   ],
   faqs: [
     {
@@ -88,7 +88,7 @@ module.exports = {
     },
     {
       q: 'Does merging lower the quality?',
-      answerHtml: 'No. Every page is copied across as it is. Nothing is redrawn or compressed again, so text stays sharp and searchable.',
+      answerHtml: 'No. Every page is copied across as it is. Nothing is redrawn or compressed again, so text stays sharp and searchable. Bookmarks and fillable form fields don’t carry over, but what’s typed in them still shows.',
     },
     {
       q: 'Can I merge only some pages of a file?',

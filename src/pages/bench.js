@@ -70,7 +70,7 @@ async function loadSignatureGuide() {
           <thead><tr><th scope="col">File</th><th scope="col">Extension</th><th scope="col">First bytes in hex</th><th scope="col">What they say</th></tr></thead>
           ${groups.map((g) => `<tbody><tr><th scope="rowgroup" colspan="4">${escapeHtml(g)}</th></tr>${SIGNATURES.filter((s) => s.group === g).map(row).join('')}</tbody>`).join('\n          ')}
         </table></div>
-        <p>Word, Excel, PowerPoint, EPUB and Java files are ZIP archives underneath, so they share its first bytes. To tell them apart, the page reads the names of the files inside. MP4, MOV, HEIC and AVIF share a header too, and four letters after it say which one it is.</p>
+        <p>Word, Excel, PowerPoint, EPUB and Java .jar files are ZIP archives underneath, so they share its first bytes. To tell them apart, the page reads the names of the files inside. MP4, MOV, HEIC and AVIF share a header too, and four letters after it say which one it is.</p>
         <p>Plain text has no signature. For CSV, JSON, XML, YAML, SQL and the rest, it reads the text and looks for the habits of each one.</p>`,
   }];
 }

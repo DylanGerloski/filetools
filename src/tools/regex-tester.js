@@ -38,7 +38,7 @@ module.exports = {
   accepts: '',
   multiple: false,
   howSteps: [
-    'Type a pattern and tick the flags you need.',
+    'Type a pattern and check the flags you need.',
     'Paste some text. The matches light up as you type.',
     'If your pattern has groups, a table shows what each one caught.',
   ],
@@ -56,8 +56,8 @@ module.exports = {
       answerHtml: 'Some patterns can be tried in millions of ways before they fail. <code>(a+)+b</code> on a long row of a’s is the classic one. In a real program that freezes the server. Here it’s stopped after a few seconds, and you know to rewrite it.',
     },
     {
-      q: 'Why doesn’t my dot match a full stop?',
-      answerHtml: 'It does, but it matches everything else as well. To match only a full stop, write <code>\\.</code> with a backslash.',
+      q: 'How do I match an actual period?',
+      answerHtml: 'Write <code>\\.</code> with a backslash. A plain dot matches almost any character, a period included.',
     },
     {
       q: 'How do I match as little as possible?',

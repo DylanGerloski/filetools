@@ -39,7 +39,7 @@ module.exports = {
   faqs: [
     {
       q: 'What should my JSON look like?',
-      answerHtml: 'A list of objects works best, like <code>[{"name":"Tea","price":3.25},{"name":"Coffee","price":4.5}]</code>. If the list is wrapped inside something else, the way most APIs send it, it’s found for you, and the page tells you which list it used.',
+      answerHtml: 'A list of objects works best, like <code>[{"name":"Tea","price":3.25},{"name":"Coffee","price":4.5}]</code>. If the list sits one level inside an object, like <code>{"data":[...]}</code>, it’s found for you, and the page tells you which list it used. If it’s deeper than that, use <code>pick</code> in <a href="/pipes/">Pipes</a>.',
     },
     {
       q: 'What happens to nested objects?',
@@ -59,7 +59,7 @@ module.exports = {
     },
     {
       q: 'Is the CSV safe to open in Excel?',
-      answerHtml: 'Yes. A cell that starts with <code>=</code>, <code>+</code> or <code>@</code> and could run as a formula gets an apostrophe in front, so Excel shows it as text.',
+      answerHtml: 'Yes. A cell that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> and could run as a formula gets an apostrophe in front. Excel then shows it as text, apostrophe included.',
     },
   ],
   relatedSlugs: ['csv-to-json', 'xml-to-json', 'csv-to-sql-insert', 'yaml-to-json'],

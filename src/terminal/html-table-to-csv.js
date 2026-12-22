@@ -41,7 +41,8 @@ with open("report.csv", "w", newline="", encoding="utf-8-sig") as f:
       needs: ['pandas', 'lxml'],
       code: String.raw`import pandas as pd
 
-tables = pd.read_html("report.html", converters={"ZIP": str})
+tables = pd.read_html("report.html", converters={"ZIP": str},
+                      keep_default_na=False)
 tables[0].to_csv("report.csv", index=False, encoding="utf-8-sig")`,
       note: 'Shorter, and it repeats a merged cell’s value across the cells it covers. tables[0] is the first table on the page.',
     },

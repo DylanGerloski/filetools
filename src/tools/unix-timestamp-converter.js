@@ -50,7 +50,7 @@ module.exports = {
     },
     {
       q: 'Why is the date in 1970?',
-      answerHtml: 'A timestamp in seconds was read as milliseconds. Multiply it by 1,000. If the date is tens of thousands of years away, it’s the other way around, and you divide by 1,000.',
+      answerHtml: 'If it’s exactly January 1, the value was probably zero or missing. If it’s a few weeks into January, a timestamp in seconds was read as milliseconds, so multiply it by 1,000. If the date is tens of thousands of years away, it’s the other way around, and you divide by 1,000.',
     },
     {
       q: 'Why is my time a few hours off?',
@@ -58,7 +58,7 @@ module.exports = {
     },
     {
       q: 'What happens in 2038?',
-      answerHtml: 'On January 19, 2038, at 03:14:07 UTC, the count passes the largest number that fits in 32 bits. Old systems that store it that way will jump back to 1901. Anything that uses 64 bits, which is nearly everything now, carries on.',
+      answerHtml: 'One second after 03:14:07 UTC on January 19, 2038, the count passes the largest number a signed 32-bit integer can hold. Old systems that store it that way will jump back to 1901. Anything that uses 64 bits, which is nearly everything now, carries on.',
     },
     {
       q: 'Do timestamps count leap seconds?',

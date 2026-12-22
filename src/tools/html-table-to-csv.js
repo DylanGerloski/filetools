@@ -39,11 +39,11 @@ module.exports = {
   faqs: [
     {
       q: 'How do I get a table off a web page?',
-      answerHtml: 'Press Ctrl+S (Cmd+S on a Mac) to save the page, then drop that file here. Or right-click the table, choose Inspect, find the <code>&lt;table&gt;</code> line, and choose Copy, then Copy outerHTML.',
+      answerHtml: 'Press Ctrl+S (Cmd+S on a Mac) to save the page, then drop that file here. In Safari, choose Page Source as the format. Or right-click the table, choose Inspect, find the <code>&lt;table&gt;</code> line, and choose Copy, then Copy outerHTML.',
     },
     {
       q: 'The page has a table, but nothing was found.',
-      answerHtml: 'Some sites draw tables without using a real <code>&lt;table&gt;</code>, or load the rows after the page opens. In that case the saved file has no table in it. Copying from Inspect gets the rows that loaded, but only a real <code>&lt;table&gt;</code> can be read.',
+      answerHtml: 'Some sites draw tables without using a real <code>&lt;table&gt;</code>, or load the rows after the page opens. In that case the saved file may have no table in it. Copying from Inspect gets the rows that loaded, but only a real <code>&lt;table&gt;</code> can be read.',
     },
     {
       q: 'Does it handle merged cells?',

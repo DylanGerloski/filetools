@@ -41,7 +41,7 @@ const FOLDER_PAGE_CONTENT = {
     picks: [
       ['Put twelve monthly exports in one file', 'merge-csv'],
       ['See what changed since last week’s export', 'compare-csv'],
-      ['Open a CSV that’s too big for Excel', 'split-csv'],
+      ['Cut a long CSV into files an import form will take', 'split-csv'],
       ['Get every sheet of a workbook as CSV', 'xlsx-to-csv'],
       ['Give somebody a real Excel file', 'csv-to-xlsx'],
       ['Feed a spreadsheet to a script or an API', 'csv-to-json'],
@@ -85,7 +85,7 @@ const FOLDER_PAGE_CONTENT = {
   developer: {
     title: 'Developer Tools: Timestamps, Base64, JWT, Hashes, Regex',
     h1: 'Developer tools',
-    metaDescription: 'Convert Unix timestamps, decode Base64 and JWTs, hash files, test a regex, make UUIDs. Free, and safe for real tokens because nothing is sent.',
+    metaDescription: 'Convert Unix timestamps, decode Base64 and JWTs, hash files, test a regex, make UUIDs. Free, and your tokens are never sent anywhere.',
     intro: 'The small things you look up ten times a week. Tokens and queries from work stay in this tab, and every page shows the terminal command too.',
     picks: [
       ['Find out what this file or string is', 'file-type-identifier'],

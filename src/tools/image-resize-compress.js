@@ -64,11 +64,11 @@ module.exports = {
     },
     {
       q: 'Can it make an image bigger?',
-      answerHtml: 'No. Enlarging only stretches the pixels that are already there, so the tool stops at the original size.',
+      answerHtml: 'Yes, up to 8,000 pixels on a side, but it won’t look any sharper. Enlarging only stretches the pixels that are already there.',
     },
     {
       q: 'Why did the quality slider disappear?',
-      answerHtml: 'You picked PNG. PNG never throws detail away, so there is nothing for the slider to change.',
+      answerHtml: 'The new file is a PNG, because you picked PNG or because your original is one. PNG never throws detail away, so there is nothing for the slider to change.',
     },
     {
       q: 'Is there a limit?',

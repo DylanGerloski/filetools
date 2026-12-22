@@ -22,9 +22,10 @@ for sheet in book.worksheets:
       needs: ['pandas', 'openpyxl'],
       code: String.raw`import pandas as pd
 
-table = pd.read_excel("orders.xlsx", sheet_name="Orders", dtype=str)
+table = pd.read_excel("orders.xlsx", sheet_name="Orders", dtype=str,
+                      keep_default_na=False)
 table.to_csv("orders.csv", index=False, encoding="utf-8-sig")`,
-      note: 'One sheet by name. Leave out sheet_name for the first one.',
+      note: 'One sheet by name. Leave out sheet_name for the first one. Without keep_default_na=False, a cell that says NA or None would come out empty.',
     },
   ],
   gotcha: 'Two silent ones. Without data_only=True, openpyxl gives you the formula, =B2*C2, instead of the answer. Without dtype=str, pandas turns a whole-number column with one empty cell into decimals, so 12 comes out as 12.0.',

@@ -49,7 +49,7 @@ module.exports = {
   faqs: [
     {
       q: 'Why does it say my JSON isn’t valid?',
-      answerHtml: 'JSON is stricter than JavaScript. Keys and text need double quotes, there can’t be a comma after the last item, and comments aren’t allowed. The message says what the browser found and where.',
+      answerHtml: 'JSON is stricter than JavaScript. Keys and text need double quotes, there can’t be a comma after the last item, and comments aren’t allowed. The message gives the line and the column, and says what is wrong there.',
     },
     {
       q: 'Does formatting change my data?',

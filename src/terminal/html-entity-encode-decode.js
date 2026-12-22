@@ -16,7 +16,7 @@ module.exports = {
       needs: [],
       code: String.raw`[Net.WebUtility]::HtmlEncode((Get-Content snippet.html -Raw -Encoding utf8))
 [Net.WebUtility]::HtmlDecode('&lt;b&gt;Caf&eacute;&lt;/b&gt; &copy; 2026')`,
-      note: 'Accented letters such as é are encoded as well, as numbers: &#233;.',
+      note: 'Western European letters such as é are encoded as well, as numbers: &#233;. Others, such as ł, are left alone.',
     },
     {
       shell: 'python',

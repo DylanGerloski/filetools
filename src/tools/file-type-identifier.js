@@ -52,7 +52,7 @@ module.exports = {
     },
     {
       q: 'What if it doesn’t know the file?',
-      answerHtml: 'Then the file is encrypted, compressed in an unusual way, or in a format that isn’t on the list below. You still see the first 128 bytes, and any readable words in there are a good clue to search for.',
+      answerHtml: 'Then the file is encrypted, compressed in an unusual way, or in a format this page doesn’t know. You still see the first 128 bytes, and any readable words in there are a good clue to search for.',
     },
     {
       q: 'How much of my file does it read?',

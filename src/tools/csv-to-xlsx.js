@@ -46,7 +46,7 @@ module.exports = {
     },
     {
       q: 'Which columns become real numbers?',
-      answerHtml: 'The ones where every value is a plain number. You can add those up in Excel straight away. If one cell says “n/a”, the whole column stays text.',
+      answerHtml: 'The ones where every value is a plain number. You can add those up in Excel right away. If one cell says “n/a”, the whole column stays text.',
     },
     {
       q: 'Can’t I just rename .csv to .xlsx?',
@@ -54,7 +54,7 @@ module.exports = {
     },
     {
       q: 'Why do accents look wrong when I open a CSV in Excel?',
-      answerHtml: 'Excel often guesses the wrong alphabet for a CSV, and é turns into Ã©. An .xlsx file says which alphabet it uses, so converting it here fixes that.',
+      answerHtml: 'A CSV doesn’t say which text encoding it uses. Excel often guesses wrong, and é turns into Ã©. An .xlsx file always uses the same one, so converting it here fixes that.',
     },
     {
       q: 'My file uses semicolons or tabs. Does that work?',

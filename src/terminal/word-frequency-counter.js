@@ -10,7 +10,7 @@ module.exports = {
       code: String.raw`tr -s '[:space:][:punct:]' '\n' < essay.txt | grep . |
   tr '[:upper:]' '[:lower:]' |
   sort | uniq -c | sort -k1,1nr -k2 | head -n 20`,
-      note: 'One word per line, lower case, sort so that copies sit together, count them, biggest first. It splits a word at a straight apostrophe or a hyphen.',
+      note: 'One word per line, lower case, sort so that copies sit together, count them, biggest first. It splits a word at a straight apostrophe or a hyphen. Curly quotes can stay stuck to a word on Linux, so use one of the others if your text has them.',
     },
     {
       shell: 'powershell',

@@ -21,7 +21,7 @@ const FAQS = [
   },
   {
     q: 'Is my data in the link?',
-    a: 'No. The link holds the steps and nothing else. It sits after the # sign, a part of the address that browsers never send to a server. Column names do appear in it if a step uses them.',
+    a: 'No. The link holds the steps and nothing else. It sits after the # sign, a part of the address that browsers never send to a server. Column names and anything you typed into a step, such as a name to filter by, do appear in it.',
   },
   {
     q: 'What files can I use?',

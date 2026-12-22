@@ -32,7 +32,7 @@ module.exports = {
   },
   howSteps: [
     'Choose or drop one PDF.',
-    'Turn single pages left or right, or use “Rotate all”.',
+    'Turn single pages left or right, or use “Rotate all left” or “Rotate all right”.',
     'Click “Save rotated PDF”.',
   ],
   faqs: [

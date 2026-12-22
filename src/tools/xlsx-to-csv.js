@@ -51,7 +51,7 @@ module.exports = {
     },
     {
       q: 'What happens to formulas?',
-      answerHtml: 'You get the result, not the formula. It’s the number you last saw in Excel.',
+      answerHtml: 'You get the last result Excel worked out, not the formula.',
     },
     {
       q: 'Are hidden sheets included?',

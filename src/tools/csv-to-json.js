@@ -38,15 +38,15 @@ module.exports = {
   faqs: [
     {
       q: 'Are numbers turned into real numbers?',
-      answerHtml: 'No, every value stays text, exactly as it was in the file. A CSV doesn’t say what is a number, and guessing turns the postcode <code>0042</code> into 42. If you start from an Excel file, <a href="/data/xlsx-to-json/">Excel to JSON</a> keeps the real types.',
+      answerHtml: 'No, every value stays text, exactly as it was in the file. A CSV doesn’t say what is a number, and guessing turns the ZIP code <code>00501</code> into 501. If you start from an Excel file, <a href="/data/xlsx-to-json/">Excel to JSON</a> keeps the real types.',
     },
     {
       q: 'What if two columns have the same name?',
-      answerHtml: 'The second one becomes <code>name_2</code>, so neither replaces the other. A column with no name becomes <code>column_3</code>, after its position.',
+      answerHtml: 'The second one becomes <code>name_2</code>, so neither replaces the other. A column with no name becomes <code>column_3</code>, after its position. A name that is a whole number, such as 2024, comes first in each object. JSON gives the order no meaning, so programs don’t mind.',
     },
     {
       q: 'What if a row is too short or too long?',
-      answerHtml: 'Missing cells become empty text. Extra cells past the last header are dropped.',
+      answerHtml: 'Missing cells become empty text. Extra cells past the last header are kept, under names such as <code>column_5</code>.',
     },
     {
       q: 'Can I get one JSON object per line?',

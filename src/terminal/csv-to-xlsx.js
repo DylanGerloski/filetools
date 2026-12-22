@@ -26,7 +26,7 @@ from openpyxl import Workbook
 with open("orders.csv", newline="", encoding="utf-8-sig") as f:
     header, *rows = csv.reader(f)
 
-number = re.compile(r"-?(0|[1-9]\d*)(\.\d+)?")
+number = re.compile(r"-?(0|[1-9]\d{0,14})(\.\d+)?")
 for i in range(len(header)):
     if all(number.fullmatch(row[i]) for row in rows):
         for row in rows:
@@ -36,7 +36,7 @@ book = Workbook()
 for row in [header, *rows]:
     book.active.append(row)
 book.save("orders.xlsx")`,
-      note: 'A column becomes real numbers only when every value in it is a plain number. One leading zero anywhere keeps that whole column as text.',
+      note: 'A column becomes real numbers only when every value in it is a plain number. One leading zero, or one number of more than 15 digits, keeps that whole column as text.',
     },
   ],
   gotcha: 'openpyxl treats any text that starts with = as a formula. A cell holding =SUM(1,2) in the CSV becomes a live formula in the workbook, so check for those before you convert a file from someone you do not know.',

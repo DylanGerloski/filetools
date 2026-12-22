@@ -13,7 +13,7 @@ printf '%s' 'hello' | shasum -a 256
 
 published=2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
 echo "$published  installer.dmg" | shasum -a 256 -c`,
-      note: 'A file, the same file in MD5, and a piece of text; -a also takes 1, 384 and 512. The last line prints OK when the download matches what was published, and it needs both spaces before the file name.',
+      note: 'A file, the same file in MD5, and a piece of text; -a also takes 1, 384 and 512. The last line prints OK when the download matches what was published, and it needs both spaces before the file name. If your Linux has no shasum, sha256sum does the same job.',
     },
     {
       shell: 'powershell',

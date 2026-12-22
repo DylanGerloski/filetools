@@ -9,7 +9,7 @@ module.exports = {
   navLabel: 'XML to JSON',
   h1: 'Convert XML to JSON',
   title: 'XML to JSON Converter: Attributes and Lists Kept',
-  metaDescription: 'Paste XML or drop an .xml file and get readable JSON. Attributes are kept and repeated tags become lists, so nothing goes missing. Nothing is uploaded.',
+  metaDescription: 'Paste XML or drop an .xml file and get readable JSON. Attributes are kept and repeated tags become lists. Nothing is uploaded.',
   deck: 'Paste XML, or drop an .xml file, and download it as JSON. Attributes are kept and repeated tags become lists.',
   // One short line for lists, and the place in its folder (lowest first).
   blurb: 'Attributes kept, repeats become lists',
@@ -47,15 +47,19 @@ module.exports = {
     },
     {
       q: 'Why are the numbers in quotes?',
-      answerHtml: 'XML doesn’t say what is a number, so everything stays text. Guessing would turn the postcode <code>00501</code> into 501.',
+      answerHtml: 'XML doesn’t say what is a number, so everything stays text. Guessing would turn the ZIP code <code>00501</code> into 501.',
     },
     {
       q: 'Where does the text go when a tag has attributes too?',
       answerHtml: 'Under <code>#text</code>. <code>&lt;price currency="EUR"&gt;5&lt;/price&gt;</code> becomes <code>{"price":{"@currency":"EUR","#text":"5"}}</code>.',
     },
     {
+      q: 'Does anything get lost?',
+      answerHtml: 'Comments do. So does the exact place of a tag in the middle of a sentence, because the text around it is joined together. For data, neither matters.',
+    },
+    {
       q: 'It refuses my file because of a DOCTYPE.',
-      answerHtml: 'A <code>&lt;!DOCTYPE&gt;</code> can define shortcuts that blow a small file up to gigabytes, so files that have one are turned away. Delete that line and try again.',
+      answerHtml: 'A <code>&lt;!DOCTYPE&gt;</code> can define shortcuts that blow a small file up to gigabytes, so files that have one are turned away. Delete everything from <code>&lt;!DOCTYPE</code> to its closing <code>&gt;</code> and try again.',
     },
   ],
   relatedSlugs: ['yaml-to-json', 'json-to-csv', 'xlsx-to-json'],

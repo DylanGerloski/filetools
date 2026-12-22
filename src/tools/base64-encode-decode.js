@@ -57,7 +57,7 @@ module.exports = {
     },
     {
       q: 'What is URL-safe Base64?',
-      answerHtml: 'The same thing with <code>-</code> and <code>_</code> in place of <code>+</code> and <code>/</code>, which have a meaning in web addresses. Tokens and links often use it.',
+      answerHtml: 'The same thing with <code>-</code> and <code>_</code> in place of <code>+</code> and <code>/</code>, which have a meaning in web addresses. Tokens and links often use it. To decode it here, turn on “URL-safe”.',
     },
     {
       q: 'It says my Base64 isn’t valid.',

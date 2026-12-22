@@ -22,12 +22,12 @@ function renderPrivacyPage() {
     <ul>
       <li>Whether you picked the day or the night look.</li>
       <li>The site’s own pages and code, so tools you have opened work without a connection.</li>
-      <li>A file you send from one tool to the next, for the moment it takes the next page to open. It is deleted as soon as that page picks it up.</li>
+      <li>A file you send from one tool to the next, for the moment it takes the next page to open. It is deleted as soon as that page picks it up. If that page never opens, the file is deleted the next time you open a tool here, once it is ten minutes old.</li>
     </ul>
     <p>If you unlock the add-on for Compare CSV Files, the fact that it is unlocked is remembered there too.</p>
 
     <h2>Counting visits</h2>
-    <p>${out('https://www.goatcounter.com/', 'GoatCounter')} counts page views. It sets no cookies. It is told the address and title of the page you opened, the page that linked to it and your screen size, and it sees the IP address and browser name that come with any request. ${out('https://www.goatcounter.com/help/privacy', 'Its privacy page')} says what it does with them.</p>
+    <p>${out('https://www.goatcounter.com/', 'GoatCounter')} counts page views. It sets no cookies. It is told the address and title of the page you opened, the page that linked to it and how wide your screen is, and it sees the IP address and browser name that come with any request. ${out('https://www.goatcounter.com/help/privacy', 'Its privacy page')} says what it does with them.</p>
 
     <h2>Ads</h2>
     ${adConfig.enabled ? ADS : NO_ADS}

@@ -39,7 +39,7 @@ module.exports = {
   faqs: [
     {
       q: 'Why did my value change?',
-      answerHtml: 'YAML guesses types when there are no quotes. <code>version: 1.10</code> is read as the number 1.1, and <code>0123</code> as 123. This is a good way to see what a program really gets from your file. Put quotes around anything that has to stay text.',
+      answerHtml: 'YAML guesses types when there are no quotes. <code>version: 1.10</code> is read as the number 1.1, and <code>0123</code> as 123. This is a good way to spot the values that need quotes. Put them around anything that has to stay text.',
     },
     {
       q: 'What if the file has several documents, separated by ---?',

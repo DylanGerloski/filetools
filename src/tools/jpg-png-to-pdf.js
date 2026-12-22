@@ -58,7 +58,7 @@ module.exports = {
     },
     {
       q: 'Does it lower the image quality?',
-      answerHtml: 'No. The image goes into the PDF as it is, without being compressed again.',
+      answerHtml: 'No. A JPG goes in exactly as it is, and a PNG keeps every pixel.',
     },
     {
       q: 'How many images can I add?',

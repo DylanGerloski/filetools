@@ -47,7 +47,7 @@ module.exports = {
     },
     {
       q: 'What resolution are the images?',
-      answerHtml: 'About 144 pixels to the inch, twice the size of the page on screen. That is sharp on a monitor and fine for most printing. There is no setting to change it yet.',
+      answerHtml: 'About 144 pixels to the inch, twice the size of the page on screen. That is sharp on a monitor but a little soft in print. There is no setting to change it yet, so for print use the command further down with <code>-r 300</code>.',
     },
     {
       q: 'I only want the pictures inside the PDF, not whole pages.',

@@ -37,11 +37,11 @@ module.exports = {
   faqs: [
     {
       q: 'Is it safe to put my bank statement in here?',
-      answerHtml: 'The statement stays on your computer. The page reads it in your browser, and the browser is told to block anything that would send it out. If you want to be certain, turn off your Wi-Fi after the page loads and convert it then. It works the same.',
+      answerHtml: 'The statement stays on your computer. The page reads it in your browser, and the browser blocks the page’s requests to other sites. <a href="/how-this-works/">How this works</a> has the detail. If you want to be certain, turn off your Wi-Fi after the page loads and convert it then. It works the same.',
     },
     {
       q: 'Which banks does it work with?',
-      answerHtml: 'Any bank whose PDF has real text laid out in columns, which covers most statements you can download from online banking. An unusual layout may need a row or two fixed by hand.',
+      answerHtml: 'Any bank whose PDF has real text laid out in columns, which covers most statements you can download from online banking. An unusual layout may leave a row or two to fix in the CSV. If a whole column is cut wrong, <a href="/pdf/pdf-to-csv/">PDF Tables to CSV</a> lets you move its edges.',
     },
     {
       q: 'Does it work on a scanned or photographed statement?',

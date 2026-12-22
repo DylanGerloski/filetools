@@ -55,7 +55,7 @@ module.exports = {
     },
     {
       q: 'Does it create the table too?',
-      answerHtml: 'No, it writes the INSERT statements only. The table has to exist, with column names that match your header row.',
+      answerHtml: 'No, it writes the INSERT statements only. The table has to exist, with column names that match your header row. Spaces and symbols in a name become underscores, so “order date” is written as <code>order_date</code>.',
     },
     {
       q: 'My file uses semicolons or tabs. Does that work?',

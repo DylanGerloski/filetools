@@ -30,7 +30,7 @@ def compare(old, new, path="$"):
 
 with open("old.json", encoding="utf-8") as a, open("new.json", encoding="utf-8") as b:
     compare(json.load(a), json.load(b))`,
-      note: 'Prints the path to each difference. A list that changed is shown whole, before and after.',
+      note: 'Prints the path to each difference. A list that changed is shown whole, before and after. Python counts true and 1 as equal, and false and 0, so a change between those does not show.',
     },
   ],
   gotcha: 'With the diff version, adding a key at the end of an object also marks the line above it as changed, because that line gained a comma. The value on it is the same as before.',

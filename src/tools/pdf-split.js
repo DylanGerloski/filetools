@@ -33,13 +33,13 @@ module.exports = {
   },
   howSteps: [
     'Choose or drop one PDF.',
-    'Tick the pages you want, or type them, like “1-3, 7, 9-12”.',
+    'Every page starts selected. Click pages to turn them on and off, or type the ones you want, like “1-3, 7, 9-12”.',
     'Choose one file or a file for each page, then click “Split PDF”.',
   ],
   faqs: [
     {
       q: 'How do I extract just a few pages from a PDF?',
-      answerHtml: 'Tick them in the grid, or type a range such as “1-3, 7”. The two stay in step, so you can start with one and finish with the other.',
+      answerHtml: 'Type a range such as “1-3, 7”, or click pages in the grid to turn them on and off. The two stay in step, so you can start with one and finish with the other.',
     },
     {
       q: 'Can I turn every page into its own PDF?',
@@ -51,7 +51,7 @@ module.exports = {
     },
     {
       q: 'Does splitting lower the quality?',
-      answerHtml: 'No. The pages are copied as they are, not redrawn.',
+      answerHtml: 'No. The pages are copied as they are, not redrawn. Bookmarks and fillable form fields don’t carry over, but what’s typed in them still shows.',
     },
     {
       q: 'What about a password-protected PDF?',

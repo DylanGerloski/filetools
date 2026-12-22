@@ -25,10 +25,11 @@ with open("orders.json", "w", encoding="utf-8") as f:
       needs: ['pandas', 'openpyxl'],
       code: String.raw`import pandas as pd
 
-table = pd.read_excel("orders.xlsx", sheet_name="Orders")
+table = pd.read_excel("orders.xlsx", sheet_name="Orders",
+                      keep_default_na=False, na_values=[""])
 table.to_json("orders.json", orient="records", date_format="iso",
               force_ascii=False, indent=2)`,
-      note: 'One sheet, as a plain list of records.',
+      note: 'One sheet, as a plain list of records. The third line keeps a cell that says NA from turning into null.',
     },
   ],
   gotcha: 'A cell that shows 00501 in Excel often holds the number 501 with a display format that adds the zeros. Every script reads what the cell holds, so the zeros vanish. If they matter, set the column to Text in Excel before you type the codes in.',

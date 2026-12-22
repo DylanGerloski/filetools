@@ -18,7 +18,7 @@ $columns = $rows | ForEach-Object { $_.PSObject.Properties.Name } |
   Select-Object -Unique
 $rows | Select-Object $columns |
   Export-Csv all.csv -NoTypeInformation -Encoding utf8`,
-      note: 'Matches columns by name and leaves a blank where a file does not have one. PowerShell ignores case here, so Email and email count as the same column. If PowerShell 7 warns about -NoTypeInformation, ignore it; Windows PowerShell 5.1 still needs it.',
+      note: 'Matches columns by name and leaves a blank where a file does not have one. PowerShell ignores case here, so Email and email end up in one column. It prints a red “already exists” error for each row when that happens, but the file is right. If PowerShell 7 warns about -NoTypeInformation, ignore it; Windows PowerShell 5.1 still needs it.',
     },
     {
       shell: 'python',

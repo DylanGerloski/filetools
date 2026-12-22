@@ -40,7 +40,7 @@ module.exports = {
   faqs: [
     {
       q: 'Do spaces count as characters?',
-      answerHtml: 'You see both numbers, with spaces and without. Most limits, like the one on a post or a form, count the spaces.',
+      answerHtml: 'You see both numbers, with spaces and without. Most limits, like the one on a post or a form, count the spaces. A simple emoji counts as 1 here, but as 2 on X and in a text message.',
     },
     {
       q: 'How is the reading time worked out?',
@@ -52,7 +52,7 @@ module.exports = {
     },
     {
       q: 'How are sentences counted?',
-      answerHtml: 'By full stops, question marks and exclamation marks. “Mr. Smith” is counted as an extra sentence, so take the number as an estimate.',
+      answerHtml: 'By periods, question marks and exclamation points. “Mr. Smith” is counted as an extra sentence, so take the number as an estimate.',
     },
     {
       q: 'Does it work for Chinese or Japanese?',

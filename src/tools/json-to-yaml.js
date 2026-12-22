@@ -44,11 +44,11 @@ module.exports = {
   faqs: [
     {
       q: 'Why are some values in quotes?',
-      answerHtml: 'Because without quotes they would turn into something else. The text <code>"01234"</code> would become a number, and <code>"true"</code> would become a yes or no. The quotes keep them text.',
+      answerHtml: 'Because without quotes they would turn into something else. The text <code>"01234"</code> would become a number, and <code>"true"</code> would become a true/false value. The quotes keep them text.',
     },
     {
       q: 'Do I get the same JSON if I convert it back?',
-      answerHtml: 'Yes. YAML can hold everything JSON can, so only the layout changes.',
+      answerHtml: 'Nearly always. YAML can hold everything JSON can. What may differ is the way a number is written, so 1.50 comes back as 1.5. Very long numbers keep every digit here, but many other programs round them when they read the file.',
     },
     {
       q: 'Does the order of the keys stay the same?',

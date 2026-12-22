@@ -3,7 +3,7 @@
 /**
  * Local, one-off generator for the per-tool "try a sample" fixture files
  * (the Squoosh sample-input pattern -- see src/pages/toolPage.js's
- * `sampleInput` field). Same shape as scripts/build-og-image.js: NOT part
+ * `sampleInput` field). Same shape as scripts/build-images.js: NOT part
  * of `npm run build` (the main static build must not depend on pdf-lib
  * doc-building or a browser being available at build time), run by hand
  * whenever a sample fixture needs to change, then commit the files it

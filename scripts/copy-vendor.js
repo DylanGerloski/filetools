@@ -23,6 +23,8 @@ function copy(from, to) {
 }
 
 function copyVendor() {
+  // Start clean, so a library that was dropped does not stay behind.
+  fs.rmSync(VENDOR, { recursive: true, force: true });
   const nm = path.join(ROOT, 'node_modules');
 
   // pdf-lib -- MIT (verified: node_modules/pdf-lib/LICENSE.md). ESM build
@@ -135,19 +137,7 @@ function copyVendor() {
     path.join(VENDOR, 'qrcode-generator', 'qrcode.mjs')
   );
 
-  // Space Grotesk (display typeface) -- SIL OFL 1.1 (verified:
-  // node_modules/@fontsource-variable/space-grotesk/LICENSE). Latin subset
-  // only, variable weight -- see src/css.js's @font-face block.
-  copy(
-    path.join(nm, '@fontsource-variable', 'space-grotesk', 'files', 'space-grotesk-latin-wght-normal.woff2'),
-    path.join(VENDOR, 'fonts', 'space-grotesk', 'space-grotesk-latin-wght-normal.woff2')
-  );
-  copy(
-    path.join(nm, '@fontsource-variable', 'space-grotesk', 'LICENSE'),
-    path.join(VENDOR, 'fonts', 'space-grotesk', 'LICENSE')
-  );
-
-  console.log('vendor/ populated from node_modules (pdf-lib, pdfjs-dist, exceljs, fflate, js-yaml, heic2any, qrcode-generator, space-grotesk).');
+  console.log('vendor/ populated from node_modules (pdf-lib, pdfjs-dist, exceljs, fflate, js-yaml, heic2any, qrcode-generator).');
 }
 
 if (require.main === module) {

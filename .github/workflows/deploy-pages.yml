@@ -34,6 +34,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The sitemap dates each page by its last commit, so it needs them all.
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -74,6 +77,16 @@ jobs:
       - name: Install Playwright OS dependencies only (cache hit)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
+
+      # test/terminal.test.mjs runs every command the pages show. These are the
+      # programs and Python packages those pages tell people to install.
+      - name: Install what the terminal commands need
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python3 -m venv "$RUNNER_TEMP/termvenv"
+          "$RUNNER_TEMP/termvenv/bin/pip" install --quiet -r test/terminal-requirements.txt
+          echo "TERMINAL_VENV_PYTHON=$RUNNER_TEMP/termvenv/bin/python" >> "$GITHUB_ENV"
 
       # Requires dist/ to already exist -- the end-to-end tests exercise the
       # built site itself, not just source.
